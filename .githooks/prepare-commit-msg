@@ -1,0 +1,31 @@
+#!/bin/sh
+
+MSG_FILE="$1"
+SOURCE="$2"
+
+# Merge, squash, amend 커밋은 수정하지 않음
+case "$SOURCE" in
+  merge|squash|commit) exit 0 ;;
+esac
+
+# 현재 브랜치 이름 가져오기
+BRANCH=$(git symbolic-ref --quiet --short HEAD) || exit 0
+
+# 브랜치에 포함된 Jira Issue Key 추출
+ISSUE_KEY=$(printf '%s\n' "$BRANCH" |
+  grep -oE 'S15P31C102-[0-9]+' |
+  head -n 1)
+
+# Issue Key가 없으면 그대로 진행
+[ -z "$ISSUE_KEY" ] && exit 0
+
+# 이미 메시지에 Issue Key가 있으면 중복 삽입 방지
+grep -qF "$ISSUE_KEY" "$MSG_FILE" && exit 0
+
+# 커밋 메시지 맨 앞에 Issue Key 추가
+{
+  printf '%s ' "$ISSUE_KEY"
+  cat "$MSG_FILE"
+} > "$MSG_FILE.tmp"
+
+mv "$MSG_FILE.tmp" "$MSG_FILE"
