@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+	<!-- Lombok/엔티티 getter·setter에서 대량 발생하는 가변 객체 노출 경고 -->
+	<Match>
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+	</Match>
+
+	<!-- QueryDSL Q클래스 등 생성 코드 -->
+	<Match>
+		<Class name="~.*\.Q[A-Z].*"/>
+	</Match>
+
+	<!-- Spring Boot 메인 클래스 -->
+	<Match>
+		<Class name="~.*Application"/>
+	</Match>
+</FindBugsFilter>

@@ -1,0 +1,144 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.1.1'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'jacoco'
+	id 'checkstyle'
+	id 'com.github.spotbugs' version '6.5.13'
+}
+
+group = 'com.ssafy'
+version = '0.0.1-SNAPSHOT'
+description = 'allblue'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+checkstyle {
+	toolVersion = '10.12.0'
+	configFile = file("${rootDir}/config/checkstyle/naver-checkstyle-rules.xml")
+	configProperties = [
+	    "suppressionFile": "${rootDir}/config/checkstyle/naver-checkstyle-suppressions.xml"
+	]
+	ignoreFailures = false
+	maxWarnings = 0
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.flywaydb:flyway-database-postgresql'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.0'
+    compileOnly 'org.projectlombok:lombok'
+    developmentOnly 'org.springframework.boot:spring-boot-devtools'
+    runtimeOnly 'org.postgresql:postgresql'
+    annotationProcessor 'org.projectlombok:lombok'
+    testImplementation 'org.springframework.boot:spring-boot-starter-actuator-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-flyway-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testCompileOnly 'org.projectlombok:lombok'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testAnnotationProcessor 'org.projectlombok:lombok'
+
+    implementation 'org.eclipse.paho:org.eclipse.paho.mqttv5.client:1.2.5'
+    runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
+
+    implementation platform('io.awspring.cloud:spring-cloud-aws-dependencies:4.1.1')
+    implementation 'io.awspring.cloud:spring-cloud-aws-starter-s3'
+
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.testcontainers:testcontainers-postgresql'
+    testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+
+    testImplementation 'org.awaitility:awaitility'
+
+	compileOnly 'com.github.spotbugs:spotbugs-annotations:4.8.6'
+}
+
+jacoco {
+    toolVersion = '0.8.15'
+}
+
+def jacocoExcludes = [
+        '**/config/**',
+        '**/dto/**',
+        '**/*Application*'
+]
+
+spotbugs {
+	ignoreFailures = false
+	showProgress = true
+	effort = com.github.spotbugs.snom.Effort.valueOf('MAX')
+	reportLevel = com.github.spotbugs.snom.Confidence.valueOf('MEDIUM')
+	excludeFilter = file("${rootDir}/config/spotbugs/spotbugs-exclude.xml")
+}
+
+tasks.named('spotbugsMain') {
+	reports {
+		html {
+			required = true
+			outputLocation = file("${buildDir}/reports/spotbugs/main.html")
+		}
+	}
+}
+
+tasks.named('spotbugsTest') {
+	enabled = false
+}
+
+tasks.withType(Checkstyle).configureEach {
+	reports {
+		xml.required = false
+		html.required = true
+	}
+	exclude '**/generated/**'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    finalizedBy 'jacocoTestReport'
+}
+
+tasks.named('jacocoTestReport') {
+    dependsOn 'test'
+    reports {
+        html.required = true
+        xml.required = true
+    }
+    classDirectories.setFrom(
+            files(sourceSets.main.output.classesDirs).asFileTree.matching { exclude jacocoExcludes }
+    )
+}
+
+tasks.named('jacocoTestCoverageVerification') {
+    dependsOn 'test'
+    violationRules {
+        rule {
+            limit {
+                counter = 'LINE'
+                minimum = 0.50
+            }
+        }
+    }
+    classDirectories.setFrom(
+            files(sourceSets.main.output.classesDirs).asFileTree.matching { exclude jacocoExcludes }
+    )
+}
+
+tasks.named('check') {
+    dependsOn 'jacocoTestCoverageVerification'
+}
+
+tasks.named('checkstyleTest') { enabled = false }
