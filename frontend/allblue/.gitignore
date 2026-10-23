@@ -48,3 +48,9 @@ coverage/
 ### OS ###
 .DS_Store
 Thumbs.db
+
+### Claude Code ###
+.claude/settings.local.json
+.claude/workspace/*
+!.claude/workspace/README.md
+!.claude/workspace/.gitkeep

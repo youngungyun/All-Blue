@@ -1,0 +1,88 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm lint *)",
+      "Bash(pnpm build)",
+      "Bash(pnpm test)",
+      "Bash(pnpm test *)",
+      "Bash(pnpm test:coverage)",
+      "Bash(pnpm format)",
+      "Bash(pnpm format:check)",
+      "Bash(pnpm exec vitest *)",
+      "Bash(pnpm exec tsc *)",
+      "Bash(pnpm exec eslint *)",
+      "Bash(pnpm exec prettier *)",
+      "Bash(pnpm install --frozen-lockfile)",
+      "Bash(pnpm list *)",
+      "Read(./.claude/workspace/**)",
+      "Edit(./.claude/workspace/**)",
+      "Bash(date *)"
+    ],
+    "ask": [
+      "Bash(pnpm add *)",
+      "Bash(pnpm remove *)",
+      "Bash(pnpm update *)",
+      "Bash(pnpm up *)",
+      "Edit(./package.json)",
+      "Edit(./vite.config.ts)",
+      "Edit(./eslint.config.js)",
+      "Edit(./tsconfig*.json)",
+      "Edit(./.prettierrc.json)",
+      "Edit(./.prettierignore)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Edit(./.env)",
+      "Read(./.env.local)",
+      "Edit(./.env.local)",
+      "Read(./.env.*.local)",
+      "Edit(./.env.*.local)",
+      "Read(./.env.production*)",
+      "Edit(./.env.production*)",
+      "Edit(./pnpm-lock.yaml)",
+      "Bash(git push)",
+      "Bash(git push *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-config-files.mjs\"",
+            "timeout": 10,
+            "statusMessage": "설정·시크릿 보호 검사"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-shell-commands.mjs\"",
+            "timeout": 10,
+            "statusMessage": "셸 명령 가드레일 검사"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-on-edit.mjs\"",
+            "timeout": 30,
+            "statusMessage": "Prettier 포맷"
+          }
+        ]
+      }
+    ]
+  }
+}
