@@ -36,6 +36,11 @@ out/
 ### VS Code ###
 .vscode/
 
+### Claude Code ###
+.claude/settings.local.json
+.claude/workspace/*
+!.claude/workspace/README.md
+
 ### Secrets ###
 .env
 .env.*

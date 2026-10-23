@@ -1,13 +1,13 @@
 package com.ssafy.allblue;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class AllblueApplicationTests {
+import com.ssafy.allblue.support.IntegrationTestSupport;
 
-    @Test
-    void contextLoads() {
-    }
+class AllblueApplicationTests extends IntegrationTestSupport {
+
+	@Test
+	void contextLoads() {
+	}
 
 }
