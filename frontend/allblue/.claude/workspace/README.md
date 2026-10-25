@@ -12,12 +12,15 @@
     └── summary.md                 # 메인이 취합한 최종 결과 (다른 스킬이 재사용)
 ```
 
-| 종류     | 만드는 스킬    | 파일                                                                                            |
-| -------- | -------------- | ----------------------------------------------------------------------------------------------- |
-| `review` | `/review-code` | `scope.md`, `review-design.md`, `review-performance.md`, `review-completeness.md`, `summary.md` |
-| `test`   | `/full-test`   | `scope.md`, `run-tests.md`, `run-lint.md`, `run-build.md`, `summary.md`                         |
-| `impl`   | `/implement`   | `scope.md`, `plan.md`, `report.md`, (화면 확인 시) `screenshots/`                               |
-| `mr`     | `/mr`          | `scope.md`, `mr-draft.md`                                                                       |
+| 종류         | 만드는 스킬        | 파일                                                                                            |
+| ------------ | ------------------ | ----------------------------------------------------------------------------------------------- |
+| `review`     | `/review-code`     | `scope.md`, `review-design.md`, `review-performance.md`, `review-completeness.md`, `summary.md` |
+| `test`       | `/full-test`       | `scope.md`, `run-tests.md`, `run-lint.md`, `run-build.md`, `summary.md`                         |
+| `impl`       | `/implement`       | `scope.md`, `plan.md`, `report.md`, (화면 확인 시) `screenshots/`                               |
+| `mr`         | `/mr`              | `scope.md`, `mr-draft.md`                                                                       |
+| `a11y`       | `/a11y-test`       | `scope.md`, `audit-a11y.md`, `check-a11y-browser.md`, `summary.md`                              |
+| `responsive` | `/responsive-test` | `scope.md`, `audit-responsive.md`, `check-responsive-browser.md`, `summary.md`                  |
+| `harness`    | `/harness`         | `scope.md`, `plan.md`, `review-harness.md`, `report.md`, (훅 검증 시) `hook-cases/`             |
 
 폴더 이름의 시각은 `date +%Y%m%d-%H%M%S`로 만듭니다. 이름순 정렬이 곧 시간순입니다.
 
