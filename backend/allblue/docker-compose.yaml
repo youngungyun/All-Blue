@@ -1,18 +1,27 @@
+# Infra containers.
+# - Local: `docker compose up -d` runs PostgreSQL and Mosquitto. Defaults match application-local.yaml.
+# - develop server: Jenkins runs only Mosquitto with the allblue-backend-dev-env credential
+#   (docker compose ... --env-file <env file> up -d --wait mosquitto). The develop DB is a separate
+#   database on RDS. The develop backend joins the allblue network and uses
+#   MQTT_BROKER_URL=tcp://allblue-mosquitto:1883.
+name: allblue
+
 services:
   postgres:
     image: postgres:18
-    container_name: postgres
+    container_name: allblue-postgres
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${DB_NAME:-allblue}
       POSTGRES_USER: ${DB_USERNAME:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
     ports:
-      - "${DB_PORT:-5432}:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       # PostgreSQL 18+ stores data in a versioned subdirectory of /var/lib/postgresql
       - postgres-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-allblue}"]
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -20,12 +29,41 @@ services:
   mosquitto:
     image: eclipse-mosquitto:2
     container_name: allblue-mosquitto
+    restart: unless-stopped
+    environment:
+      MQTT_USERNAME: ${MQTT_USERNAME:-allblue}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-allblue}
+    # Public so devices can connect; anonymous access is disabled
     ports:
       - "1883:1883"
-      - "9001:9001"
+    configs:
+      - source: mosquitto-conf
+        target: /mosquitto/config/mosquitto.conf
+    # Regenerate the password file from the env on every start
+    command:
+      - sh
+      - -c
+      - >-
+        mosquitto_passwd -b -c /mosquitto/data/passwd "$$MQTT_USERNAME" "$$MQTT_PASSWORD"
+        && chown mosquitto:mosquitto /mosquitto/data/passwd
+        && chmod 0600 /mosquitto/data/passwd
+        && exec /usr/sbin/mosquitto -c /mosquitto/config/mosquitto.conf
     volumes:
-      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - mosquitto-data:/mosquitto/data
+
+configs:
+  mosquitto-conf:
+    content: |
+      listener 1883
+      allow_anonymous false
+      password_file /mosquitto/data/passwd
+      persistence true
+      persistence_location /mosquitto/data/
+      log_dest stdout
+
+networks:
+  default:
+    name: allblue
 
 volumes:
   postgres-data:
