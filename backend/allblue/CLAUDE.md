@@ -60,6 +60,8 @@ docker compose up -d                 # 로컬 인프라(PostgreSQL, Mosquitto). 
 | `/full-test` | 전체 테스트 요청 | 컴파일 후 `run-tests`, `run-spotbugs`, `run-checkstyle` 서브 에이전트 병렬 실행 → 고칠 순서 정리 |
 | `/review-code [대상]` | 코드 리뷰 요청 | `review-design`, `review-performance`, `review-completeness` 서브 에이전트 병렬 리뷰 → 검증·취합 |
 | `/mr` | MR 작성 요청 | 최신 검사·리뷰 결과로 GitLab MR 템플릿 초안 작성 (push는 사용자가) |
+| `/exception-audit [대상\|diff]` | 예외 처리 점검 요청 | 진입점 목록 작성 후 `trace-exception-flows`(전파 추적), `audit-exception-handling`(catch·throw 검사) 서브 에이전트 병렬 분석 → 미처리 예외 목록·고칠 순서 정리 |
+| `/harness [설명]` | 하네스 작성 요청 | 설계(승인) → 스킬·에이전트·규칙·훅 작성 → `review-harness` 검증·수정(최대 2회) → 보고 |
 
 - 정의 위치: 에이전트 `.claude/agents/*.md`, 스킬 `.claude/skills/*/SKILL.md`, 경로별 규칙 `.claude/rules/*.md`(해당 경로 파일을 다룰 때만 로드).
 - 서브 에이전트는 다른 서브 에이전트를 부를 수 없어서, 취합하는 메인 역할은 스킬로 둡니다.

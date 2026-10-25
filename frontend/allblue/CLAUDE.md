@@ -69,14 +69,17 @@ src/
 
 ## Claude Code 하네스
 
-| 스킬                             | 언제           | 하는 일                                                                                          |
-| -------------------------------- | -------------- | ------------------------------------------------------------------------------------------------ |
-| `/implement [요구사항\|이슈 키]` | 기능 구현 요청 | 계획(승인) → 구현 → `/full-test` 검증·수정(최대 3회) → 화면 확인 → `/review-code` 반영 → 보고    |
-| `/full-test`                     | 전체 검사 요청 | 의존성 확인 후 `run-tests`, `run-lint`, `run-build` 서브 에이전트 병렬 실행 → 고칠 순서 정리     |
-| `/review-code [대상]`            | 코드 리뷰 요청 | `review-design`, `review-performance`, `review-completeness` 서브 에이전트 병렬 리뷰 → 검증·취합 |
-| `/mr`                            | MR 작성 요청   | 최신 검사·리뷰 결과로 GitLab MR 템플릿 초안 작성 (push는 사용자가)                               |
+| 스킬                             | 언제             | 하는 일                                                                                                                |
+| -------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `/implement [요구사항\|이슈 키]` | 기능 구현 요청   | 계획(승인) → 구현 → `/full-test` 검증·수정(최대 3회) → 화면 확인 → `/review-code` 반영 → 보고                          |
+| `/full-test`                     | 전체 검사 요청   | 의존성 확인 후 `run-tests`, `run-lint`, `run-build` 서브 에이전트 병렬 실행 → 고칠 순서 정리                           |
+| `/review-code [대상]`            | 코드 리뷰 요청   | `review-design`, `review-performance`, `review-completeness` 서브 에이전트 병렬 리뷰 → 검증·취합                       |
+| `/mr`                            | MR 작성 요청     | 최신 검사·리뷰 결과로 GitLab MR 템플릿 초안 작성 (push는 사용자가)                                                     |
+| `/a11y-test [대상]`              | 접근성 검사 요청 | `audit-a11y`(코드), `check-a11y-browser`(화면) 서브 에이전트 병렬 검사 → WCAG 2.2 AA 위반·고칠 순서 정리               |
+| `/responsive-test [대상]`        | 반응형 검사 요청 | `audit-responsive`(코드), `check-responsive-browser`(뷰포트별 화면) 서브 에이전트 병렬 검사 → 깨지는 폭·고칠 순서 정리 |
+| `/harness [설명]`                | 하네스 작성 요청 | 설계(승인) → 스킬·에이전트·규칙·훅 작성 → `review-harness` 검증·수정(최대 2회) → 보고                                  |
 
-- 정의 위치: 에이전트 `.claude/agents/*.md`, 스킬 `.claude/skills/*/SKILL.md`, 경로별 규칙 `.claude/rules/*.md`(해당 경로 파일을 다룰 때만 로드), 개발 서버 실행 구성 `.claude/launch.json`.
+- 정의 위치: 에이전트 `.claude/agents/*.md`, 스킬 `.claude/skills/*/SKILL.md`(보조 스크립트는 스킬 폴더의 `scripts/`), 경로별 규칙 `.claude/rules/*.md`(해당 경로 파일을 다룰 때만 로드), 개발 서버 실행 구성 `.claude/launch.json`.
 - 서브 에이전트는 다른 서브 에이전트를 부를 수 없어서, 취합하는 메인 역할은 스킬로 둡니다.
 - **결과 전달**: 에이전트·스킬 사이의 결과물은 `.claude/workspace/{종류}-{시각}/`에 마크다운으로 저장하고, 받는 쪽은 그 파일을 읽습니다. 규칙은 [.claude/workspace/README.md](.claude/workspace/README.md).
 - 가드레일
