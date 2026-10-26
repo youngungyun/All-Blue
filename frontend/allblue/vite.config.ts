@@ -6,8 +6,18 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // 로컬 개발: /api를 백엔드로 넘겨 서버(nginx)와 같은 주소 구조로 만든다. VITE_API_BASE_URL은 비워 둔다.
+  server: {
+    proxy: {
+      '/api': 'http://localhost:8080',
+    },
+  },
   test: {
     environment: 'jsdom',
+    // Node의 fetch는 상대 경로를 받지 않으므로 테스트에서는 절대 주소를 쓴다. MSW 핸들러도 이 주소를 기준으로 한다.
+    env: {
+      VITE_API_BASE_URL: 'http://localhost:8080',
+    },
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     coverage: {

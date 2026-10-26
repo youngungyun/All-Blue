@@ -184,7 +184,10 @@
   const parseColor = (value) => {
     const m = value.match(/rgba?\(([^)]+)\)/)
     if (!m) return null
-    const [r, g, b, a = 1] = m[1].split(/[\s,/]+/).filter(Boolean).map(Number)
+    const [r, g, b, a = 1] = m[1]
+      .split(/[\s,/]+/)
+      .filter(Boolean)
+      .map(Number)
     return { r, g, b, a }
   }
   const luminance = ({ r, g, b }) => {

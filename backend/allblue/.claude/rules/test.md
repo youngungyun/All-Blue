@@ -11,7 +11,8 @@ paths:
 
 - 테스트는 대상 클래스와 같은 패키지에 `{대상}Test`로 둡니다.
 - 단위 테스트: 스프링 컨텍스트 없이 순수 자바로. 도메인 규칙, 변환, 검증 로직은 여기서 다룹니다.
-- 통합 테스트: DB·MQTT·Flyway가 실제로 필요할 때만. 테스트 지원 클래스가 `src/test/java/com/ssafy/allblue/support`에 있으면 그것을 상속해 컨텍스트와 컨테이너를 공유합니다. 테스트마다 새 컨텍스트를 만드는 설정(`@MockitoBean` 남발, 테스트별 프로퍼티)은 컨텍스트 캐시를 깨므로 꼭 필요할 때만 씁니다.
+- 통합 테스트: DB·MQTT·Flyway가 실제로 필요할 때만. `src/test/java/com/ssafy/allblue/support`의 `IntegrationTestSupport`를 상속합니다. 컨텍스트와 PostgreSQL 컨테이너(Testcontainers)가 함께 준비됩니다. MQTT가 필요하면 하위 클래스에 `@Import(MosquittoContainerConfig.class)`를 붙입니다. 테스트마다 새 컨텍스트를 만드는 설정(`@MockitoBean` 남발, 테스트별 프로퍼티)은 컨텍스트 캐시를 깨므로 꼭 필요할 때만 씁니다.
+- 테스트용 DB·브로커는 Testcontainers가 띄웁니다. `docker compose`로 직접 띄우거나 로컬 DB·브로커(`localhost:5432`, `localhost:1883`)에 접속하게 만들지 않습니다.
 - 테스트 간 데이터가 섞이지 않게 각 테스트가 자기 데이터를 만들고 정리합니다. 실행 순서에 의존하지 않습니다.
 
 ## 작성 방식
