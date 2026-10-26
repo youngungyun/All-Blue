@@ -20,12 +20,15 @@ ALL Blue 모니터링 대시보드 백엔드 서버입니다.
 # 1. 환경 변수 파일 생성 (최초 1회)
 cp .env.example .env
 
-# 2. 인프라 컨테이너 실행 (PostgreSQL, Mosquitto)
+# 2. 인프라 컨테이너 실행 (PostgreSQL, Mosquitto, MediaMTX)
 docker compose up -d
 
 # 3. 애플리케이션 실행 (local 프로필)
 ./gradlew bootRun
 ```
+
+> `docker-compose.yaml`은 **로컬 실행 전용**입니다. 서버(develop, main)는 이 파일을 쓰지 않습니다.
+> 서버에서는 DB는 RDS, MQTT는 서버의 공유 `mosquitto` 컨테이너, 영상은 별도 EC2의 MediaMTX(`infra/mediamtx/`)를 사용합니다.
 
 - 서버: http://localhost:8080
 - Swagger UI: http://localhost:8080/swagger-ui.html (local, dev 프로필에서만 활성화)
@@ -34,6 +37,19 @@ docker compose up -d
 
 `application-local.yaml`의 모든 값에는 기본값이 있어서 `.env` 없이도 실행됩니다.
 IntelliJ에서 실행할 때는 `.env`가 자동으로 로드되지 않으니, 필요하면 Run Configuration에 환경 변수를 등록하세요.
+
+### 카메라 영상 테스트
+
+로컬 MediaMTX(`allblue-mediamtx`)는 인증 없이 송출과 재생이 가능합니다. 로봇 대신 테스트 영상을 `robot-cam` 경로로 보냅니다(`ffmpeg` 필요).
+
+```bash
+ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -c:v libx264 -profile:v baseline -bf 0 -g 30 -b:v 2M -pix_fmt yuv420p -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:8554/robot-cam
+```
+
+- 송출 주소는 `localhost`가 아니라 **`127.0.0.1`**로 씁니다. Windows에서 `localhost`가 IPv6(`::1`)로 먼저 해석되는데 컨테이너 포트는 IPv4(`127.0.0.1`)에만 열려 있어서, `ffmpeg`가 연결하지 못하고 멈춥니다.
+
+- 재생 확인: 브라우저에서 `http://localhost:8889/robot-cam/`
+- 프론트엔드의 `VITE_MEDIA_BASE_URL` 기본값(`http://localhost:8889`)이 이 서버를 가리킵니다.
 
 ### 인프라 종료 및 초기화
 
@@ -64,18 +80,20 @@ docker run -p 8080:8080 --env-file .env.prod allblue
 | `DB_NAME` | 데이터베이스 이름 | `allblue` | 필수 |
 | `DB_USERNAME` | DB 계정 | `postgres` | 필수 |
 | `DB_PASSWORD` | DB 비밀번호 | `postgres` | 필수 |
-| `MQTT_BROKER_URL` | MQTT 브로커 주소 | `tcp://localhost:1883` | 필수 |
+| `MQTT_BROKER_URL` | MQTT 브로커 주소 | `tcp://localhost:1883` | 필수 (서버: `tcp://mosquitto:1883`) |
 | `MQTT_CLIENT_ID` | MQTT 클라이언트 ID | `allblue-backend-local` | 선택 (기본 `allblue-backend`) |
-| `MQTT_USERNAME` | MQTT 계정 (로컬 Mosquitto가 기동 시 생성) | `allblue` | 필수 |
+| `MQTT_USERNAME` | MQTT 계정 (로컬 Mosquitto가 기동 시 생성) | `allblue` | 필수 (서버: 공유 브로커의 계정) |
 | `MQTT_PASSWORD` | MQTT 비밀번호 | `allblue` | 필수 |
 | `AWS_REGION` | AWS 리전 | `ap-northeast-2` | 선택 (기본 `ap-northeast-2`) |
-| `S3_ENDPOINT` | S3 엔드포인트 (에뮬레이터용) | `http://localhost:4566` | 비워둠 (AWS S3 사용) |
-| `S3_BUCKET` | 버킷 이름 | `allblue-local` | 필수 |
-| `S3_ACCESS_KEY` | 액세스 키 | `test` | 필수 |
-| `S3_SECRET_KEY` | 시크릿 키 | `test` | 필수 |
-| `S3_PATH_STYLE` | path-style 접근 여부 | `true` | `false` |
+| `S3_ENDPOINT` | S3 엔드포인트 (에뮬레이터용) | 비어 있음 (AWS S3 사용) | 비워둠 (AWS S3 사용) |
+| `S3_BUCKET` | 버킷 이름 | `allblue-s3-bucket` | 필수 |
+| `S3_KEY_PREFIX` | 객체 키 접두사. 한 버킷을 환경별 폴더로 나눔 | `local` | 필수 (develop `dev`, main `prod`) |
+| `S3_ACCESS_KEY` | 액세스 키 | `test` (S3 기능을 쓰려면 로컬용 키 필요) | 필수 |
+| `S3_SECRET_KEY` | 시크릿 키 | `test` (S3 기능을 쓰려면 로컬용 키 필요) | 필수 |
+| `S3_PATH_STYLE` | path-style 접근 여부 | `false` | `false` |
 
-> 로컬 S3 에뮬레이터는 아직 정해지지 않았습니다. 현재 로컬에서는 S3 기능을 사용할 수 없습니다.
+> 로컬에서도 실제 개발 버킷을 씁니다. `S3_KEY_PREFIX=local`(개인 폴더는 `local/<이름>`)로 서버의 `dev/`, `prod/`와 분리되고,
+> 로컬용 IAM 키(`local/*`만 접근 가능)는 팀에서 전달받아 `.env`에 넣습니다. 키가 없어도 S3 호출 외의 기능은 동작합니다.
 
 ## 파일 트리
 
@@ -86,7 +104,7 @@ backend/allblue
 ├── gradlew, gradlew.bat, gradle/ # Gradle Wrapper
 ├── Dockerfile                    # 멀티 스테이지 빌드 (JDK로 빌드, JRE로 실행)
 ├── .dockerignore
-├── docker-compose.yaml           # 인프라 (로컬: PostgreSQL 18 + Mosquitto, develop 서버: Mosquitto만)
+├── docker-compose.yaml           # 로컬 실행 전용 인프라 (PostgreSQL 18 + Mosquitto + MediaMTX). 서버는 사용하지 않음
 ├── config/
 │   ├── checkstyle/
 │   │   ├── naver-checkstyle-rules.xml         # 네이버 코딩 컨벤션 규칙
@@ -133,4 +151,4 @@ backend/allblue
 - 테스트 코드에는 Checkstyle(`checkstyleTest`)과 SpotBugs(`spotbugsTest`)를 적용하지 않습니다.
 - 커버리지 측정에서 `config`, `dto` 패키지와 `*Application` 클래스는 제외합니다.
 - 커밋이나 MR 전에 `./gradlew check`가 통과하는지 확인하세요.
-- 테스트는 로컬 PostgreSQL에 접속하므로, 실행 전에 `docker compose up -d`가 필요합니다.
+- 통합 테스트는 Testcontainers가 PostgreSQL 컨테이너를 띄우므로 **Docker가 실행 중**이어야 합니다. `docker compose up -d`는 필요 없고, 로컬 DB와 데이터가 섞이지 않습니다.

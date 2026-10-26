@@ -1,9 +1,8 @@
-# Infra containers.
-# - Local: `docker compose up -d` runs PostgreSQL and Mosquitto. Defaults match application-local.yaml.
-# - develop server: Jenkins runs only Mosquitto with the allblue-backend-dev-env credential
-#   (docker compose ... --env-file <env file> up -d --wait mosquitto). The develop DB is a separate
-#   database on RDS. The develop backend joins the allblue network and uses
-#   MQTT_BROKER_URL=tcp://allblue-mosquitto:1883.
+# Local development only: `docker compose up -d` runs PostgreSQL, Mosquitto and MediaMTX.
+# Defaults match application-local.yaml.
+# Servers (develop and main) do not use this file: they share the `mosquitto` container on the
+# external network allblue-net and the databases on RDS. MediaMTX runs on its own EC2
+# (infra/mediamtx).
 name: allblue
 
 services:
@@ -50,6 +49,20 @@ services:
         && exec /usr/sbin/mosquitto -c /mosquitto/config/mosquitto.conf
     volumes:
       - mosquitto-data:/mosquitto/data
+
+  mediamtx:
+    image: bluenviron/mediamtx:1.21.2
+    container_name: allblue-mediamtx
+    restart: unless-stopped
+    environment:
+      # Address the browser uses for the WebRTC media. Docker Desktop does not expose container IPs
+      MTX_WEBRTCADDITIONALHOSTS: 127.0.0.1
+    # Local only: the MediaMTX defaults allow publishing and reading without a password.
+    # Publish a test video: see README ("카메라 영상 테스트").
+    ports:
+      - "127.0.0.1:8554:8554/tcp" # RTSP publish
+      - "127.0.0.1:8889:8889/tcp" # WebRTC (WHEP)
+      - "127.0.0.1:8189:8189/udp" # WebRTC media
 
 configs:
   mosquitto-conf:

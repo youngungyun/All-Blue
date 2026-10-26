@@ -16,7 +16,7 @@ DB 스키마와 통신 명세 같은 참고 문서 위치는 AGENTS.md에 있습
 ## 명령어
 
 ```bash
-docker compose up -d                 # 로컬 인프라(PostgreSQL, Mosquitto). 테스트 전에 필요
+docker compose up -d                 # 로컬 실행용 인프라(PostgreSQL, Mosquitto, MediaMTX). 테스트에는 필요 없음(Testcontainers가 띄움)
 ./gradlew compileJava                # 빠른 컴파일 확인
 ./gradlew checkstyleMain             # 네이버 컨벤션 (경고 0개여야 통과)
 ./gradlew test                       # 테스트 + JaCoCo 리포트

@@ -3,10 +3,6 @@
     "allow": [
       "Bash(./gradlew *)",
       "Bash(./gradlew.bat *)",
-      "Bash(docker compose up *)",
-      "Bash(docker compose ps)",
-      "Bash(docker compose ps *)",
-      "Bash(docker compose logs *)",
       "Read(./.claude/workspace/**)",
       "Edit(./.claude/workspace/**)",
       "Bash(date *)"

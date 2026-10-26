@@ -35,6 +35,18 @@ paths:
 - 센서 이상으로 값이 `null`인 것은 정상 입력입니다(`depth_m`, IMU 쿼터니언 4개).
 - 시각은 UTC 기준 `Instant`로 다룹니다.
 
+## Paho 사용 주의
+
+- `MqttClient.subscribe(String topicFilter, int qos, IMqttMessageListener listener)`는 쓰지 않습니다. Paho 1.2.5에서 자기 자신을 재귀 호출해 `StackOverflowError`가 납니다.
+- 리스너로 구독할 때는 배열 형태를 씁니다.
+  ```java
+  client.subscribe(
+  	new MqttSubscription[] {new MqttSubscription(topic, qos)},
+  	new IMqttMessageListener[] {listener});
+  ```
+  또는 `setCallback(...)`으로 `messageArrived`를 받고 리스너 없는 `subscribe(topic, qos)`를 씁니다.
+- Paho를 업그레이드하면 이 제약이 사라졌는지 확인한 뒤 이 항목을 고칩니다.
+
 ## 설정과 연결
 
 - 브로커 주소, 클라이언트 ID, 계정은 `app.mqtt.*` 설정에서 읽습니다(`@ConfigurationProperties`). 코드에 하드코딩하지 않습니다.

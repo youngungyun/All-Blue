@@ -11,25 +11,24 @@ def DEPLOY_TARGETS = [
     main: [
         backendImage           : 'allblue-backend',
         backendContainer       : 'allblue-backend',
-        backendPort            : '8080',
+        backendPort            : '18080',
         backendProfiles        : 'prod',
         backendEnvCredentialId : 'allblue-backend-env',
         frontendEnvCredentialId: 'allblue-frontend-env',
-        frontendDeployDir      : '/var/www/allblue',
+        frontendDeployDir      : '/var/www/allblue-prod',
+        backendNetwork         : 'allblue-net',
     ],
     develop: [
         backendImage           : 'allblue-backend-dev',
         backendContainer       : 'allblue-backend-dev',
-        backendPort            : '8081',
+        backendPort            : '18081',
         backendProfiles        : 'prod,dev', // dev turns on Swagger and debug logs
         backendEnvCredentialId : 'allblue-backend-dev-env',
         frontendEnvCredentialId: 'allblue-frontend-dev-env',
         frontendDeployDir      : '/var/www/allblue-dev',
-        // The develop DB is a separate database on RDS; only Mosquitto runs in Docker on this host
-        infraCompose           : 'backend/allblue/docker-compose.yaml',
-        infraServices          : 'mosquitto',
-        infraRequiredKeys      : ['MQTT_USERNAME', 'MQTT_PASSWORD'],
-        backendNetwork         : 'allblue',
+        // main and develop share the Mosquitto container `mosquitto` on the external network allblue-net
+        // (MQTT_BROKER_URL=tcp://mosquitto:1883). The develop DB is a separate database on RDS.
+        backendNetwork         : 'allblue-net',
     ],
 ]
 
@@ -186,19 +185,6 @@ def deployBackend(Map target) {
     ).trim()
 
     withCredentials([file(credentialsId: target.backendEnvCredentialId, variable: 'BACKEND_ENV_FILE')]) {
-        // The same env file configures the infra containers. The compose file falls back to local
-        // defaults, so the keys must be set explicitly here. Already running containers are left
-        // as they are unless their config changed.
-        if (target.infraCompose) {
-            def keys = target.infraRequiredKeys.join(' ')
-            sh """
-                for key in ${keys}; do
-                    grep -q "^\$key=." "\$BACKEND_ENV_FILE" || { echo "\$key is missing in ${target.backendEnvCredentialId}"; exit 1; }
-                done
-                docker compose -f ${target.infraCompose} --env-file "\$BACKEND_ENV_FILE" up -d --wait ${target.infraServices}
-            """
-        }
-
         runBackendContainer(target, image)
         if (!waitBackendHealthy(target.backendPort)) {
             sh "docker logs --tail 200 ${name} || true"
@@ -244,10 +230,10 @@ def waitBackendHealthy(String port) {
     return status == 0
 }
 
-// Each build goes to releases/<sha>-<build>; nginx serves <deployDir>/current, switched atomically.
+// nginx serves <deployDir> directly. Assets first, index.html last (via rename), so a request mid-deploy
+// never sees an index.html that points at assets that are not there yet.
 def deployFrontend(Map target) {
     def deployDir = target.frontendDeployDir
-    def releaseDir = "${deployDir}/releases/${env.GIT_COMMIT.take(7)}-${env.BUILD_NUMBER}"
 
     dir(env.FRONTEND_DIR) {
         withCredentials([file(credentialsId: target.frontendEnvCredentialId, variable: 'FRONTEND_ENV_FILE')]) {
@@ -258,11 +244,10 @@ def deployFrontend(Map target) {
             }
         }
         sh """
-            mkdir -p ${releaseDir}
-            cp -a dist/. ${releaseDir}/
-            ln -sfn ${releaseDir} ${deployDir}/current.tmp
-            mv -Tf ${deployDir}/current.tmp ${deployDir}/current
-            ls -1dt ${deployDir}/releases/* | tail -n +\$((${env.KEEP_RELEASES} + 1)) | xargs -r rm -rf
+            mkdir -p ${deployDir}
+            rsync -a --delete --exclude index.html dist/ ${deployDir}/
+            cp dist/index.html ${deployDir}/index.html.tmp
+            mv -f ${deployDir}/index.html.tmp ${deployDir}/index.html
         """
     }
 }

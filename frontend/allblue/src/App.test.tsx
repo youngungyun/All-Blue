@@ -1,19 +1,26 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App from './App'
 
-// 테스트 환경(Vitest, jsdom, Testing Library, MSW) 동작 확인용. App을 대시보드로 바꿀 때 함께 교체한다.
 describe('App', () => {
-  it('increments the counter when the button is clicked', async () => {
+  it('renders the server status page', async () => {
     // given
-    const user = userEvent.setup()
-    render(<App />)
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
 
     // when
-    await user.click(screen.getByRole('button', { name: /count is 0/i }))
+    render(
+      <QueryClientProvider client={queryClient}>
+        <App />
+      </QueryClientProvider>,
+    )
 
     // then
-    expect(screen.getByRole('button', { name: /count is 1/i })).toBeDefined()
+    expect(
+      screen.getByRole('heading', { name: 'ALL Blue 서버 상태' }),
+    ).toBeDefined()
+    expect(await screen.findByText('정상 (ok)')).toBeDefined()
   })
 })

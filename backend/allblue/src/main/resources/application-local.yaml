@@ -16,12 +16,13 @@ spring:
         access-key: ${S3_ACCESS_KEY:test}
         secret-key: ${S3_SECRET_KEY:test}
       s3:
-        endpoint: ${S3_ENDPOINT:http://localhost:4566}
-        path-style-access-enabled: true
+        endpoint: ${S3_ENDPOINT:}
+        path-style-access-enabled: ${S3_PATH_STYLE:false}
 
 app:
   s3:
-    bucket: ${S3_BUCKET:allblue-local}
+    bucket: ${S3_BUCKET:allblue-s3-bucket}
+    key-prefix: ${S3_KEY_PREFIX:local}
   mqtt:
     broker-url: ${MQTT_BROKER_URL:tcp://localhost:1883}
     client-id: ${MQTT_CLIENT_ID:allblue-backend-local}
