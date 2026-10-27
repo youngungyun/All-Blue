@@ -39,7 +39,7 @@ allowed-tools: Agent, Read, Write, Grep, Glob, Bash(./gradlew *), Bash(./gradlew
 
 | subagent_type | 하는 일 | 결과 파일 |
 |---|---|---|
-| `run-tests` | Docker 확인 → `./gradlew test jacocoTestCoverageVerification --continue` → 실패 원인 분류, 라인 커버리지 | `run-tests.md` |
+| `run-tests` | Docker 확인 → `./gradlew test jacocoTestCoverageVerification --continue` → 실패 원인 분류, 분기 커버리지 | `run-tests.md` |
 | `run-spotbugs` | `./gradlew spotbugsMain --continue` → 버그 패턴별 정리, 오탐 여부 | `run-spotbugs.md` |
 | `run-checkstyle` | `./gradlew checkstyleMain --continue` → 규칙별 위반 정리 | `run-checkstyle.md` |
 

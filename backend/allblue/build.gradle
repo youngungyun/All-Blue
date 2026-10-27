@@ -127,7 +127,7 @@ tasks.named('jacocoTestCoverageVerification') {
     violationRules {
         rule {
             limit {
-                counter = 'LINE'
+                counter = 'BRANCH'
                 minimum = 0.50
             }
         }
@@ -142,3 +142,18 @@ tasks.named('check') {
 }
 
 tasks.named('checkstyleTest') { enabled = false }
+
+// Checkstyle만 빠르게 확인 (메인 코드. 테스트 코드는 검사하지 않음)
+tasks.register('lint') {
+    group = 'verification'
+    description = 'Runs Checkstyle (Naver conventions) on main sources only.'
+    dependsOn 'checkstyleMain'
+}
+
+// 테스트, 커버리지 검증, Checkstyle, SpotBugs 전부. Gradle 기본 check와 같은 작업을 이름만 드러나게 묶음
+// (check는 Gradle 생명주기 작업이라 이름을 바꿀 수 없고, build와 Jenkinsfile이 사용함)
+tasks.register('fullCheck') {
+    group = 'verification'
+    description = 'Runs tests, coverage verification, Checkstyle and SpotBugs.'
+    dependsOn 'check'
+}

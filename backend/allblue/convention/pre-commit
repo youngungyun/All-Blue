@@ -1,0 +1,18 @@
+#!/bin/sh
+# 커밋 전에 백엔드 fullCheck(테스트, 커버리지, Checkstyle, SpotBugs)를 실행한다.
+# 선택 적용 훅이다. 켜는 방법은 convention/CONVENTIONS.md의 "커밋 전 검사 훅"을 참고한다.
+# 이번 커밋에서 건너뛰려면 git commit --no-verify
+
+ROOT=$(git rev-parse --show-toplevel) || exit 1
+
+# 백엔드 파일이 스테이징되지 않았으면 검사하지 않음
+git diff --cached --name-only --diff-filter=ACMR | grep -q '^backend/allblue/' || exit 0
+
+cd "$ROOT/backend/allblue" || exit 1
+
+echo "[pre-commit] ./gradlew fullCheck --continue"
+if ! sh ./gradlew fullCheck --continue; then
+	echo "[pre-commit] fullCheck 실패. 리포트(build/reports)를 확인하고 고친 뒤 다시 커밋하세요."
+	echo "[pre-commit] 급하게 건너뛰려면 git commit --no-verify"
+	exit 1
+fi

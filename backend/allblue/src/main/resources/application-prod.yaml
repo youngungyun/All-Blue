@@ -34,3 +34,6 @@ logging:
   level:
     root: info
     com.ssafy: info
+  structured:
+    format:
+      console: logstash
