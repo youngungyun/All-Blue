@@ -137,18 +137,42 @@ backend/allblue
 
 ## Gradle Task
 
+실행과 빌드 작업입니다. 검사 작업은 아래 [검사](#검사) 절을 참고하세요.
+
+| Task | 설명 | 결과물 |
+|---|---|---|
+| `./gradlew bootRun` | 애플리케이션 실행 (`local` 프로필) | - |
+| `./gradlew compileJava` | 빠른 컴파일 확인 | - |
+| `./gradlew bootJar` | 실행 가능한 JAR 생성 | `build/libs/` |
+
+## 검사
+
 | Task | 설명 | 리포트 |
 |---|---|---|
-| `./gradlew bootRun` | 애플리케이션 실행 | - |
-| `./gradlew bootJar` | 실행 가능한 JAR 생성 | `build/libs/` |
-| `./gradlew test` | 테스트 실행. 끝나면 `jacocoTestReport`가 자동 실행됩니다. | `build/reports/tests/test/index.html` |
-| `./gradlew checkstyleMain` | 네이버 컨벤션 검사. 경고가 하나라도 있으면 실패합니다 (`maxWarnings = 0`). | `build/reports/checkstyle/main.html` |
+| `./gradlew lint` | Checkstyle만 실행 (`checkstyleMain`과 같음). 네이버 컨벤션, 경고가 하나라도 있으면 실패합니다 (`maxWarnings = 0`). | `build/reports/checkstyle/main.html` |
 | `./gradlew spotbugsMain` | 정적 분석으로 버그 패턴 검사 (effort `MAX`, 신뢰도 `MEDIUM` 이상). 발견되면 실패합니다. | `build/reports/spotbugs/main.html` |
+| `./gradlew test` | 테스트 실행. 끝나면 `jacocoTestReport`가 자동 실행됩니다. | `build/reports/tests/test/index.html` |
 | `./gradlew jacocoTestReport` | 테스트 커버리지 리포트 생성 (HTML, XML) | `build/reports/jacoco/test/html/index.html` |
-| `./gradlew jacocoTestCoverageVerification` | 라인 커버리지가 50% 미만이면 실패합니다. | - |
-| `./gradlew check` | 위 검사 전체 실행: 테스트, Checkstyle, SpotBugs, 커버리지 검증 | 위 리포트 전체 |
+| `./gradlew jacocoTestCoverageVerification` | 분기(branch) 커버리지가 50% 미만이면 실패합니다. | - |
+| `./gradlew fullCheck` | 위 검사 전체 실행: 테스트, 커버리지 검증, Checkstyle, SpotBugs | 위 리포트 전체 |
 
+- `fullCheck`는 Gradle 기본 작업 `check`와 같은 일을 합니다. `check`는 Gradle 생명주기 작업이라 이름을 바꿀 수 없고, `build`와 Jenkins MR CI가 `check`를 씁니다. 평소에는 `fullCheck`를 씁니다.
+- Gradle은 작업 하나가 실패하면 나머지를 실행하지 않습니다. 실패해도 모든 검사 결과를 보려면 `--continue`를 붙입니다 (`./gradlew fullCheck --continue`).
 - 테스트 코드에는 Checkstyle(`checkstyleTest`)과 SpotBugs(`spotbugsTest`)를 적용하지 않습니다.
-- 커버리지 측정에서 `config`, `dto` 패키지와 `*Application` 클래스는 제외합니다.
-- 커밋이나 MR 전에 `./gradlew check`가 통과하는지 확인하세요.
 - 통합 테스트는 Testcontainers가 PostgreSQL 컨테이너를 띄우므로 **Docker가 실행 중**이어야 합니다. `docker compose up -d`는 필요 없고, 로컬 DB와 데이터가 섞이지 않습니다.
+- IntelliJ에서는 오른쪽 **Gradle** 창의 `allblue → Tasks → verification`에서 `lint`, `fullCheck`를 바로 실행할 수 있습니다.
+
+### 언제 무엇을 돌리나
+
+| 상황 | Task |
+|---|---|
+| 코드를 고친 직후 | `compileJava`, 형식이 신경 쓰이면 `lint` |
+| 기능 하나를 마쳤을 때 | `test` |
+| 커밋·MR 전, 작업 완료를 보고하기 전 | `fullCheck --continue`. 통과해야 MR CI도 통과합니다 |
+
+### 커버리지 규칙
+
+- 기준은 **분기(branch) 커버리지 50%**입니다. `if`, `switch`, 삼항 연산자, 반복문 조건처럼 갈림길의 양쪽을 테스트가 지났는지 봅니다. 분기가 없는 코드(getter, 생성자, 상수)는 계산에 들어가지 않습니다.
+- `config`, `dto` 패키지, `*Application` 클래스, Lombok이 만든 코드는 측정에서 제외합니다. 그래서 이 패키지에 로직을 두지 않습니다.
+- 기준을 맞추려고 의미 없는 테스트를 쓰지 않습니다. 로직이 없는 enum 상수, 단순 예외 클래스, record는 직접 테스트하지 않고, 그것을 쓰는 쪽(예: 예외 처리기 응답)의 테스트에서 함께 검증합니다.
+- 기준을 낮추거나 측정 제외를 늘리는 것은 `build.gradle`의 품질 기준 변경이라 먼저 합의합니다.

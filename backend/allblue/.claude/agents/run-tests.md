@@ -23,7 +23,7 @@ model: sonnet
    - 오래 걸릴 수 있으니 타임아웃을 넉넉히(최대 10분) 잡습니다.
 3. 결과 수집
    - 테스트 결과: `build/test-results/test/TEST-*.xml`에서 `tests`, `failures`, `errors`, `skipped` 합계와 실패한 `testcase`의 클래스·메서드·메시지·스택 트레이스 앞부분을 읽습니다.
-   - 커버리지: `build/reports/jacoco/test/jacocoTestReport.xml`의 최상위 `<counter type="LINE" missed=".." covered=".."/>`로 라인 커버리지를 계산합니다. 기준은 50%입니다.
+   - 커버리지: `build/reports/jacoco/test/jacocoTestReport.xml`의 최상위 `<counter type="BRANCH" missed=".." covered=".."/>`로 분기 커버리지를 계산합니다. 기준은 50%입니다. 분기가 하나도 없으면 검사를 건너뜁니다.
    - 컴파일 실패라면 Gradle 출력의 `error:` 줄(파일:줄과 메시지)을 그대로 가져옵니다.
 4. 실패 원인 분류: 실패마다 가장 가능성 높은 원인을 하나 고릅니다.
    - `코드 버그`(단언 실패), `환경`(컨테이너 기동 실패, 포트, Docker), `스키마`(Flyway 실패, `ddl-auto: validate` 불일치), `설정`(프로퍼티 누락), `컴파일`
@@ -40,7 +40,7 @@ model: sonnet
 ## 테스트 결과
 - 상태: 통과 | 실패 | 실행 불가
 - 테스트: 총 N, 실패 N, 오류 N, 건너뜀 N
-- 라인 커버리지: NN.N% (기준 50%, 통과|미달)
+- 분기 커버리지: NN.N% (기준 50%, 통과|미달)
 - 실행 명령: ./gradlew test jacocoTestCoverageVerification --continue
 - 걸린 시간: 약 N초
 

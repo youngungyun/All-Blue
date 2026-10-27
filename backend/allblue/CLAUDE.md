@@ -18,12 +18,12 @@ DB 스키마와 통신 명세 같은 참고 문서 위치는 AGENTS.md에 있습
 ```bash
 docker compose up -d                 # 로컬 실행용 인프라(PostgreSQL, Mosquitto, MediaMTX). 테스트에는 필요 없음(Testcontainers가 띄움)
 ./gradlew compileJava                # 빠른 컴파일 확인
-./gradlew checkstyleMain             # 네이버 컨벤션 (경고 0개여야 통과)
+./gradlew lint                       # Checkstyle만 (네이버 컨벤션, 경고 0개여야 통과)
 ./gradlew test                       # 테스트 + JaCoCo 리포트
-./gradlew check                      # 테스트, Checkstyle, SpotBugs, 커버리지(라인 50%) 전체
+./gradlew fullCheck                  # 테스트, Checkstyle, SpotBugs, 커버리지(분기 50%) 전체 (check와 같음)
 ```
 
-- 작업을 끝냈다고 보고하기 전에 `./gradlew check`를 돌리고 결과를 그대로 보고합니다. 실패를 숨기거나 규칙을 끄는 방식으로 통과시키지 않습니다.
+- 작업을 끝냈다고 보고하기 전에 `./gradlew fullCheck`(필요하면 `--continue`)를 돌리고 결과를 그대로 보고합니다. 실패를 숨기거나 규칙을 끄는 방식으로 통과시키지 않습니다.
 - Windows에서는 `gradlew.bat`도 쓸 수 있습니다.
 
 ## 코드 규칙
@@ -33,6 +33,14 @@ docker compose up -d                 # 로컬 실행용 인프라(PostgreSQL, Mo
 - 규칙 파일(`config/checkstyle/*`, `config/spotbugs/*`)이나 `build.gradle`의 품질 기준을 완화하려면 먼저 사용자에게 확인합니다.
 - 커버리지에서 `config`, `dto` 패키지와 `*Application`은 제외됩니다. 로직을 이 패키지에 두지 않습니다.
 - 패키지 루트는 `com.ssafy.allblue`입니다.
+
+### 컨벤션
+
+- 패키지 구조, JSON과 시각, 오류 응답, 로그, 설정, 인증, 동시성, 측정, 주석, Lombok, Swagger의 약속은 [convention/CONVENTIONS.md](convention/CONVENTIONS.md)를 따릅니다. 코드를 쓰기 전에 해당 절을 확인합니다.
+- 자주 틀리는 것만 요약하면:
+  - 시각은 서버 안에서 `Instant`(UTC), 응답에서만 KST 고정 형식. 날짜 경계("오늘", "이번 주")는 KST로 계산합니다.
+  - 오류는 `BusinessException(ErrorCode, detail)`으로 던지고, 던지는 쪽은 로그를 남기지 않습니다.
+  - 로그 메시지는 영어 고정 문구(예: `"Business Exception"`), 값은 `addKeyValue`로. API 키·비밀번호·페이로드 전체는 남기지 않습니다.
 
 ## DB 스키마 (Flyway)
 
