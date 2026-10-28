@@ -1,7 +1,7 @@
 ---
 name: implement
 description: ALL Blue 프론트엔드 기능 구현 루프. 사용자가 "화면 구현해줘", "기능 구현해줘", "이 이슈 작업해줘", "S15P31C102-xx 진행해줘"처럼 프론트엔드 구현을 맡기면 사용한다. 요구사항 확인 → 계획(plan.md)과 사용자 승인 → 구현 → /full-test로 검증·수정(최대 3회) → 화면 확인(UI 변경 시) → /review-code로 리뷰·수정 → 보고(report.md) 순서로 진행하며, 단계 사이 결과는 .claude/workspace 파일로 주고받는다. 커밋과 push는 하지 않는다.
-argument-hint: '[요구사항 설명 | Jira 이슈 키] (생략하면 브랜치 이름의 이슈 키 사용)'
+argument-hint: "[요구사항 설명 | Jira 이슈 키] (생략하면 브랜치 이름의 이슈 키 사용)"
 allowed-tools: Skill, Agent, AskUserQuestion, Read, Write, Edit, Grep, Glob, Bash(pnpm typecheck), Bash(pnpm lint *), Bash(pnpm test *), Bash(pnpm format), Bash(pnpm exec vitest *), Bash(git status *), Bash(git diff *), Bash(git log *), Bash(git rev-parse *), Bash(git branch *), Bash(date *)
 ---
 
