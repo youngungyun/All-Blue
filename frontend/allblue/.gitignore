@@ -54,3 +54,7 @@ Thumbs.db
 .claude/workspace/*
 !.claude/workspace/README.md
 !.claude/workspace/.gitkeep
+
+# Playwright
+playwright-report
+test-results
