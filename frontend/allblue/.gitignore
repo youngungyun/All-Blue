@@ -59,4 +59,5 @@ Thumbs.db
 playwright-report
 test-results
 
+# lighthouse
 reports

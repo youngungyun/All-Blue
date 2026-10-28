@@ -15,7 +15,8 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "lighthouse": "VITE_API_BASE_URL= pnpm build && mkdir -p reports && (vite preview --port 4173 --strictPort & PID=$!; until curl -sf http://localhost:4173 >/dev/null; do sleep 0.5; done; pnpm dlx lighthouse@12.6.1 http://localhost:4173 --output html --output-path ./reports/lighthouse.html --quiet; STATUS=$?; kill $PID; exit $STATUS)"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",
