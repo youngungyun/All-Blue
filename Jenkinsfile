@@ -89,12 +89,35 @@ pipeline {
                             tools { jdk 'jdk25' }
                             steps {
                                 dir(env.BACKEND_DIR) {
-                                    sh 'chmod +x gradlew && ./gradlew --no-daemon check'
+                                    // --continue: keep running Checkstyle and SpotBugs after a test failure so every report exists
+                                    sh 'chmod +x gradlew && ./gradlew --no-daemon check --continue'
                                 }
                             }
                             post {
                                 always {
                                     junit allowEmptyResults: true, testResults: "${env.BACKEND_DIR}/build/test-results/test/*.xml"
+                                    // Display only; Gradle check already fails the build on these.
+                                    recordCoverage(
+                                        id: 'jacoco', name: 'JaCoCo',
+                                        tools: [[parser: 'JACOCO', pattern: "${env.BACKEND_DIR}/build/reports/jacoco/test/jacocoTestReport.xml"]],
+                                        sourceDirectories: [[path: "${env.BACKEND_DIR}/src/main/java"]],
+                                        sourceCodeRetention: 'EVERY_BUILD'
+                                    )
+                                    recordIssues(
+                                        id: 'checkstyle', name: 'Checkstyle',
+                                        tools: [checkStyle(pattern: "${env.BACKEND_DIR}/build/reports/checkstyle/main.xml")]
+                                    )
+                                    // Find Security Bugs writes into the SpotBugs XML; split it by category into two views.
+                                    recordIssues(
+                                        id: 'spotbugs', name: 'SpotBugs',
+                                        tools: [spotBugs(pattern: "${env.BACKEND_DIR}/build/reports/spotbugs/main.xml")],
+                                        filters: [excludeCategory('SECURITY')]
+                                    )
+                                    recordIssues(
+                                        id: 'findsecbugs', name: 'Find Security Bugs',
+                                        tools: [spotBugs(pattern: "${env.BACKEND_DIR}/build/reports/spotbugs/main.xml")],
+                                        filters: [includeCategory('SECURITY')]
+                                    )
                                     archiveArtifacts allowEmptyArchive: true, artifacts: "${env.BACKEND_DIR}/build/reports/**"
                                 }
                             }
