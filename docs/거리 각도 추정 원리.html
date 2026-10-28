@@ -1,0 +1,394 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>단안 거리 추정 도해</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 한 줄 읽기 칼럼 + 도면 패널. 위 카메라(C270)=청록, 아래 카메라(모듈 3)=호박색으로 전 페이지 통일 */
+:root{
+  --bg:#F3F5F7; --panel:#FFFFFF; --fg:#18202B; --muted:#5A6573; --line:#CBD2DB;
+  --top:#0E7C8B; --bot:#B4690E; --accent:#2F5BD3; --code:#EAEEF3;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11151B; --panel:#191F27; --fg:#E5E9EF; --muted:#9AA5B4; --line:#333C48;
+  --top:#4CC3D2; --bot:#F0A447; --accent:#82A0FF; --code:#212833; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11151B; --panel:#191F27; --fg:#E5E9EF; --muted:#9AA5B4; --line:#333C48;
+  --top:#4CC3D2; --bot:#F0A447; --accent:#82A0FF; --code:#212833; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 72px}
+main{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:56px}
+section{display:flex;flex-direction:column;gap:16px}
+h1{font-size:2rem;line-height:1.3;margin:0;text-wrap:balance;font-weight:700}
+h2{font-size:1.45rem;margin:0;text-wrap:balance;font-weight:700;display:flex;gap:12px;align-items:baseline}
+h3{font-size:1.1rem;margin:8px 0 0;font-weight:600}
+h2 .tag{font-family:var(--mono);font-size:.85rem;font-weight:600;color:var(--accent);border:1.5px solid currentColor;border-radius:4px;padding:0 7px}
+p,li{margin:0;max-width:68ch}
+ul,ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px}
+.lead{color:var(--muted);font-size:1.05rem}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:.92rem;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.fig{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:560px;height:auto}
+.fig.small svg{min-width:300px}
+figcaption{font-size:.88rem;color:var(--muted);margin-top:10px}
+.row{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+.row > *{min-width:0}
+@media (max-width:720px){.row{grid-template-columns:1fr}}
+.eq{font-family:var(--mono);background:var(--code);border-radius:6px;padding:14px 16px;font-size:.92rem;line-height:1.75;overflow-x:auto;white-space:pre;margin:0}
+.eq b{color:var(--accent);font-weight:600}
+code{font-family:var(--mono);font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px}
+table{border-collapse:collapse;font-size:.93rem;font-variant-numeric:tabular-nums;width:100%}
+.tbl{overflow-x:auto}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.85rem}
+.note{border-left:3px solid var(--line);padding-left:14px;color:var(--muted);font-size:.95rem}
+/* SVG */
+svg text{font-family:var(--sans);font-size:13px;fill:var(--fg)}
+svg .mu{fill:var(--muted)} svg .sm{font-size:11.5px}
+svg .ft{fill:var(--top)} svg .fb{fill:var(--bot)} svg .fa{fill:var(--accent)}
+svg .mono{font-family:var(--mono)}
+.ln{stroke:var(--line);fill:none} .lm{stroke:var(--muted);fill:none} .lf{stroke:var(--fg);fill:none}
+.lt{stroke:var(--top);fill:none} .lb{stroke:var(--bot);fill:none} .la{stroke:var(--accent);fill:none}
+.dash{stroke-dasharray:5 5}
+.wt{fill:var(--top);fill-opacity:.13} .wb{fill:var(--bot);fill-opacity:.16}
+.pf{fill:var(--panel)} .pt{fill:var(--top)} .pb{fill:var(--bot)} .pa{fill:var(--accent)} .pm{fill:var(--muted)} .pfg{fill:var(--fg)}
+.hatch line{stroke:var(--muted);stroke-width:1}
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:12px">
+  <h1>단안 거리 추정 도해</h1>
+  <p class="lead">위 C270과 아래 카메라 모듈 3이 서로 겹치지 않게 나눠 보는 구성에서, 카메라 한 대만으로 거리를 구하는 세 가지 방법(A, C, D)과 그 준비 작업인 캘리브레이션을 그림으로 정리했습니다. 물체 크기를 모른다는 전제이므로 크기 기반 방법(B)은 뺐습니다.</p>
+</header>
+
+<section>
+  <h2>먼저, 두 카메라가 나눠 보는 영역</h2>
+  <div class="fig">
+    <svg viewBox="0 0 720 300" role="img" aria-label="로봇 옆모습: 위 카메라는 먼 바닥, 아래 카메라는 가까운 바닥을 보고 두 경계선이 바닥의 점 P에서 만난다">
+      <defs>
+        <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)" class="hatch"><line x1="0" y1="0" x2="0" y2="7"/></pattern>
+      </defs>
+      <polygon class="wt" points="98,110 700,59 700,260 400,260"/>
+      <polygon class="wb" points="98,170 400,260 155,260"/>
+      <polygon points="98,110 400,260 98,170" fill="url(#hatch)" opacity=".55"/>
+      <line class="lt" x1="98" y1="110" x2="700" y2="59" stroke-width="1.5"/>
+      <line class="lt" x1="98" y1="110" x2="400" y2="260" stroke-width="1.5"/>
+      <line class="lb" x1="98" y1="170" x2="400" y2="260" stroke-width="1.5"/>
+      <line class="lb" x1="98" y1="170" x2="155" y2="260" stroke-width="1.5"/>
+      <line class="lf" x1="20" y1="260" x2="710" y2="260" stroke-width="1.5"/>
+      <rect x="30" y="95" width="56" height="165" rx="6" class="pf lm"/>
+      <rect x="84" y="102" width="16" height="16" rx="2" class="pt"/>
+      <rect x="84" y="162" width="16" height="16" rx="2" class="pb"/>
+      <rect x="318" y="214" width="40" height="46" class="pf lf" stroke-width="1.5"/>
+      <circle cx="400" cy="260" r="4.5" class="pfg"/>
+      <text x="404" y="252" font-weight="600">P</text>
+      <rect x="155" y="266" width="245" height="5" class="pb"/>
+      <rect x="400" y="266" width="300" height="5" class="pt"/>
+      <text x="277" y="290" text-anchor="middle" class="fb" font-weight="600">카메라 모듈 3이 보는 바닥 (가까운 구역)</text>
+      <text x="550" y="290" text-anchor="middle" class="ft" font-weight="600">C270이 보는 바닥 (먼 구역)</text>
+      <line class="lm" x1="214" y1="70" x2="232" y2="172"/>
+      <text x="150" y="62" class="mu">사각 영역: 바닥 위 물체의 중간 높이만 안 보임</text>
+      <text x="364" y="208" class="mu sm">물체</text>
+    </svg>
+    <figcaption>두 렌즈가 위아래로 떨어져 있어서, 시야 경계선은 한 점(P)에서만 만납니다. P를 바닥에 맞추면 바닥은 끊김 없이 이어지고, 빗금 친 쐐기 모양만 사각이 됩니다. 물체가 경계에 걸쳐도 <b>바닥에 닿은 아랫부분</b>은 항상 어느 한 카메라에 보입니다.</figcaption>
+  </div>
+  <div class="legend"><span style="--c:var(--top)">C270 (위)</span><span style="--c:var(--bot)">카메라 모듈 3 (아래)</span></div>
+</section>
+
+<section>
+  <h2><span class="tag">A</span>바닥 기하: 박스 아랫변의 높이로 거리 구하기</h2>
+  <p>카메라 높이 <b>h</b>와 아래로 숙인 각도 <b>α</b>를 알면, 물체가 바닥에 닿은 점이 영상의 몇 번째 행에 찍혔는지만으로 그 점까지 내려다보는 각도 <b>φ</b>가 나옵니다. 높이와 각도를 알면 삼각형의 밑변, 즉 거리 <b>Z</b>가 정해집니다.</p>
+  <div class="fig">
+    <svg viewBox="0 0 720 330" role="img" aria-label="옆모습: 높이 h의 카메라가 광축을 α만큼 숙이고, 물체 접지점까지의 시선은 광축보다 β만큼 더 아래, 합쳐서 φ. 바닥 거리 Z = h / tan φ">
+      <line class="lf" x1="20" y1="280" x2="700" y2="280" stroke-width="1.5"/>
+      <line class="ln dash" x1="80" y1="80" x2="680" y2="80"/>
+      <line class="ln dash" x1="80" y1="80" x2="80" y2="280"/>
+      <line class="lm dash" x1="80" y1="80" x2="660" y2="235.4"/>
+      <text x="566" y="200" class="mu">광축 (카메라 정면)</text>
+      <line class="la" x1="80" y1="80" x2="509" y2="280" stroke-width="2.2"/>
+      <text x="300" y="228" class="fa">물체 접지점까지의 시선</text>
+      <path class="lm" d="M190 80 A110 110 0 0 1 186.25 108.47" stroke-width="1.5"/>
+      <text x="196" y="99" font-weight="600">α</text>
+      <path class="la" d="M244.2 124 A170 170 0 0 1 234.07 151.85" stroke-width="1.5"/>
+      <text x="249" y="146" class="fa" font-weight="600">β</text>
+      <path class="lf" d="M380 80 A300 300 0 0 1 351.89 206.79" stroke-width="1" stroke-dasharray="2 3"/>
+      <text x="384" y="150" font-weight="600">φ = α + β</text>
+      <rect x="66" y="70" width="22" height="20" rx="3" class="pm"/>
+      <line class="lf" x1="40" y1="80" x2="40" y2="280"/>
+      <line class="lf" x1="34" y1="80" x2="46" y2="80"/><line class="lf" x1="34" y1="280" x2="46" y2="280"/>
+      <text x="22" y="185" font-weight="600">h</text>
+      <rect x="509" y="222" width="60" height="58" class="pf lf" stroke-width="1.5"/>
+      <text x="539" y="214" text-anchor="middle" class="mu">물체</text>
+      <circle cx="509" cy="280" r="5" class="pa"/>
+      <line class="lf" x1="80" y1="304" x2="509" y2="304"/>
+      <line class="lf" x1="80" y1="298" x2="80" y2="310"/><line class="lf" x1="509" y1="298" x2="509" y2="310"/>
+      <text x="294" y="324" text-anchor="middle" font-weight="600">Z = 구하려는 거리</text>
+    </svg>
+  </div>
+  <div class="row">
+    <div class="fig small">
+      <svg viewBox="0 0 300 240" role="img" aria-label="카메라 영상: 광축 높이 cy 선과 박스 아랫변 v 사이의 픽셀 차이">
+        <rect x="20" y="16" width="260" height="195" class="pf lf" stroke-width="1.5"/>
+        <line class="lm dash" x1="20" y1="113.5" x2="280" y2="113.5"/>
+        <text x="28" y="106" class="mu sm">cy (광축이 찍히는 행)</text>
+        <rect x="140" y="128" width="62" height="55" class="la" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <line class="la" x1="140" y1="183" x2="202" y2="183" stroke-width="3"/>
+        <text x="171" y="200" text-anchor="middle" class="fa sm" font-weight="600">박스 아랫변 = v</text>
+        <line class="lf" x1="232" y1="117" x2="232" y2="179"/>
+        <path class="pfg" d="M228 120 L232 113.5 L236 120 Z M228 176 L232 183 L236 176 Z"/>
+        <text x="240" y="153" class="sm mono">v−cy</text>
+        <text x="150" y="232" text-anchor="middle" class="mu sm">카메라 영상 (YOLO 박스)</text>
+      </svg>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+<pre class="eq">β = atan((v − cy) / fy)
+φ = α + β
+<b>Z = h / tan(φ)</b></pre>
+      <p style="font-size:.95rem">박스 아랫변이 영상에서 아래쪽에 있을수록 φ가 커지고, 물체가 가깝다는 뜻입니다. 렌즈 왜곡이 있으면 <code>cv2.undistortPoints</code>로 점을 먼저 보정한 뒤 β를 계산하세요.</p>
+    </div>
+  </div>
+  <h3>어디서 오차가 커지나</h3>
+  <p>멀리 있는 물체일수록 φ가 작아서, 각도가 조금만 틀려도 Z가 크게 변합니다. 아래 표는 h = 30cm, fy ≈ 500px를 가정한 예시입니다.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>실제 거리</th><th>박스 아랫변 1px 오차</th><th>장착 각도 α 1° 오차</th></tr></thead>
+    <tbody>
+      <tr><td>40cm</td><td>약 0.2cm</td><td>약 1.5cm</td></tr>
+      <tr><td>100cm</td><td>약 0.7cm</td><td>약 6cm</td></tr>
+      <tr><td>200cm</td><td>약 2.7cm</td><td>약 24cm</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">픽셀 오차보다 <b>장착 각도 오차</b>가 훨씬 큽니다. 그래서 아래 캘리브레이션의 α 측정이 이 방법의 정확도를 좌우합니다. 로봇이 가감속할 때 앞뒤로 기우는 것도 α 오차가 됩니다.</p>
+</section>
+
+<section>
+  <h2><span class="tag">C</span>접근하면서 박스가 커지는 비율로 거리 구하기</h2>
+  <p>같은 물체는 거리가 절반이 되면 영상에서 두 배로 커 보입니다. 로봇이 얼마나 전진했는지(엔코더)와 박스가 얼마나 커졌는지만 알면, <b>물체 크기를 몰라도</b> 거리가 나옵니다.</p>
+  <div class="fig">
+    <svg viewBox="0 0 720 232" role="img" aria-label="로봇이 Δ만큼 전진해 물체까지 거리가 Z1에서 Z2로 줄어든다">
+      <line class="lf" x1="20" y1="180" x2="700" y2="180" stroke-width="1.5"/>
+      <rect x="40" y="110" width="50" height="70" rx="5" class="pf lm" stroke-dasharray="4 3"/>
+      <text x="65" y="102" text-anchor="middle" class="mu sm">이동 전</text>
+      <rect x="200" y="110" width="50" height="70" rx="5" class="pf lf" stroke-width="1.5"/>
+      <text x="225" y="102" text-anchor="middle" class="sm">이동 후</text>
+      <rect x="600" y="128" width="40" height="52" class="pf lf" stroke-width="1.5"/>
+      <text x="620" y="120" text-anchor="middle" class="mu sm">물체</text>
+      <line class="la" x1="94" y1="80" x2="244" y2="80" stroke-width="2"/>
+      <path class="pa" d="M244 75 L252 80 L244 85 Z"/>
+      <text x="170" y="70" text-anchor="middle" class="fa" font-weight="600">Δ (엔코더로 잰 전진 거리)</text>
+      <line class="lm" x1="90" y1="198" x2="600" y2="198"/><line class="lm" x1="90" y1="193" x2="90" y2="203"/><line class="lm" x1="600" y1="193" x2="600" y2="203"/>
+      <text x="345" y="194" text-anchor="middle" class="mu sm">Z1 (이동 전 거리)</text>
+      <line class="lf" x1="250" y1="220" x2="600" y2="220"/><line class="lf" x1="250" y1="215" x2="250" y2="225"/><line class="lf" x1="600" y1="215" x2="600" y2="225"/>
+      <text x="425" y="216" text-anchor="middle" class="sm" font-weight="600">Z2 (지금 거리, 구하려는 값)</text>
+    </svg>
+  </div>
+  <div class="fig">
+    <svg viewBox="0 0 720 175" role="img" aria-label="이동 전 영상에서 박스 높이 h1, 이동 후 영상에서 더 큰 h2">
+      <rect x="80" y="10" width="200" height="150" class="pf lf" stroke-width="1.5"/>
+      <rect x="160" y="85" width="40" height="50" class="la" stroke-width="1.5"/>
+      <line class="lf" x1="212" y1="85" x2="212" y2="135"/><line class="lf" x1="207" y1="85" x2="217" y2="85"/><line class="lf" x1="207" y1="135" x2="217" y2="135"/>
+      <text x="222" y="115" class="mono" font-weight="600">h1</text>
+      <text x="180" y="172" text-anchor="middle" class="mu sm">이동 전 사진</text>
+      <line class="la" x1="300" y1="85" x2="410" y2="85" stroke-width="2"/>
+      <path class="pa" d="M410 80 L418 85 L410 90 Z"/>
+      <text x="358" y="76" text-anchor="middle" class="fa sm">Δ 전진</text>
+      <rect x="440" y="10" width="200" height="150" class="pf lf" stroke-width="1.5"/>
+      <rect x="515" y="72" width="50" height="63" class="la" stroke-width="1.5"/>
+      <line class="lf" x1="577" y1="72" x2="577" y2="135"/><line class="lf" x1="572" y1="72" x2="582" y2="72"/><line class="lf" x1="572" y1="135" x2="582" y2="135"/>
+      <text x="587" y="108" class="mono" font-weight="600">h2</text>
+      <text x="540" y="172" text-anchor="middle" class="mu sm">이동 후 사진</text>
+    </svg>
+  </div>
+<pre class="eq">박스 높이는 거리에 반비례:   h ∝ 1 / Z
+그러므로                   h2 / h1 = Z1 / Z2 = (Z2 + Δ) / Z2
+정리하면                   <b>Z2 = Δ · h1 / (h2 − h1)</b>
+
+예) Δ = 10cm, h1 = 80px, h2 = 100px  →  Z2 = 10 × 80 / 20 = <b>40cm</b></pre>
+  <h3>실전: 두 장 대신 여러 프레임으로 직선 맞추기</h3>
+  <p>박스 높이가 2px만 흔들려도 위 예시의 결과가 36~44cm로 출렁입니다. 그래서 접근하는 동안 <b>1/h</b>를 전진 거리 s에 대해 계속 찍어 두면 점들이 직선 위에 놓이고, 그 직선이 0이 되는 곳이 물체의 위치입니다. 프레임이 쌓일수록 오차가 평균되어 안정됩니다.</p>
+  <div class="fig">
+    <svg viewBox="0 0 720 320" role="img" aria-label="그래프: 이동 거리 s에 따라 1000/h가 직선으로 줄어들고, 연장선이 s=60에서 0이 되어 지금(s=30)부터 남은 거리는 30cm">
+      <g class="ln">
+        <line x1="60" y1="40" x2="660" y2="40"/><line x1="60" y1="95" x2="660" y2="95"/><line x1="60" y1="150" x2="660" y2="150"/><line x1="60" y1="205" x2="660" y2="205"/>
+      </g>
+      <line class="lf" x1="60" y1="260" x2="660" y2="260" stroke-width="1.3"/>
+      <line class="lf" x1="60" y1="40" x2="60" y2="260" stroke-width="1.3"/>
+      <g class="mu sm" text-anchor="end">
+        <text x="52" y="264">0</text><text x="52" y="209">4</text><text x="52" y="154">8</text><text x="52" y="99">12</text><text x="52" y="44">16</text>
+      </g>
+      <g class="mu sm" text-anchor="middle">
+        <text x="60" y="278">0</text><text x="160" y="278">10</text><text x="260" y="278">20</text><text x="360" y="278">30</text><text x="460" y="278">40</text><text x="560" y="278">50</text><text x="660" y="278">60</text>
+      </g>
+      <text x="18" y="150" transform="rotate(-90 18 150)" text-anchor="middle" class="mu sm">1000 / h  (박스 높이의 역수)</text>
+      <line class="lm dash" x1="360" y1="40" x2="360" y2="260"/>
+      <text x="366" y="56" class="sm" font-weight="600">지금 (s = 30cm)</text>
+      <line class="la" x1="60" y1="53.75" x2="360" y2="156.9" stroke-width="2"/>
+      <line class="la" x1="360" y1="156.9" x2="660" y2="260" stroke-width="2" stroke-dasharray="6 5"/>
+      <g class="pa">
+        <circle cx="60" cy="52" r="4.5"/><circle cx="110" cy="73" r="4.5"/><circle cx="160" cy="86" r="4.5"/><circle cx="210" cy="107" r="4.5"/><circle cx="260" cy="121" r="4.5"/><circle cx="310" cy="142" r="4.5"/><circle cx="360" cy="155" r="4.5"/>
+      </g>
+      <circle cx="660" cy="260" r="7" class="lf" stroke-width="2"/>
+      <text x="648" y="236" text-anchor="end" class="sm" font-weight="600">1/h = 0 → 물체 위치 (s = 60cm)</text>
+      <text x="200" y="140" class="fa sm">측정한 점 + 맞춘 직선</text>
+      <text x="470" y="178" class="fa sm">연장선</text>
+      <line class="lf" x1="360" y1="292" x2="660" y2="292"/><line class="lf" x1="360" y1="286" x2="360" y2="298"/><line class="lf" x1="660" y1="286" x2="660" y2="298"/>
+      <text x="510" y="312" text-anchor="middle" class="sm" font-weight="600">남은 거리 = 60 − 30 = 30cm</text>
+      <text x="60" y="312" class="mu sm">s: 출발 후 전진 거리 (cm)</text>
+    </svg>
+    <figcaption>예시 데이터입니다. 실제 물체 크기는 몰라도 됩니다. 크기는 직선의 기울기에만 영향을 주고, 0이 되는 위치는 바꾸지 않습니다.</figcaption>
+  </div>
+  <ul>
+    <li><b>물체를 향해 똑바로</b> 다가갈 때 정확합니다. 옆으로 크게 돌면 맞지 않습니다.</li>
+    <li>박스가 영상 가장자리에서 <b>잘리면 그 프레임은 버립니다.</b> 높이가 틀려지기 때문입니다.</li>
+    <li>위→아래로 <b>카메라가 바뀌면 직선을 새로 시작</b>하세요. 두 카메라는 f가 달라서 같은 거리라도 박스 크기가 다릅니다. 전환 직후에는 A 방식 값으로 이어 줍니다.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="tag">D</span>카메라 모듈 3의 자동초점 값으로 거리 짐작하기</h2>
+  <p>카메라 모듈 3은 물체에 초점을 맞추려고 렌즈를 앞뒤로 움직입니다. 가까운 물체일수록 렌즈가 더 나옵니다. Picamera2는 이 렌즈 위치를 <code>LensPosition</code>이라는 값으로 알려주는데, 단위가 <b>디옵터(1/m)</b>라서 역수를 취하면 대략적인 거리가 됩니다.</p>
+  <div class="fig">
+    <svg viewBox="0 0 720 160" role="img" aria-label="LensPosition 0~10 눈금과 대응하는 거리. 0~1 구간에 1m 이상 먼 거리가 모두 몰려 있다">
+      <text x="40" y="20" class="mu sm">LensPosition (디옵터)</text>
+      <rect x="40" y="52" width="64" height="16" class="pa" opacity=".22"/>
+      <line class="lf" x1="40" y1="60" x2="680" y2="60" stroke-width="1.5"/>
+      <g class="lf">
+        <line x1="40" y1="52" x2="40" y2="68"/><line x1="104" y1="52" x2="104" y2="68"/><line x1="168" y1="52" x2="168" y2="68"/><line x1="232" y1="52" x2="232" y2="68"/><line x1="296" y1="52" x2="296" y2="68"/><line x1="360" y1="52" x2="360" y2="68"/><line x1="424" y1="52" x2="424" y2="68"/><line x1="488" y1="52" x2="488" y2="68"/><line x1="552" y1="52" x2="552" y2="68"/><line x1="616" y1="52" x2="616" y2="68"/><line x1="680" y1="52" x2="680" y2="68"/>
+      </g>
+      <g class="mono sm" text-anchor="middle">
+        <text x="40" y="44">0</text><text x="104" y="44">1</text><text x="168" y="44">2</text><text x="232" y="44">3</text><text x="296" y="44">4</text><text x="360" y="44">5</text><text x="424" y="44">6</text><text x="488" y="44">7</text><text x="552" y="44">8</text><text x="616" y="44">9</text><text x="680" y="44">10</text>
+      </g>
+      <g class="sm fb" text-anchor="middle" font-weight="600">
+        <text x="40" y="88">∞</text><text x="104" y="88">1m</text><text x="168" y="88">50cm</text><text x="232" y="88">33cm</text><text x="296" y="88">25cm</text><text x="360" y="88">20cm</text><text x="424" y="88">17cm</text><text x="488" y="88">14cm</text><text x="552" y="88">12.5cm</text><text x="680" y="88">10cm</text>
+      </g>
+      <text x="40" y="114" class="mu sm">실제 거리 ≈ 1 / LensPosition</text>
+      <text x="40" y="142" class="sm"><tspan class="fa" font-weight="600">색칠한 0~1 구간</tspan>에 1m보다 먼 거리가 전부 몰려 있음 → 멀면 구분이 거의 안 되고, 가까울수록 촘촘해짐</text>
+    </svg>
+  </div>
+<pre class="eq">from picamera2 import Picamera2
+from libcamera import controls
+
+picam2.set_controls({
+    "AfMode":     controls.AfModeEnum.Continuous,
+    "AfMetering": controls.AfMeteringEnum.Windows,
+    "AfWindows":  [yolo_box_in_sensor_coords],   # 초점을 YOLO 박스에 맞추기
+})
+md = picam2.capture_metadata()
+if md["AfState"] == controls.AfStateEnum.Focused and md["LensPosition"] > 0:
+    <b>dist_m = 1 / md["LensPosition"]</b></pre>
+  <ul>
+    <li>아래 카메라(가까운 구역) 전용입니다. C270은 고정 초점이라 이 정보가 없습니다.</li>
+    <li>개체마다 편차가 있으므로 그대로 믿지 말고, 실제 거리 20·30·50cm에서 값을 재서 <b>본인 카메라용 환산표</b>를 만드세요.</li>
+    <li>초점을 맞추는 데 시간이 걸리고 렌즈가 왔다 갔다 할 수 있습니다. <code>AfState</code>가 Focused일 때만 읽고, A 방식 값이 맞는지 <b>교차 확인하는 용도</b>로 쓰는 것이 적당합니다.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>세 방법 비교</h2>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>필요한 것</th><th>잘 맞는 구간</th><th>약점</th></tr></thead>
+    <tbody>
+      <tr><td><b>A 바닥 기하</b></td><td>h, α, 내부 파라미터</td><td>두 카메라 모두, 가까울수록 정확</td><td>장착 각도 오차, 물체가 바닥에 있어야 함</td></tr>
+      <tr><td><b>C 크기 변화</b></td><td>엔코더 전진 거리, 박스 높이</td><td>접근 중 (프레임이 쌓일수록 안정)</td><td>정면 접근 필요, 박스가 잘리면 안 됨</td></tr>
+      <tr><td><b>D 자동초점</b></td><td>카메라 모듈 3, 환산표</td><td>아래 카메라, 대략 1m 이내</td><td>거칠고 반응이 느림</td></tr>
+    </tbody>
+  </table></div>
+  <p>추천: <b>A를 주력</b>으로 쓰고, C와 D는 A 값이 이상할 때 걸러내는 검증용으로 칼만 필터에 함께 넣습니다.</p>
+</section>
+
+<section>
+  <h2>캘리브레이션: 카메라마다 따로 하는 이유와 방법</h2>
+  <p>A 방식 공식에는 카메라마다 다른 숫자가 들어갑니다. 하나는 <b>렌즈 자체의 성질</b>(내부 파라미터)이고, 다른 하나는 <b>로봇에 어떻게 달았는지</b>(높이 h, 기울기 α)입니다. 두 카메라는 렌즈도, 달린 위치도 다르므로 전부 따로 구해야 합니다.</p>
+
+  <h3>1단계. 내부 파라미터: 이 렌즈는 세상을 어떻게 찍나</h3>
+  <div class="fig">
+    <svg viewBox="0 0 720 220" role="img" aria-label="세 패널: 광축이 찍히는 점 cx cy, 직선이 휘는 렌즈 왜곡, 각도를 픽셀로 바꾸는 f">
+      <rect x="20" y="20" width="200" height="150" class="pf lf" stroke-width="1.5"/>
+      <line class="ln dash" x1="120" y1="20" x2="120" y2="170"/><line class="ln dash" x1="20" y1="95" x2="220" y2="95"/>
+      <line class="la" x1="118" y1="102" x2="138" y2="102" stroke-width="1.8"/><line class="la" x1="128" y1="92" x2="128" y2="112" stroke-width="1.8"/>
+      <text x="134" y="124" class="fa sm" font-weight="600">(cx, cy)</text>
+      <text x="26" y="36" class="mu sm">점선 = 영상 정중앙</text>
+      <text x="120" y="194" text-anchor="middle" class="sm" font-weight="600">cx, cy</text>
+      <text x="120" y="211" text-anchor="middle" class="mu sm">광축이 실제로 찍히는 점</text>
+
+      <rect x="260" y="20" width="200" height="150" class="pf lf" stroke-width="1.5"/>
+      <g class="la" stroke-width="1.2">
+        <path d="M290 30 Q276 95 290 160"/><path d="M325 30 Q318 95 325 160"/><path d="M360 30 L360 160"/><path d="M395 30 Q402 95 395 160"/><path d="M430 30 Q444 95 430 160"/>
+        <path d="M272 42 Q360 28 448 42"/><path d="M272 68 Q360 61 448 68"/><path d="M272 95 L448 95"/><path d="M272 122 Q360 129 448 122"/><path d="M272 148 Q360 162 448 148"/>
+      </g>
+      <text x="360" y="194" text-anchor="middle" class="sm" font-weight="600">왜곡 계수</text>
+      <text x="360" y="211" text-anchor="middle" class="mu sm">직선이 휘는 정도 (가장자리일수록 심함)</text>
+
+      <line class="ln dash" x1="500" y1="95" x2="690" y2="95"/>
+      <line class="lf" x1="690" y1="25" x2="690" y2="165" stroke-width="2"/>
+      <circle cx="540" cy="95" r="4" class="pfg"/>
+      <line class="la" x1="500" y1="80" x2="690" y2="151.25" stroke-width="1.6"/>
+      <path class="lm" d="M575 95 A35 35 0 0 1 572.8 107.3"/>
+      <text x="580" y="112" class="sm">θ</text>
+      <line class="lb" x1="700" y1="95" x2="700" y2="151" stroke-width="2"/>
+      <text x="706" y="128" class="fb sm" transform="rotate(90 706 128)" text-anchor="middle">f·tanθ</text>
+      <line class="lf" x1="540" y1="175" x2="690" y2="175"/><line class="lf" x1="540" y1="170" x2="540" y2="180"/><line class="lf" x1="690" y1="170" x2="690" y2="180"/>
+      <text x="615" y="194" text-anchor="middle" class="sm" font-weight="600">fx, fy</text>
+      <text x="615" y="211" text-anchor="middle" class="mu sm">각도 θ가 몇 픽셀로 찍히나</text>
+    </svg>
+  </div>
+  <ol>
+    <li>체커보드를 출력해 평평한 판에 붙입니다. 칸 크기를 자로 정확히 잽니다.</li>
+    <li>카메라 한 대로 15~25장 찍습니다. 보드를 기울이고, 멀리·가까이 두고, <b>영상 네 귀퉁이까지</b> 고루 오게 합니다. 왜곡은 가장자리에서 드러나기 때문입니다.</li>
+    <li><code>cv2.calibrateCamera</code>를 실행하면 fx, fy, cx, cy, 왜곡 계수가 나옵니다. 재투영 오차가 0.5px 이하면 양호합니다.</li>
+    <li>다른 카메라로 1~3을 반복합니다.</li>
+  </ol>
+  <p class="note">실제로 돌릴 해상도(예: 640×480)로 찍어서 구해야 합니다. 해상도를 바꾸면 값도 바뀝니다. 카메라 모듈 3은 초점이 움직이면 f가 약간 변하므로, 캘리브레이션할 때는 초점을 고정하세요.</p>
+
+  <h3>2단계. 장착 높이 h와 기울기 α: 로봇에 어떻게 달렸나</h3>
+  <p>자와 각도기로 재면 1° 수준의 오차가 쉽게 생기고, 위 표처럼 먼 거리에서 큰 오차가 됩니다. 대신 체커보드를 <b>바닥에 눕혀 놓고</b> 카메라로 찍으면, 보드 모서리들이 어디에 찍혔는지로 카메라가 바닥에 대해 어디에 어떤 각도로 있는지를 역산할 수 있습니다. 이 계산이 <code>solvePnP</code>입니다.</p>
+  <div class="fig">
+    <svg viewBox="0 0 720 260" role="img" aria-label="바닥에 눕힌 체커보드를 카메라가 찍고, solvePnP가 보드에서 카메라까지의 위치 t와 바닥 법선 n을 알려준다. 여기서 h와 α를 계산">
+      <line class="lf" x1="20" y1="220" x2="700" y2="220" stroke-width="1.5"/>
+      <g>
+        <rect x="330" y="214" width="20" height="6" class="pfg"/><rect x="350" y="214" width="20" height="6" class="pf lf"/>
+        <rect x="370" y="214" width="20" height="6" class="pfg"/><rect x="390" y="214" width="20" height="6" class="pf lf"/>
+        <rect x="410" y="214" width="20" height="6" class="pfg"/><rect x="430" y="214" width="20" height="6" class="pf lf"/>
+        <rect x="450" y="214" width="20" height="6" class="pfg"/>
+      </g>
+      <text x="400" y="244" text-anchor="middle" class="sm">바닥에 눕힌 체커보드</text>
+      <line class="ln dash" x1="90" y1="70" x2="470" y2="214"/>
+      <line class="ln dash" x1="90" y1="70" x2="680" y2="70"/>
+      <line class="lm dash" x1="90" y1="70" x2="500" y2="219"/>
+      <text x="520" y="200" class="mu sm">광축</text>
+      <rect x="76" y="60" width="22" height="20" rx="3" class="pm"/>
+      <line class="la" x1="94" y1="74" x2="326" y2="216" stroke-width="2"/>
+      <path class="pa" d="M318 216 L330 219 L322 208 Z"/>
+      <text x="200" y="168" class="fa" font-weight="600">t</text>
+      <text x="214" y="168" class="fa sm">(카메라 → 보드 원점)</text>
+      <line class="lb" x1="330" y1="214" x2="330" y2="150" stroke-width="2"/>
+      <path class="pb" d="M325 158 L330 146 L335 158 Z"/>
+      <text x="338" y="160" class="fb" font-weight="600">n</text>
+      <text x="352" y="160" class="fb sm">(바닥 법선)</text>
+      <path class="lf" d="M180 70 A90 90 0 0 1 174.57 100.78" stroke-width="1.5"/>
+      <text x="186" y="93" font-weight="600">α</text>
+      <line class="lf" x1="50" y1="70" x2="50" y2="220"/>
+      <line class="lf" x1="44" y1="70" x2="56" y2="70"/><line class="lf" x1="44" y1="220" x2="56" y2="220"/>
+      <text x="30" y="150" font-weight="600">h</text>
+      <text x="420" y="40" class="sm" font-weight="600">solvePnP 입력: 보드 모서리의 실제 좌표 + 영상 속 픽셀 위치</text>
+      <text x="420" y="58" class="sm mu">출력: R, t (보드에 대한 카메라의 자세와 위치)</text>
+    </svg>
+  </div>
+<pre class="eq">ok, rvec, tvec = cv2.solvePnP(board_pts_3d, corners_px, K, dist)
+R, _ = cv2.Rodrigues(rvec)
+
+n = R[:, 2]                                      # 바닥 법선 (카메라 기준)
+<b>h     = abs(n @ tvec.ravel())</b>                    # 카메라에서 바닥까지 수직 거리
+<b>alpha = np.degrees(np.arcsin(abs(R[2, 2])))</b>      # 광축이 바닥과 이루는 각 = 숙인 각도
+roll  = np.degrees(np.arcsin(R[0, 2]))           # 좌우 기울어짐, 0°에 가까워야 정상</pre>
+  <ol>
+    <li>카메라를 <b>최종 위치에 단단히 고정</b>한 상태에서 합니다. 나중에 마운트를 건드리면 다시 해야 합니다.</li>
+    <li>보드를 그 카메라가 보는 바닥 구역에 눕힙니다. 위 C270은 먼 바닥에, 아래 카메라 모듈 3은 가까운 바닥에 둡니다. 보드는 클수록 정확합니다(A4보다 A3).</li>
+    <li>위치를 조금씩 바꿔 몇 번 찍고 h, α를 평균합니다.</li>
+    <li><b>검증:</b> 물체를 실제 30·50·100cm에 두고 A 공식 결과와 비교합니다. 일정하게 어긋나면 α를 미세 조정합니다.</li>
+  </ol>
+</section>
+</main>
+
+</body></html>

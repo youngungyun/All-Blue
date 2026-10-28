@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 297 210">
+<rect width="297" height="210" fill="white"/>
+<rect x="235e-1" y="175e-1" width="25" height="25" fill="black"/>
+<rect x="735e-1" y="175e-1" width="25" height="25" fill="black"/>
+<rect x="1235e-1" y="175e-1" width="25" height="25" fill="black"/>
+<rect x="1735e-1" y="175e-1" width="25" height="25" fill="black"/>
+<rect x="2235e-1" y="175e-1" width="25" height="25" fill="black"/>
+<rect x="485e-1" y="425e-1" width="25" height="25" fill="black"/>
+<rect x="985e-1" y="425e-1" width="25" height="25" fill="black"/>
+<rect x="1485e-1" y="425e-1" width="25" height="25" fill="black"/>
+<rect x="1985e-1" y="425e-1" width="25" height="25" fill="black"/>
+<rect x="2485e-1" y="425e-1" width="25" height="25" fill="black"/>
+<rect x="235e-1" y="675e-1" width="25" height="25" fill="black"/>
+<rect x="735e-1" y="675e-1" width="25" height="25" fill="black"/>
+<rect x="1235e-1" y="675e-1" width="25" height="25" fill="black"/>
+<rect x="1735e-1" y="675e-1" width="25" height="25" fill="black"/>
+<rect x="2235e-1" y="675e-1" width="25" height="25" fill="black"/>
+<rect x="485e-1" y="925e-1" width="25" height="25" fill="black"/>
+<rect x="985e-1" y="925e-1" width="25" height="25" fill="black"/>
+<rect x="1485e-1" y="925e-1" width="25" height="25" fill="black"/>
+<rect x="1985e-1" y="925e-1" width="25" height="25" fill="black"/>
+<rect x="2485e-1" y="925e-1" width="25" height="25" fill="black"/>
+<rect x="235e-1" y="1175e-1" width="25" height="25" fill="black"/>
+<rect x="735e-1" y="1175e-1" width="25" height="25" fill="black"/>
+<rect x="1235e-1" y="1175e-1" width="25" height="25" fill="black"/>
+<rect x="1735e-1" y="1175e-1" width="25" height="25" fill="black"/>
+<rect x="2235e-1" y="1175e-1" width="25" height="25" fill="black"/>
+<rect x="485e-1" y="1425e-1" width="25" height="25" fill="black"/>
+<rect x="985e-1" y="1425e-1" width="25" height="25" fill="black"/>
+<rect x="1485e-1" y="1425e-1" width="25" height="25" fill="black"/>
+<rect x="1985e-1" y="1425e-1" width="25" height="25" fill="black"/>
+<rect x="2485e-1" y="1425e-1" width="25" height="25" fill="black"/>
+<rect x="235e-1" y="1675e-1" width="25" height="25" fill="black"/>
+<rect x="735e-1" y="1675e-1" width="25" height="25" fill="black"/>
+<rect x="1235e-1" y="1675e-1" width="25" height="25" fill="black"/>
+<rect x="1735e-1" y="1675e-1" width="25" height="25" fill="black"/>
+<rect x="2235e-1" y="1675e-1" width="25" height="25" fill="black"/>
+<text x="148.5" y="202" font-size="4" text-anchor="middle" font-family="sans-serif">10x7 squares, 25mm each (9x6 inner corners). Print A4 landscape at 100% scale, no "fit to page".</text>
+</svg>
