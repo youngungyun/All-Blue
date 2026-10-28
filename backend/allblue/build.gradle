@@ -1,8 +1,8 @@
 plugins {
-    id 'java'
-    id 'org.springframework.boot' version '4.1.1'
-    id 'io.spring.dependency-management' version '1.1.7'
-    id 'jacoco'
+	id 'java'
+	id 'org.springframework.boot' version '4.1.1'
+	id 'io.spring.dependency-management' version '1.1.7'
+	id 'jacoco'
 	id 'checkstyle'
 	id 'com.github.spotbugs' version '6.5.13'
 }
@@ -12,69 +12,70 @@ version = '0.0.1-SNAPSHOT'
 description = 'allblue'
 
 java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(25)
-    }
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
+	}
 }
 
 repositories {
-    mavenCentral()
+	mavenCentral()
 }
 
 checkstyle {
 	toolVersion = '10.12.0'
 	configFile = file("${rootDir}/config/checkstyle/naver-checkstyle-rules.xml")
 	configProperties = [
-	    "suppressionFile": "${rootDir}/config/checkstyle/naver-checkstyle-suppressions.xml"
+		"suppressionFile": "${rootDir}/config/checkstyle/naver-checkstyle-suppressions.xml"
 	]
 	ignoreFailures = false
 	maxWarnings = 0
 }
 
 dependencies {
-    implementation 'org.springframework.boot:spring-boot-starter-actuator'
-    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-    implementation 'org.springframework.boot:spring-boot-starter-flyway'
-    implementation 'org.springframework.boot:spring-boot-starter-validation'
-    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
-    implementation 'org.flywaydb:flyway-database-postgresql'
-    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.0'
-    compileOnly 'org.projectlombok:lombok'
-    developmentOnly 'org.springframework.boot:spring-boot-devtools'
-    runtimeOnly 'org.postgresql:postgresql'
-    annotationProcessor 'org.projectlombok:lombok'
-    testImplementation 'org.springframework.boot:spring-boot-starter-actuator-test'
-    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
-    testImplementation 'org.springframework.boot:spring-boot-starter-flyway-test'
-    testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
-    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
-    testCompileOnly 'org.projectlombok:lombok'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    testAnnotationProcessor 'org.projectlombok:lombok'
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.springframework.boot:spring-boot-starter-flyway'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	implementation 'org.flywaydb:flyway-database-postgresql'
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.0'
+	compileOnly 'org.projectlombok:lombok'
+	developmentOnly 'org.springframework.boot:spring-boot-devtools'
+	runtimeOnly 'org.postgresql:postgresql'
+	annotationProcessor 'org.projectlombok:lombok'
+	testImplementation 'org.springframework.boot:spring-boot-starter-actuator-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-flyway-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testCompileOnly 'org.projectlombok:lombok'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	testAnnotationProcessor 'org.projectlombok:lombok'
 
-    implementation 'org.eclipse.paho:org.eclipse.paho.mqttv5.client:1.2.5'
-    runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
+	implementation 'org.eclipse.paho:org.eclipse.paho.mqttv5.client:1.2.5'
+	runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
 
-    implementation platform('io.awspring.cloud:spring-cloud-aws-dependencies:4.1.1')
-    implementation 'io.awspring.cloud:spring-cloud-aws-starter-s3'
+	implementation platform('io.awspring.cloud:spring-cloud-aws-dependencies:4.1.1')
+	implementation 'io.awspring.cloud:spring-cloud-aws-starter-s3'
 
-    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
-    testImplementation 'org.testcontainers:testcontainers-postgresql'
-    testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+	testImplementation 'org.testcontainers:testcontainers-postgresql'
+	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
 
-    testImplementation 'org.awaitility:awaitility'
+	testImplementation 'org.awaitility:awaitility'
 
 	compileOnly 'com.github.spotbugs:spotbugs-annotations:4.8.6'
+	spotbugsPlugins 'com.h3xstream.findsecbugs:findsecbugs-plugin:1.14.0'
 }
 
 jacoco {
-    toolVersion = '0.8.15'
+	toolVersion = '0.8.15'
 }
 
 def jacocoExcludes = [
-        '**/config/**',
-        '**/dto/**',
-        '**/*Application*'
+	'**/config/**',
+	'**/dto/**',
+	'**/*Application*'
 ]
 
 spotbugs {
@@ -91,6 +92,10 @@ tasks.named('spotbugsMain') {
 			required = true
 			outputLocation = file("${buildDir}/reports/spotbugs/main.html")
 		}
+		xml {
+			required = true
+			outputLocation = file("${buildDir}/reports/spotbugs/main.xml")
+		}
 	}
 }
 
@@ -100,60 +105,60 @@ tasks.named('spotbugsTest') {
 
 tasks.withType(Checkstyle).configureEach {
 	reports {
-		xml.required = false
+		xml.required = true
 		html.required = true
 	}
 	exclude '**/generated/**'
 }
 
 tasks.named('test') {
-    useJUnitPlatform()
-    finalizedBy 'jacocoTestReport'
+	useJUnitPlatform()
+	finalizedBy 'jacocoTestReport'
 }
 
 tasks.named('jacocoTestReport') {
-    dependsOn 'test'
-    reports {
-        html.required = true
-        xml.required = true
-    }
-    classDirectories.setFrom(
-            files(sourceSets.main.output.classesDirs).asFileTree.matching { exclude jacocoExcludes }
-    )
+	dependsOn 'test'
+	reports {
+		html.required = true
+		xml.required = true
+	}
+	classDirectories.setFrom(
+		files(sourceSets.main.output.classesDirs).asFileTree.matching { exclude jacocoExcludes }
+	)
 }
 
 tasks.named('jacocoTestCoverageVerification') {
-    dependsOn 'test'
-    violationRules {
-        rule {
-            limit {
-                counter = 'BRANCH'
-                minimum = 0.50
-            }
-        }
-    }
-    classDirectories.setFrom(
-            files(sourceSets.main.output.classesDirs).asFileTree.matching { exclude jacocoExcludes }
-    )
+	dependsOn 'test'
+	violationRules {
+		rule {
+			limit {
+				counter = 'BRANCH'
+				minimum = 0.50
+			}
+		}
+	}
+	classDirectories.setFrom(
+		files(sourceSets.main.output.classesDirs).asFileTree.matching { exclude jacocoExcludes }
+	)
 }
 
 tasks.named('check') {
-    dependsOn 'jacocoTestCoverageVerification'
+	dependsOn 'jacocoTestCoverageVerification'
 }
 
 tasks.named('checkstyleTest') { enabled = false }
 
 // Checkstyle만 빠르게 확인 (메인 코드. 테스트 코드는 검사하지 않음)
 tasks.register('lint') {
-    group = 'verification'
-    description = 'Runs Checkstyle (Naver conventions) on main sources only.'
-    dependsOn 'checkstyleMain'
+	group = 'verification'
+	description = 'Runs Checkstyle (Naver conventions) on main sources only.'
+	dependsOn 'checkstyleMain'
 }
 
 // 테스트, 커버리지 검증, Checkstyle, SpotBugs 전부. Gradle 기본 check와 같은 작업을 이름만 드러나게 묶음
 // (check는 Gradle 생명주기 작업이라 이름을 바꿀 수 없고, build와 Jenkinsfile이 사용함)
 tasks.register('fullCheck') {
-    group = 'verification'
-    description = 'Runs tests, coverage verification, Checkstyle and SpotBugs.'
-    dependsOn 'check'
+	group = 'verification'
+	description = 'Runs tests, coverage verification, Checkstyle and SpotBugs.'
+	dependsOn 'check'
 }
