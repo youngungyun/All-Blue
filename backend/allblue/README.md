@@ -6,6 +6,7 @@ ALL Blue 모니터링 대시보드 백엔드 서버입니다.
 - PostgreSQL 18 + Flyway, MQTT(Mosquitto, Paho v5), S3(Spring Cloud AWS)
 - 관측: Spring Boot Actuator + Prometheus
 - API 문서: springdoc-openapi(Swagger UI)
+- SQL 로그: p6spy (로컬 개발 전용), 부하 테스트: k6
 
 ## 실행 방법
 
@@ -111,6 +112,8 @@ backend/allblue
 │   │   └── naver-checkstyle-suppressions.xml  # 규칙 예외
 │   └── spotbugs/
 │       └── spotbugs-exclude.xml  # SpotBugs 예외 (Lombok 노출 경고, Q클래스, Application)
+├── k6/
+│   └── smoke.js                  # k6 부하 테스트 스크립트 (/api/ping)
 ├── .env.example                  # 환경 변수 목록 (커밋 대상)
 ├── .env                          # 로컬 환경 변수 (gitignore)
 ├── .editorconfig                 # 에디터 공통 포맷
@@ -121,7 +124,7 @@ backend/allblue
     │   │   └── AllblueApplication.java
     │   └── resources
     │       ├── application.yaml        # 공통 설정 (JPA, Flyway, Actuator)
-    │       ├── application-local.yaml  # 로컬 프로필 (기본값 포함)
+    │       ├── application-local.yaml  # 로컬 프로필 (기본값 포함, p6spy 로그 형식)
     │       ├── application-prod.yaml   # 운영 프로필 (환경 변수 필수, Swagger 비활성화)
     │       ├── application-dev.yaml    # develop 서버용 (prod와 함께 사용, Swagger·debug 로그)
     │       └── db/migration
@@ -176,3 +179,113 @@ backend/allblue
 - `config`, `dto` 패키지, `*Application` 클래스, Lombok이 만든 코드는 측정에서 제외합니다. 그래서 이 패키지에 로직을 두지 않습니다.
 - 기준을 맞추려고 의미 없는 테스트를 쓰지 않습니다. 로직이 없는 enum 상수, 단순 예외 클래스, record는 직접 테스트하지 않고, 그것을 쓰는 쪽(예: 예외 처리기 응답)의 테스트에서 함께 검증합니다.
 - 기준을 낮추거나 측정 제외를 늘리는 것은 `build.gradle`의 품질 기준 변경이라 먼저 합의합니다.
+
+## SQL 로그 (p6spy)
+
+로컬 개발에서 실제로 실행된 SQL과 실행 시간을 로그로 확인합니다. N+1 쿼리나 느린 쿼리를 찾을 때 씁니다.
+
+- `p6spy-spring-boot-starter` 2.0.x(Spring Boot 4 대응)를 `build.gradle`의 `developmentOnly`에 추가했습니다.
+  - `bootRun`과 IDE 실행에는 포함됩니다.
+  - `bootJar`(Docker 이미지, develop·main 서버)와 테스트에는 포함되지 않습니다.
+- 추가 설정 없이 DataSource를 자동으로 감쌉니다. JDBC URL과 드라이버는 바꾸지 않습니다.
+- 로그 형식은 `application-local.yaml`의 `decorator.datasource.p6spy`에서 정합니다. 실행하면 이런 줄이 `p6spy` 로거로 나옵니다.
+
+```
+p6spy : 3ms | statement | SELECT version()
+```
+
+- 앞의 숫자는 실행 시간(ms), 뒤는 한 줄로 합친 SQL입니다. 같은 SQL이 반복해서 찍히면 N+1을 의심합니다.
+- 중복을 피하려고 `spring.jpa.show-sql`은 `false`로 둡니다. 다시 켜지 않습니다.
+- 시작할 때 Flyway와 Hibernate 쿼리가 많이 찍히는 것은 정상입니다. 줄이려면 `decorator.datasource.p6spy.log-filter.pattern`에 정규식을 넣습니다.
+- 로그만 끄려면 `decorator.datasource.p6spy.enable-logging: false`로 바꿉니다.
+- Spring Boot 마이너 버전을 올릴 때는 이 starter가 계속 기동되는지 함께 확인합니다.
+
+## 부하 테스트 (k6)
+
+[k6](https://grafana.com/docs/k6/latest/)로 API에 부하를 걸어 응답 시간과 오류율을 확인합니다. 스크립트는 `k6/`에 있습니다.
+k6는 프로젝트 의존성이 아니라 **컴퓨터에 따로 설치하는 도구**입니다. `./gradlew`로 설치되지 않습니다.
+
+### 설치
+
+| OS | 설치 방법 |
+|---|---|
+| macOS | `brew install k6` |
+| Windows | `winget install k6 --source winget`. 또는 `choco install k6`, [MSI 설치 파일](https://dl.k6.io/msi/k6-latest-amd64.msi) |
+| Linux (Debian, Ubuntu) | 아래 명령 |
+| Linux (Fedora, RHEL 계열) | `sudo dnf install https://dl.k6.io/rpm/repo.rpm` 후 `sudo dnf install k6` |
+| 모든 OS (설치 없이) | Docker로 실행. 아래 [Docker로 실행](#docker로-실행) 참고 |
+
+Debian, Ubuntu:
+
+```bash
+curl -fsSL https://dl.k6.io/key.gpg | sudo gpg --dearmor -o /usr/share/keyrings/k6-archive-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+sudo apt-get update
+sudo apt-get install k6
+```
+
+설치한 뒤 **새 터미널**을 열어 확인합니다. Windows는 새 터미널을 열어야 PATH가 갱신됩니다.
+
+```bash
+k6 version
+```
+
+그 밖의 방법(바이너리 직접 설치 등)은 [k6 설치 문서](https://grafana.com/docs/k6/latest/set-up/install-k6/)를 참고하세요.
+
+### 실행 방법
+
+k6는 떠 있는 서버에 요청을 보냅니다. 서버를 먼저 실행한 뒤 다른 터미널에서 `backend/allblue` 기준으로 실행합니다. `k6` 명령은 OS와 상관없이 같습니다. Windows에서 서버를 띄울 때는 `./gradlew` 대신 `gradlew.bat`을 씁니다.
+
+```bash
+# 터미널 1: 서버 실행 (로컬 실행 절 참고)
+docker compose up -d
+./gradlew bootRun
+
+# 터미널 2: 부하 테스트
+k6 run k6/smoke.js
+```
+
+| 옵션 | 설명 |
+|---|---|
+| `-e BASE_URL=http://localhost:8080` | 대상 서버 주소. 기본값은 `http://localhost:8080` |
+| `--stage 3s:5,3s:5,1s:0` | 스크립트의 부하 단계 대신 짧은 단계로 실행. 스크립트가 도는지만 빠르게 확인할 때 씁니다. |
+
+```bash
+k6 run --stage 3s:5,3s:5,1s:0 k6/smoke.js
+```
+
+#### Docker로 실행
+
+k6를 설치하지 않고 `grafana/k6` 이미지로 실행합니다. 컨테이너 안에서 내 컴퓨터의 서버로 접속하므로 `localhost` 대신 `host.docker.internal`을 씁니다.
+
+```bash
+# macOS, Linux (Docker Desktop)
+docker run --rm -i -e BASE_URL=http://host.docker.internal:8080 grafana/k6 run - < k6/smoke.js
+```
+
+```powershell
+# Windows (PowerShell)
+Get-Content k6/smoke.js | docker run --rm -i -e BASE_URL=http://host.docker.internal:8080 grafana/k6 run -
+```
+
+- Linux의 Docker Engine(Docker Desktop이 아닌 경우)은 `host.docker.internal`이 없어서 `--add-host=host.docker.internal:host-gateway`를 `docker run`에 추가합니다.
+
+### 시나리오와 통과 기준
+
+`k6/smoke.js`는 `GET /api/ping`을 보냅니다. 가상 사용자(VU)를 30초 동안 20명까지 늘리고, 1분 유지한 뒤 10초 동안 줄입니다.
+
+| 기준 | 통과 조건 |
+|---|---|
+| `http_req_failed` | 실패한 요청이 1% 미만 |
+| `http_req_duration` | 95%의 요청이 500ms 이내 (`p(95)<500`) |
+
+- 결과에서 `✓`는 통과, `✗`는 실패입니다. 기준을 넘으면 종료 코드 `99`로 끝납니다.
+- 기준 값은 `k6/smoke.js`의 `thresholds`에서 바꿉니다.
+
+### 규칙
+
+- **로컬 서버에만 실행합니다.** develop·main 서버는 같은 호스트와 nginx, RDS를 공유하므로 부하를 걸면 다른 환경에도 영향이 갑니다.
+- Jenkins MR CI에서는 실행하지 않습니다. 필요할 때 직접 실행합니다.
+- 시나리오를 추가할 때는 `k6/<이름>.js`로 만들고 `thresholds`를 함께 정합니다.
+- k6로 부하를 걸면서 위 [SQL 로그](#sql-로그-p6spy)를 같이 보면 어떤 쿼리가 느려지는지 바로 확인할 수 있습니다.
+- MQTT 수신 부하는 k6 기본 기능으로 칠 수 없습니다(별도 확장 `xk6-mqtt`가 필요합니다).

@@ -26,6 +26,7 @@ pnpm test             # Vitest 한 번 실행 (test:watch는 감시 모드)
 pnpm test:coverage    # 테스트 + 커버리지 (라인 50% 미만이면 실패)
 pnpm test:e2e         # Playwright E2E (실제 Chromium, 개발 서버 자동 실행. test:e2e:ui는 화면 보며 실행)
 pnpm build            # 타입 검사 + 프로덕션 빌드
+pnpm lighthouse       # 빌드 후 Lighthouse 측정 → reports/lighthouse.html (로컬 확인용, macOS·Linux 셸 기준)
 ```
 
 - 작업을 끝냈다고 보고하기 전에 `pnpm lint`, `pnpm format:check`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`를 돌리고 결과를 그대로 보고합니다. 실패를 숨기거나 규칙을 끄는 방식으로 통과시키지 않습니다. (`/full-test`가 이 다섯 가지를 한 번에 돌립니다. Chromium이 없으면 E2E는 `실행 불가`로 보고합니다.)

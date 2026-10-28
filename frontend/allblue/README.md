@@ -102,8 +102,55 @@ frontend/allblue
 | `pnpm test:watch`    | Vitest 감시 모드                                                         |
 | `pnpm test:coverage` | 테스트 + 커버리지 (라인 50% 미만이면 실패, 리포트 `coverage/index.html`) |
 | `pnpm preview`       | 빌드 결과 로컬 미리보기                                                  |
+| `pnpm lighthouse`    | 빌드 후 Lighthouse 측정, 리포트 `reports/lighthouse.html`                |
 
 - 커밋이나 MR 전에 `pnpm lint`, `pnpm format:check`, `pnpm test:coverage`, `pnpm build`가 통과하는지 확인하세요.
+
+## 성능 측정 (Lighthouse)
+
+[Lighthouse](https://developer.chrome.com/docs/lighthouse)로 빌드 결과의 성능, 접근성, 권장사항, SEO 점수를 측정합니다. 로컬에서 확인하는 용도이고 CI에서는 돌리지 않습니다.
+
+### 사전 준비
+
+- Chrome이 설치되어 있어야 합니다. Lighthouse가 설치된 Chrome을 실행해 측정합니다.
+- 인터넷 연결이 필요합니다. `pnpm dlx`가 실행할 때마다 `lighthouse@12.6.1`을 내려받으며, 프로젝트 의존성에는 들어 있지 않습니다.
+
+### 실행 방법
+
+```bash
+pnpm lighthouse
+```
+
+- 약 1분 걸립니다. 순서는 아래와 같습니다.
+  1. `VITE_API_BASE_URL`을 빈 값으로 두고 프로덕션 빌드(`dist/`)
+  2. `vite preview`를 `4173` 포트로 실행
+  3. `http://localhost:4173`을 Lighthouse로 측정
+  4. preview 서버 종료
+- 결과는 `reports/lighthouse.html`입니다(gitignore 대상). 브라우저로 열어 점수와 개선 항목을 확인합니다.
+- 점수는 같은 컴퓨터에서 변경 전후를 비교하는 용도로 봅니다. 컴퓨터 성능과 그때의 부하에 따라 조금씩 달라집니다. 기본 설정이 모바일 에뮬레이션과 네트워크·CPU 스로틀링이라 로컬에서도 느리게 나옵니다.
+
+### Windows
+
+`pnpm lighthouse` 스크립트는 macOS, Linux의 셸 문법으로 쓰여 있습니다. Windows에서는 Git Bash나 WSL에서 실행하거나, PowerShell에서 아래 순서로 직접 실행합니다. `.env.local`이 있어야 합니다([로컬 실행](#로컬-실행)의 2단계).
+
+```powershell
+pnpm build
+pnpm preview --port 4173 --strictPort   # 이 터미널은 그대로 둡니다
+```
+
+```powershell
+# 다른 터미널
+pnpm dlx lighthouse@12.6.1 http://localhost:4173 --output html --output-path ./reports/lighthouse.html
+```
+
+측정이 끝나면 preview 터미널에서 `Ctrl+C`로 서버를 종료합니다.
+
+### 주의할 점
+
+- **`VITE_API_BASE_URL`이 없으면 측정이 실패합니다.** `src/api/client.ts`가 값이 없을 때 앱 시작 시 오류를 던져 빈 화면이 되고, Lighthouse가 `NO_FCP`(화면이 그려지지 않음) 오류를 냅니다. 스크립트는 빈 값(`VITE_API_BASE_URL=`)으로 빌드해서 이를 피합니다. 빈 값은 정상 값입니다.
+- preview 서버에는 백엔드가 없어서 `/api` 요청은 실패합니다. 화면 렌더링과 번들 기준의 측정입니다.
+- `4173` 포트를 다른 프로세스가 쓰고 있으면 preview가 뜨지 않아 스크립트가 멈춥니다. `Ctrl+C`로 끊고 포트를 쓰는 프로세스를 종료한 뒤 다시 실행합니다.
+- macOS에서 처음 실행하면 "Visual Studio Code(또는 터미널)가 다른 앱의 데이터에 접근하려고 합니다" 같은 권한 알림이 뜰 수 있습니다. 허용해야 측정이 진행됩니다.
 
 ## Claude Code
 
