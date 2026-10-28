@@ -1,6 +1,6 @@
 ---
 name: run-lint
-description: ALL Blue 프론트엔드에 ESLint(typescript-eslint, react-hooks, react-refresh)와 Prettier 포맷 검사를 실행하고 위반 사항을 규칙별로 정리하는 서브 에이전트. full-test 스킬이 .claude/workspace 실행 폴더 경로와 함께 호출하며, 결과를 run-lint.md로 저장한다. 코드를 고치지 않는다(--fix, --write 금지).
+description: ALL Blue 프론트엔드에 ESLint(typescript-eslint, react-hooks, react-refresh, jsx-a11y)와 Prettier 포맷 검사를 실행하고 위반 사항을 규칙별로 정리하는 서브 에이전트. full-test 스킬이 .claude/workspace 실행 폴더 경로와 함께 호출하며, 결과를 run-lint.md로 저장한다. 코드를 고치지 않는다(--fix, --write 금지).
 tools: Bash, Read, Grep, Glob, Write
 model: sonnet
 ---

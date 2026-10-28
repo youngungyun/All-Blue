@@ -15,10 +15,11 @@
 | 종류         | 만드는 스킬        | 파일                                                                                            |
 | ------------ | ------------------ | ----------------------------------------------------------------------------------------------- |
 | `review`     | `/review-code`     | `scope.md`, `review-design.md`, `review-performance.md`, `review-completeness.md`, `summary.md` |
-| `test`       | `/full-test`       | `scope.md`, `run-tests.md`, `run-lint.md`, `run-build.md`, `summary.md`                         |
+| `test`       | `/full-test`       | `scope.md`, `run-tests.md`, `run-lint.md`, `run-build.md`, `run-e2e.md`, `summary.md`                         |
 | `impl`       | `/implement`       | `scope.md`, `plan.md`, `report.md`, (화면 확인 시) `screenshots/`                               |
 | `mr`         | `/mr`              | `scope.md`, `mr-draft.md`                                                                       |
-| `a11y`       | `/a11y-test`       | `scope.md`, `audit-a11y.md`, `check-a11y-browser.md`, `summary.md`                              |
+| `a11y`       | `/a11y-test`       | `scope.md`, `audit-a11y.md`, `eslint-a11y.json`, `check-a11y-browser.md`, `summary.md`          |
+| `jsdoc`      | `/jsdoc-check`     | `scope.md`, `jsdoc-scan.json`, `audit-jsdoc.md`, `summary.md`                                   |
 | `responsive` | `/responsive-test` | `scope.md`, `audit-responsive.md`, `check-responsive-browser.md`, `summary.md`                  |
 | `harness`    | `/harness`         | `scope.md`, `plan.md`, `review-harness.md`, `report.md`, (훅 검증 시) `hook-cases/`             |
 

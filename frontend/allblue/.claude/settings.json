@@ -8,6 +8,7 @@
       "Bash(pnpm test)",
       "Bash(pnpm test *)",
       "Bash(pnpm test:coverage)",
+      "Bash(pnpm test:e2e)",
       "Bash(pnpm format)",
       "Bash(pnpm format:check)",
       "Bash(pnpm exec vitest *)",
@@ -16,9 +17,12 @@
       "Bash(pnpm exec prettier *)",
       "Bash(pnpm install --frozen-lockfile)",
       "Bash(pnpm list *)",
+      "Bash(node .claude/skills/jsdoc-check/scripts/jsdoc-scan.mjs *)",
       "Read(./.claude/workspace/**)",
       "Edit(./.claude/workspace/**)",
-      "Bash(date *)"
+      "Bash(date *)",
+      "Bash(pnpm exec playwright test)",
+      "Bash(pnpm exec playwright test *)"
     ],
     "ask": [
       "Bash(pnpm add *)",

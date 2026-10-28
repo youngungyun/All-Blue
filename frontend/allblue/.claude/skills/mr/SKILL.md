@@ -1,7 +1,7 @@
 ---
 name: mr
 description: ALL Blue GitLab MR 초안 작성(프론트엔드). 사용자가 "MR 써줘", "MR 준비해줘", "머지 리퀘스트 만들어줘"처럼 MR 작성을 요청하면 사용한다. 현재 브랜치의 커밋과 변경을 정리하고, .claude/workspace의 최신 /full-test·/review-code 결과(없거나 오래됐으면 새로 실행)를 근거로 GitLab MR 템플릿을 채운 초안(mr-draft.md)을 만든다. push와 MR 생성은 하지 않는다.
-argument-hint: '(인자 없음)'
+argument-hint: "(인자 없음)"
 allowed-tools: Skill, Read, Write, Grep, Glob, Bash(git status *), Bash(git diff *), Bash(git log *), Bash(git rev-parse *), Bash(git branch *), Bash(git merge-base *), Bash(date *)
 ---
 
@@ -41,7 +41,7 @@ allowed-tools: Skill, Read, Write, Grep, Glob, Bash(git status *), Bash(git diff
 - **개발 목적**: 이슈 내용이나 `report.md`/`plan.md`의 목표에서. 근거가 없으면 커밋에서 추론하고 `(확인 필요)`를 붙입니다.
 - **주요 변경 사항**: 파일 나열이 아니라 화면·동작 단위로 3~6개. 새 패키지, 새 `VITE_` 환경 변수, 연동한 API·SSE 이벤트는 따로 한 줄씩.
 - **테스트 및 확인**: 체크박스는 근거가 있을 때만 `[x]`로 체크합니다.
-  - `변경 사항 동작 확인`: `/full-test` 통과 시 체크하고 결과를 한 줄로 덧붙입니다(테스트 N개 통과, 커버리지 NN%, ESLint·Prettier 0건, 빌드 성공).
+  - `변경 사항 동작 확인`: `/full-test` 통과 시 체크하고 결과를 한 줄로 덧붙입니다(테스트 N개 통과, 커버리지 NN%, ESLint·Prettier 0건, 빌드 성공, E2E N개 통과 또는 실행 불가).
   - `기존 기능에 미치는 영향 확인`: 전체 테스트 통과와 리뷰의 영향 분석이 있을 때만 체크합니다.
 - **기타**: 리뷰에서 남긴 중간·낮음 항목, 새 환경 변수가 있으면 "배포 환경에 `VITE_…` 설정 필요", UI 변경이면 스크린샷 위치(`impl-*/screenshots/`)와 "GitLab MR에 스크린샷 첨부" 안내, 리뷰어가 볼 곳.
 
