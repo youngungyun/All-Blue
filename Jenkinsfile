@@ -1,6 +1,6 @@
 // allblue monorepo CI/CD (Multibranch Pipeline + GitLab Branch Source)
 //
-// - Merge Request          : CI only (backend: gradle check, frontend: lint/format/test/build)
+// - Merge Request          : CI only (backend: gradle check, frontend: lint/format/test/build + Playwright E2E)
 // - Push to a deploy branch: build and deploy on this host (no tests; they already ran on the MR)
 // - Only the part that changed runs. A Jenkinsfile change runs both.
 //
@@ -89,12 +89,35 @@ pipeline {
                             tools { jdk 'jdk25' }
                             steps {
                                 dir(env.BACKEND_DIR) {
-                                    sh 'chmod +x gradlew && ./gradlew --no-daemon check'
+                                    // --continue: keep running Checkstyle and SpotBugs after a test failure so every report exists
+                                    sh 'chmod +x gradlew && ./gradlew --no-daemon check --continue'
                                 }
                             }
                             post {
                                 always {
                                     junit allowEmptyResults: true, testResults: "${env.BACKEND_DIR}/build/test-results/test/*.xml"
+                                    // Display only; Gradle check already fails the build on these.
+                                    recordCoverage(
+                                        id: 'jacoco', name: 'JaCoCo',
+                                        tools: [[parser: 'JACOCO', pattern: "${env.BACKEND_DIR}/build/reports/jacoco/test/jacocoTestReport.xml"]],
+                                        sourceDirectories: [[path: "${env.BACKEND_DIR}/src/main/java"]],
+                                        sourceCodeRetention: 'EVERY_BUILD'
+                                    )
+                                    recordIssues(
+                                        id: 'checkstyle', name: 'Checkstyle',
+                                        tools: [checkStyle(pattern: "${env.BACKEND_DIR}/build/reports/checkstyle/main.xml")]
+                                    )
+                                    // Find Security Bugs writes into the SpotBugs XML; split it by category into two views.
+                                    recordIssues(
+                                        id: 'spotbugs', name: 'SpotBugs',
+                                        tools: [spotBugs(pattern: "${env.BACKEND_DIR}/build/reports/spotbugs/main.xml")],
+                                        filters: [excludeCategory('SECURITY')]
+                                    )
+                                    recordIssues(
+                                        id: 'findsecbugs', name: 'Find Security Bugs',
+                                        tools: [spotBugs(pattern: "${env.BACKEND_DIR}/build/reports/spotbugs/main.xml")],
+                                        filters: [includeCategory('SECURITY')]
+                                    )
                                     archiveArtifacts allowEmptyArchive: true, artifacts: "${env.BACKEND_DIR}/build/reports/**"
                                 }
                             }
@@ -121,12 +144,67 @@ pipeline {
                         }
                         stage('Frontend CI') {
                             when { expression { env.IS_MR == 'true' } }
+                            environment {
+                                // vite.config.ts writes reports/vitest-junit.xml only when CI is set
+                                CI = 'true'
+                            }
                             steps {
                                 dir(env.FRONTEND_DIR) {
                                     sh 'pnpm lint'
                                     sh 'pnpm format:check'
                                     sh 'pnpm test:coverage'
                                     sh 'pnpm build'
+                                }
+                            }
+                            post {
+                                always {
+                                    junit allowEmptyResults: true, testResults: "${env.FRONTEND_DIR}/reports/vitest-junit.xml"
+                                    // Separate id/name from the backend JaCoCo report
+                                    recordCoverage(
+                                        id: 'frontend-coverage', name: 'Frontend Coverage',
+                                        tools: [[parser: 'COBERTURA', pattern: "${env.FRONTEND_DIR}/coverage/cobertura-coverage.xml"]],
+                                        sourceDirectories: [[path: "${env.FRONTEND_DIR}/src"]],
+                                        sourceCodeRetention: 'EVERY_BUILD'
+                                    )
+                                    archiveArtifacts allowEmptyArchive: true, artifacts: "${env.FRONTEND_DIR}/coverage/**"
+                                }
+                            }
+                        }
+                        stage('Frontend E2E') {
+                            when { expression { env.IS_MR == 'true' } }
+                            // Runs inside the official Playwright image so the host needs no browser system libraries.
+                            // The tag must match @playwright/test in frontend/allblue/package.json exactly.
+                            agent {
+                                docker {
+                                    image 'mcr.microsoft.com/playwright:v1.64.1-noble'
+                                    args '--ipc=host'
+                                    reuseNode true
+                                }
+                            }
+                            environment {
+                                CI = 'true'
+                                COREPACK_ENABLE_DOWNLOAD_PROMPT = '0'
+                                // The container runs as the Jenkins user, not root: keep corepack files in the
+                                // container's /tmp (writable, discarded with the container, outside the repo).
+                                COREPACK_HOME = '/tmp/corepack'
+                            }
+                            steps {
+                                // Reuses node_modules from Frontend Install; corepack provides pnpm for webServer (pnpm dev).
+                                // Unstable rather than failed until the E2E suite has proven stable.
+                                catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
+                                    dir(env.FRONTEND_DIR) {
+                                        sh '''
+                                            mkdir -p /tmp/corepack/bin
+                                            corepack enable --install-directory /tmp/corepack/bin pnpm
+                                            PATH="/tmp/corepack/bin:$PATH" pnpm test:e2e
+                                        '''
+                                    }
+                                }
+                            }
+                            post {
+                                always {
+                                    junit allowEmptyResults: true, testResults: "${env.FRONTEND_DIR}/reports/e2e-junit.xml"
+                                    archiveArtifacts allowEmptyArchive: true, artifacts: "${env.FRONTEND_DIR}/playwright-report/**, ${env.FRONTEND_DIR}/test-results/**"
                                 }
                             }
                         }

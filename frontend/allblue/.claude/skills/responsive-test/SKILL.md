@@ -1,7 +1,7 @@
 ---
 name: responsive-test
 description: ALL Blue 프론트엔드 반응형 웹 검사. 사용자가 "반응형 확인해줘", "모바일에서 깨지는지 봐줘", "태블릿 화면 테스트", "화면 크기별로 검사해줘"처럼 화면 크기별 레이아웃 확인을 요청하면 사용한다. 코드 정적 검사(audit-responsive)와 개발 서버에서 뷰포트별 화면 검사(check-responsive-browser) 서브 에이전트 2개를 병렬로 돌리고, .claude/workspace에 저장된 결과 파일을 검증·취합해 깨지는 화면 크기와 고칠 순서(summary.md)를 보고한다. 코드는 고치지 않는다.
-argument-hint: '[파일·디렉터리 경로 | 화면 경로(/collections)] (생략하면 develop 대비 변경 파일 + 모든 라우트)'
+argument-hint: "[파일·디렉터리 경로 | 화면 경로(/collections)] (생략하면 develop 대비 변경 파일 + 모든 라우트)"
 allowed-tools: Agent, Read, Write, Grep, Glob, Bash(git diff *), Bash(git status *), Bash(git rev-parse *), Bash(git branch *), Bash(git merge-base *), Bash(date *), mcp__Claude_Browser__preview_start, mcp__Claude_Browser__preview_list
 ---
 

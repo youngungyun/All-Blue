@@ -2,8 +2,8 @@
 name: api
 description: REST API 클라이언트, 응답 타입, TanStack Query 훅, MSW 핸들러를 작성하거나 수정할 때 따르는 규칙
 paths:
-  - 'src/api/**'
-  - 'src/mocks/**'
+  - "src/api/**"
+  - "src/mocks/**"
 ---
 
 # API·Query 규칙

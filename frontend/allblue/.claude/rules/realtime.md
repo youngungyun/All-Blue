@@ -2,10 +2,10 @@
 name: realtime
 description: SSE(EventSource) 실시간 수신과 WebRTC(WHEP) 카메라 영상 코드를 작성하거나 수정할 때 따르는 규칙
 paths:
-  - 'src/realtime/**'
-  - 'src/**/*Sse*'
-  - 'src/**/*Stream*'
-  - 'src/**/*Video*'
+  - "src/realtime/**"
+  - "src/**/*Sse*"
+  - "src/**/*Stream*"
+  - "src/**/*Video*"
 ---
 
 # 실시간(SSE·영상) 규칙
