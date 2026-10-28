@@ -20,6 +20,8 @@ export default defineConfig({
     },
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    reporters: process.env.CI ? ["default", "junit"] : ["default"],
+    outputFile: { junit: "reports/vitest-junit.xml" },
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
@@ -30,7 +32,7 @@ export default defineConfig({
         "src/**/*.test.{ts,tsx}",
         "src/**/*.d.ts",
       ],
-      reporter: ["text-summary", "json-summary", "html"],
+      reporter: ["text-summary", "json-summary", "html", "cobertura"],
       thresholds: {
         lines: 50,
       },

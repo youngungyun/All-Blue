@@ -345,11 +345,34 @@ pnpm test:e2e:ui                         # 화면을 보며 한 단계씩 실행
 ```
 
 - `/full-test`가 `run-e2e` 서브 에이전트로 E2E도 함께 돌립니다. Chromium이 설치되지 않았으면 그 검사는 `실행 불가`로 남습니다(통과로 보지 않음).
-- **CI(Jenkins)**: 아직 Frontend CI에 넣지 않았습니다. 넣을 때는 다음을 지킵니다.
-  - 서버에 시스템 라이브러리를 설치(`--with-deps`, root 필요)하지 않고, 공식 이미지 `mcr.microsoft.com/playwright:v<버전>-noble` 안에서 E2E 단계만 돌립니다(Docker Pipeline 플러그인, `args '--ipc=host'`).
-  - 이미지 태그는 `package.json`의 `@playwright/test` 버전과 정확히 같아야 합니다. 패키지를 올리면 태그도 같이 올립니다.
-  - `CI=true`로 실행하고, `playwright.config.ts`에 CI일 때 junit 리포터(`test-results/junit.xml`)를 켜서 Jenkins `junit`으로 게시하고 `playwright-report/**`를 아티팩트로 남깁니다.
-  - 처음에는 실패해도 MR을 막지 않게(`UNSTABLE`) 두고, 테스트가 흔들리지 않는 게 확인되면 실패로 바꿉니다.
+
+### 2-9. CI(Jenkins)와 리포트
+
+MR 빌드의 Frontend 단계에서 단위 테스트와 E2E를 모두 돌리고 결과를 Jenkins 화면에 게시합니다(저장소 루트 `Jenkinsfile`).
+
+| Jenkins 단계   | 실행                                                                             | 게시                                                                                                                                                 |
+| -------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Frontend CI`  | `pnpm lint`, `pnpm format:check`, `pnpm test:coverage`, `pnpm build` (`CI=true`) | Vitest 결과 `reports/vitest-junit.xml` → **Test Result**, 커버리지 `coverage/cobertura-coverage.xml` → **Frontend Coverage**, `coverage/**` 아티팩트 |
+| `Frontend E2E` | `pnpm test:e2e` (`CI=true`, Playwright Docker 이미지 안)                         | E2E 결과 `reports/e2e-junit.xml` → **Test Result**, `playwright-report/**`·`test-results/**`(실패 스크린샷·trace) 아티팩트                           |
+
+리포트 파일
+
+- CI일 때만 JUnit XML을 남깁니다: `vite.config.ts`의 `reporters`/`outputFile`, `playwright.config.ts`의 `junit` 리포터.
+- 둘 다 `reports/`에 씁니다. Playwright는 실행할 때마다 `test-results/`를 비우므로 같은 폴더에 두면 Vitest 결과가 지워집니다.
+- 커버리지는 Cobertura XML(`coverage.reporter`의 `"cobertura"`)로 남겨 Jenkins Coverage 플러그인이 읽습니다. 백엔드 JaCoCo와 구분되도록 `id: 'frontend-coverage'`로 게시합니다.
+- `reports/`, `coverage/`, `playwright-report/`, `test-results/`는 `.gitignore`, `.prettierignore`, ESLint 무시 목록에 있습니다.
+
+E2E 단계 규칙
+
+- 서버에 브라우저 시스템 라이브러리를 설치(`--with-deps`, root 필요)하지 않고, 공식 이미지 `mcr.microsoft.com/playwright:v<버전>-noble` 안에서 돌립니다(Docker Pipeline 플러그인, `args '--ipc=host'`, `reuseNode true`).
+- **이미지 태그는 `package.json`의 `@playwright/test` 버전과 정확히 같아야 합니다.** 그래서 패키지는 범위(`^`) 없이 고정 버전으로 둡니다. 패키지를 올리면 `Jenkinsfile`의 이미지 태그도 같은 커밋에서 올립니다.
+- `node_modules`는 앞 단계(`Frontend Install`)의 것을 그대로 씁니다. 컨테이너는 root가 아니라 Jenkins 사용자로 돌기 때문에, `webServer`(`pnpm dev`)가 쓸 pnpm은 corepack으로 컨테이너의 `/tmp`에 설치합니다.
+- 지금은 E2E가 실패해도 MR 빌드를 실패시키지 않고 `UNSTABLE`(노란색)로 표시합니다(`catchError`). 몇 번 연속으로 흔들림 없이 통과하면 `catchError`를 빼서 실패가 MR을 막게 바꿉니다.
+
+리포트 보는 곳
+
+- MR 빌드 왼쪽 메뉴: **Test Result**(백엔드·Vitest·E2E 합쳐서), **Frontend Coverage**(파일별 커버된 줄), **Build Artifacts**(`coverage/index.html`, `playwright-report/index.html`).
+- Playwright HTML 리포트는 JavaScript로 그려져서 Jenkins 기본 보안 정책(CSP) 아래서는 Jenkins 화면 안에서 열리지 않습니다. 아티팩트를 내려받아 로컬에서 엽니다. 실패한 테스트의 trace는 `pnpm exec playwright show-trace <test-results/…/trace.zip>`으로 봅니다.
 
 ## 3. UI 컴포넌트 (Radix UI)
 
@@ -417,7 +440,7 @@ import SidebarNav from "./SidebarNav";
 - 컴포넌트, 훅, `api` 파일에서 date-fns, `toLocaleString()`, `new Date()` 문자열 조작을 직접 하지 않습니다. 필요한 포맷이 없으면 `time.ts`에 함수를 추가하고 테스트합니다.
 - 표시 시간대는 KST(`Asia/Seoul`)로 고정합니다. date-fns 기본 함수는 **브라우저 시간대**로 계산하므로, 항상 `TZDate`로 감싸서 씁니다.
 
-### 4-0. 서버가 KST로 주는데 왜 변환이 필요한가
+### 4-2. 서버가 KST로 주는데 왜 변환이 필요한가
 
 서버는 시각을 `+09:00`이 붙은 KST 문자열(`2026-10-19T09:35:00.000+09:00`)로 줍니다. 그래도 브라우저 쪽 KST 처리가 필요한 이유는 두 가지입니다.
 
@@ -447,7 +470,7 @@ export function formatKstDateTime(iso: string): string {
 }
 ```
 
-### 4-2. 규칙
+### 4-3. 규칙
 
 - 서버 시각(ISO 8601, `+09:00`)은 문자열로 받아 `TZDate`로 바꾼 뒤 포맷합니다.
 - `"YYYY-MM-DD"`만 있는 날짜(`days[].date`, `rows[].date`)는 파싱하지 않고 문자열 그대로 씁니다.
@@ -456,7 +479,7 @@ export function formatKstDateTime(iso: string): string {
 - 해석할 수 없는 값은 `"-"`로 표시합니다. 화면에 `Invalid Date`가 나오지 않게 합니다.
 - 날짜 선택은 react-day-picker의 `DayPicker`를 Radix `Popover` 안에 넣고, `timeZone="Asia/Seoul"`과 한국어 locale을 줍니다.
 
-### 4-3. 테스트
+### 4-4. 테스트
 
 - `time.ts`의 함수는 입력 → 출력으로 단위 테스트합니다. KST 자정 경계(`2026-10-18T15:00:00.000Z` → `2026-10-19 00:00:00`)를 꼭 넣습니다.
 - 현재 시각에 의존하는 함수(상대 시간)는 `vi.useFakeTimers()`와 `vi.setSystemTime()`으로 고정합니다.

@@ -13,6 +13,7 @@ export default defineConfig([
     "playwright-report",
     "test-results",
     ".claude",
+    "reports",
   ]),
   {
     files: ["**/*.{ts,tsx}"],
