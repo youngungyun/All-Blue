@@ -94,6 +94,7 @@ public class ConnectionEventService {
 	/**
 	 * 현재 시간과 하트비트 시간으로 연결 상태를 파악한 후,
 	 * 현재 연결 상태와 바뀐 시간을 응답한다.
+	 * threshold와 시간 차이가 같을 때는 연결 상태를 변경하지 않는다.
 	 */
 	private Decision decide(Instant now) {
 		var heartbeat = latestHeartbeatAt;
