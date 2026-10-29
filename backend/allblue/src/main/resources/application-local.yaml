@@ -28,7 +28,7 @@ app:
     key-prefix: ${S3_KEY_PREFIX:local}
   mqtt:
     broker-url: ${MQTT_BROKER_URL:tcp://localhost:1883}
-    client-id: ${MQTT_CLIENT_ID:allblue-backend-local}
+    client-id: ${MQTT_CLIENT_ID:allblue-server-local}
     username: ${MQTT_USERNAME:allblue}
     password: ${MQTT_PASSWORD:allblue}
 
