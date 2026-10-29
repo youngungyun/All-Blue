@@ -18,6 +18,9 @@ spring:
       s3:
         endpoint: ${S3_ENDPOINT:}
         path-style-access-enabled: ${S3_PATH_STYLE:false}
+  docker:
+    compose:
+      enabled: true
 
 app:
   s3:

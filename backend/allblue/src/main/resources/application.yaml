@@ -24,6 +24,9 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  docker:
+    compose:
+      enabled: false
 
 management:
   endpoints:

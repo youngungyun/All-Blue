@@ -68,6 +68,8 @@ dependencies {
 	spotbugsPlugins 'com.h3xstream.findsecbugs:findsecbugs-plugin:1.14.0'
 
 	developmentOnly 'com.github.gavlyukovskiy:p6spy-spring-boot-starter:2.0.1'
+
+	developmentOnly 'org.springframework.boot:spring-boot-docker-compose'
 }
 
 jacoco {
