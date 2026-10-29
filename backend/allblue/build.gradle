@@ -31,6 +31,10 @@ checkstyle {
 	maxWarnings = 0
 }
 
+configurations {
+	mockitoAgent
+}
+
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
@@ -70,6 +74,10 @@ dependencies {
 	developmentOnly 'com.github.gavlyukovskiy:p6spy-spring-boot-starter:2.0.1'
 
 	developmentOnly 'org.springframework.boot:spring-boot-docker-compose'
+
+	mockitoAgent('org.mockito:mockito-core') {
+		transitive = false
+	}
 }
 
 jacoco {
@@ -118,6 +126,7 @@ tasks.withType(Checkstyle).configureEach {
 tasks.named('test') {
 	useJUnitPlatform()
 	finalizedBy 'jacocoTestReport'
+	jvmArgs "-javaagent:${configurations.mockitoAgent.asPath}"
 }
 
 tasks.named('jacocoTestReport') {
