@@ -112,8 +112,7 @@ backend/allblue
 │   │   └── naver-checkstyle-suppressions.xml  # 규칙 예외
 │   └── spotbugs/
 │       └── spotbugs-exclude.xml  # SpotBugs 예외 (Lombok 노출 경고, Q클래스, Application)
-├── k6/
-│   └── smoke.js                  # k6 부하 테스트 스크립트 (/api/ping)
+├── k6/                           # k6 부하 테스트 시나리오 (현재 없음)
 ├── .env.example                  # 환경 변수 목록 (커밋 대상)
 ├── .env                          # 로컬 환경 변수 (gitignore)
 ├── .editorconfig                 # 에디터 공통 포맷
@@ -202,7 +201,7 @@ p6spy : 3ms | statement | SELECT version()
 
 ## 부하 테스트 (k6)
 
-[k6](https://grafana.com/docs/k6/latest/)로 API에 부하를 걸어 응답 시간과 오류율을 확인합니다. 스크립트는 `k6/`에 있습니다.
+[k6](https://grafana.com/docs/k6/latest/)로 API에 부하를 걸어 응답 시간과 오류율을 확인합니다. 스크립트는 `k6/`에 둡니다(현재 시나리오는 없습니다).
 k6는 프로젝트 의존성이 아니라 **컴퓨터에 따로 설치하는 도구**입니다. `./gradlew`로 설치되지 않습니다.
 
 ### 설치
@@ -241,8 +240,8 @@ k6는 떠 있는 서버에 요청을 보냅니다. 서버를 먼저 실행한 �
 docker compose up -d
 ./gradlew bootRun
 
-# 터미널 2: 부하 테스트
-k6 run k6/smoke.js
+# 터미널 2: 부하 테스트 (<이름>은 k6/ 아래 시나리오 파일)
+k6 run k6/<이름>.js
 ```
 
 | 옵션 | 설명 |
@@ -251,7 +250,7 @@ k6 run k6/smoke.js
 | `--stage 3s:5,3s:5,1s:0` | 스크립트의 부하 단계 대신 짧은 단계로 실행. 스크립트가 도는지만 빠르게 확인할 때 씁니다. |
 
 ```bash
-k6 run --stage 3s:5,3s:5,1s:0 k6/smoke.js
+k6 run --stage 3s:5,3s:5,1s:0 k6/<이름>.js
 ```
 
 #### Docker로 실행
@@ -260,27 +259,26 @@ k6를 설치하지 않고 `grafana/k6` 이미지로 실행합니다. 컨테이�
 
 ```bash
 # macOS, Linux (Docker Desktop)
-docker run --rm -i -e BASE_URL=http://host.docker.internal:8080 grafana/k6 run - < k6/smoke.js
+docker run --rm -i -e BASE_URL=http://host.docker.internal:8080 grafana/k6 run - < k6/<이름>.js
 ```
 
 ```powershell
 # Windows (PowerShell)
-Get-Content k6/smoke.js | docker run --rm -i -e BASE_URL=http://host.docker.internal:8080 grafana/k6 run -
+Get-Content k6/<이름>.js | docker run --rm -i -e BASE_URL=http://host.docker.internal:8080 grafana/k6 run -
 ```
 
 - Linux의 Docker Engine(Docker Desktop이 아닌 경우)은 `host.docker.internal`이 없어서 `--add-host=host.docker.internal:host-gateway`를 `docker run`에 추가합니다.
 
-### 시나리오와 통과 기준
+### 통과 기준
 
-`k6/smoke.js`는 `GET /api/ping`을 보냅니다. 가상 사용자(VU)를 30초 동안 20명까지 늘리고, 1분 유지한 뒤 10초 동안 줄입니다.
+시나리오를 만들 때 스크립트의 `thresholds`로 통과 기준을 정합니다. 예를 들면 다음과 같습니다.
 
-| 기준 | 통과 조건 |
+| 기준 | 통과 조건 (예) |
 |---|---|
 | `http_req_failed` | 실패한 요청이 1% 미만 |
 | `http_req_duration` | 95%의 요청이 500ms 이내 (`p(95)<500`) |
 
 - 결과에서 `✓`는 통과, `✗`는 실패입니다. 기준을 넘으면 종료 코드 `99`로 끝납니다.
-- 기준 값은 `k6/smoke.js`의 `thresholds`에서 바꿉니다.
 
 ### 규칙
 

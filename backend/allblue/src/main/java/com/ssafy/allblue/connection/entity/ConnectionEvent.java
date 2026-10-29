@@ -1,6 +1,7 @@
 package com.ssafy.allblue.connection.entity;
 
 import java.time.Instant;
+import java.util.Objects;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -31,11 +32,24 @@ public class ConnectionEvent {
 	)
 	private Long id;
 
-	@Column(name = "changed_at")
+	@Column(name = "changed_at", nullable = false)
 	private Instant changedAt;
 
 	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
 	private State state;
+
+	private ConnectionEvent(Instant changedAt, State state) {
+		this.changedAt = changedAt;
+		this.state = state;
+	}
+
+	public static ConnectionEvent of(Instant changedAt, State state) {
+		return new ConnectionEvent(
+			Objects.requireNonNull(changedAt),
+			Objects.requireNonNull(state)
+		);
+	}
 
 	public enum State {
 		NORMAL,

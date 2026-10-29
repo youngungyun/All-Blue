@@ -137,6 +137,9 @@ public class MqttSubscriber implements MqttCallback, SmartLifecycle {
 	 */
 	@Override
 	public void messageArrived(String topic, MqttMessage message) {
+		log.atInfo()
+			.addKeyValue("topic", topic)
+			.log("Mqtt Message Arrived");
 		var handler = handlers.get(topic);
 		if (handler == null) {
 			log.atWarn()

@@ -21,7 +21,6 @@ docker compose up -d                 # 로컬 실행용 인프라(PostgreSQL, Mo
 ./gradlew lint                       # Checkstyle만 (네이버 컨벤션, 경고 0개여야 통과)
 ./gradlew test                       # 테스트 + JaCoCo 리포트
 ./gradlew fullCheck                  # 테스트, Checkstyle, SpotBugs, 커버리지(분기 50%) 전체 (check와 같음)
-k6 run k6/smoke.js                   # 부하 테스트. 로컬 서버(bootRun)가 떠 있어야 함. k6는 따로 설치(README 참고)
 ```
 
 - 작업을 끝냈다고 보고하기 전에 `./gradlew fullCheck`(필요하면 `--continue`)를 돌리고 결과를 그대로 보고합니다. 실패를 숨기거나 규칙을 끄는 방식으로 통과시키지 않습니다.

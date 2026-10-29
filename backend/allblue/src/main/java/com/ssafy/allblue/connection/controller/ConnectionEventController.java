@@ -1,0 +1,27 @@
+package com.ssafy.allblue.connection.controller;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.ssafy.allblue.connection.dto.response.LatestConnectionResponse;
+import com.ssafy.allblue.connection.service.ConnectionEventService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+
+@Tag(name = "connection", description = "현재 연결 상태 확인")
+@RestController
+@RequestMapping("/api/connection")
+@RequiredArgsConstructor
+public class ConnectionEventController {
+
+	private final ConnectionEventService service;
+
+	@Operation(summary = "가장 최근의 로봇 연결 상태 확인")
+	@GetMapping("/latest")
+	public LatestConnectionResponse getCurrentConnection() {
+		return service.getCurrentConnectionWithRobot();
+	}
+}
