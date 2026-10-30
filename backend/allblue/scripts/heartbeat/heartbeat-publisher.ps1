@@ -12,7 +12,7 @@
 # mosquitto_pub가 있으면 그것을, 없으면 로컬 Mosquitto 컨테이너(allblue-mosquitto)를 쓴다.
 
 param(
-	[int]$RandomRate = 20
+	[int]$RandomRate = 3
 )
 
 $ErrorActionPreference = 'Stop'

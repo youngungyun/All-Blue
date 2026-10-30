@@ -67,7 +67,7 @@ ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -c:v libx264 -profile:v bas
 ```
 
 - 종료는 `Ctrl+C`입니다.
-- 주기는 기본 1초이고, 매번 20% 확률로 0.4~8초 사이의 임의 주기를 씁니다. 비율은 `RANDOM_RATE=50 ./...sh` 또는 `-RandomRate 50`으로 바꿉니다(`100`이면 항상 임의 주기).
+- 주기는 기본 1초이고, 매번 3% 확률로 0.4~8초 사이의 임의 주기를 씁니다. 비율은 `RANDOM_RATE=50 ./...sh` 또는 `-RandomRate 50`으로 바꿉니다(`100`이면 항상 임의 주기).
 - 발행할 때마다 `[시각] sent #N, period=… ms`를 출력합니다. `period`는 이번 메시지 뒤에 기다리는 시간입니다.
 - 페이로드는 `{"tc": <로봇 기준 에포크 밀리초>}`입니다.
 - 접속 정보는 로컬 기본값(`localhost:1883`, `allblue`/`allblue`)이며 `MQTT_HOST`, `MQTT_PORT`, `MQTT_USERNAME`, `MQTT_PASSWORD`, `MQTT_TOPIC` 환경 변수로 바꿉니다.
