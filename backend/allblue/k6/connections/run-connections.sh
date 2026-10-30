@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# 연결 상태 API 응답 속도 측정 (macOS, Linux). 시드 데이터를 넣고 k6를 실행한 뒤 리포트를
+# k6/connections/results/에 저장하고, 끝나면 시드한 데이터를 정리한다.
+#
+# 사용법: ./k6/connections/run-connections.sh [시드 이벤트 수=10000] [엔드포인트별 요청 횟수=100] [라벨]
+#   예) ./k6/connections/run-connections.sh 10000 100 before-index
+# 환경 변수(모두 선택):
+#   BASE_URL(http://localhost:8080) DB_USERNAME(postgres) DB_NAME(allblue)
+#   SKIP_SEED(1이면 시드와 정리를 모두 생략) KEEP_DATA(1이면 측정 후 정리를 생략)
+#
+# 필요한 것: k6(v0.49 이상), 실행 중인 서버, docker compose의 allblue-postgres 컨테이너
+# 주의: 시드 전과 측정 후에 로컬 DB의 connection_events를 비운다.
+
+set -euo pipefail
+
+# backend/allblue 에서 실행한다.
+cd "$(dirname "$0")/../.."
+
+DIR="k6/connections"
+COUNT="${1:-10000}"
+ITERATIONS="${2:-100}"
+LABEL="${3:-}"
+
+BASE_URL="${BASE_URL:-http://localhost:8080}"
+DB_USERNAME="${DB_USERNAME:-postgres}"
+DB_NAME="${DB_NAME:-allblue}"
+SEEDED=0
+
+command -v k6 >/dev/null 2>&1 || { echo "k6가 필요합니다. README.md의 '부하 테스트 (k6)' 설치 절을 참고하세요." >&2; exit 1; }
+
+psql_exec() {
+	docker exec -i allblue-postgres psql -U "$DB_USERNAME" -d "$DB_NAME" -v ON_ERROR_STOP=1 "$@"
+}
+
+# 측정이 끝나거나 중간에 실패·중단(Ctrl+C)돼도 시드한 데이터를 정리한다.
+cleanup() {
+	if [[ "$SEEDED" == "1" && "${KEEP_DATA:-0}" != "1" ]]; then
+		echo "Cleaning up seeded connection events..."
+		echo "TRUNCATE connection_events RESTART IDENTITY;" | psql_exec -q -f - \
+			|| echo "정리에 실패했습니다. connection_events를 직접 비워 주세요." >&2
+	fi
+}
+trap cleanup EXIT
+
+if [[ "${SKIP_SEED:-0}" != "1" ]]; then
+	command -v docker >/dev/null 2>&1 || { echo "시드 데이터를 넣으려면 docker가 필요합니다." >&2; exit 1; }
+	echo "Seeding $COUNT connection events..."
+	SEEDED=1
+	psql_exec -v count="$COUNT" -f - < "$DIR/seed-connection-events.sql"
+fi
+
+mkdir -p "$DIR/results"
+RUN_NAME="connections-${COUNT}ev-$(date +%Y%m%d-%H%M%S)${LABEL:+-$LABEL}"
+echo "Running k6 (report: $DIR/results/$RUN_NAME.{html,json})"
+
+# HTML 리포트는 k6 내장 웹 대시보드의 내보내기를 쓴다. 포트를 열 필요가 없어서 서버는 끈다(-1).
+set +e
+K6_WEB_DASHBOARD=true \
+K6_WEB_DASHBOARD_PORT=-1 \
+K6_WEB_DASHBOARD_EXPORT="$DIR/results/$RUN_NAME.html" \
+k6 run \
+	-e BASE_URL="$BASE_URL" \
+	-e ITERATIONS="$ITERATIONS" \
+	-e SEED_COUNT="$COUNT" \
+	-e RESULT_FILE="$DIR/results/$RUN_NAME.json" \
+	"$DIR/connections.js"
+STATUS=$?
+set -e
+
+echo "Saved: $DIR/results/$RUN_NAME.html, $DIR/results/$RUN_NAME.json"
+exit "$STATUS"

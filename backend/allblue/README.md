@@ -52,6 +52,27 @@ ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -c:v libx264 -profile:v bas
 - 재생 확인: 브라우저에서 `http://localhost:8889/robot-cam/`
 - 프론트엔드의 `VITE_MEDIA_BASE_URL` 기본값(`http://localhost:8889`)이 이 서버를 가리킵니다.
 
+### 로봇 heartbeat 테스트
+
+로봇 대신 `robot/heartbeat` 토픽에 heartbeat를 무한히 발행하는 스크립트입니다. 연결 상태(NORMAL, DELAYED, DISCONNECTED) 전이를 로컬에서 확인할 때 씁니다. 로컬 Mosquitto(`docker compose up -d`)가 떠 있어야 합니다.
+
+```bash
+# macOS, Linux
+./scripts/heartbeat/heartbeat-publisher.sh
+```
+
+```powershell
+# Windows (PowerShell)
+.\scripts\heartbeat\heartbeat-publisher.ps1
+```
+
+- 종료는 `Ctrl+C`입니다.
+- 주기는 기본 1초이고, 매번 3% 확률로 0.4~8초 사이의 임의 주기를 씁니다. 비율은 `RANDOM_RATE=50 ./...sh` 또는 `-RandomRate 50`으로 바꿉니다(`100`이면 항상 임의 주기).
+- 발행할 때마다 `[시각] sent #N, period=… ms`를 출력합니다. `period`는 이번 메시지 뒤에 기다리는 시간입니다.
+- 페이로드는 `{"tc": <로봇 기준 에포크 밀리초>}`입니다.
+- 접속 정보는 로컬 기본값(`localhost:1883`, `allblue`/`allblue`)이며 `MQTT_HOST`, `MQTT_PORT`, `MQTT_USERNAME`, `MQTT_PASSWORD`, `MQTT_TOPIC` 환경 변수로 바꿉니다.
+- 호스트에 `mosquitto_pub`가 있으면 그것을, 없으면 `allblue-mosquitto` 컨테이너 안의 `mosquitto_pub`를 씁니다.
+
 ### 인프라 종료 및 초기화
 
 ```bash
@@ -112,8 +133,20 @@ backend/allblue
 │   │   └── naver-checkstyle-suppressions.xml  # 규칙 예외
 │   └── spotbugs/
 │       └── spotbugs-exclude.xml  # SpotBugs 예외 (Lombok 노출 경고, Q클래스, Application)
-├── k6/
-│   └── smoke.js                  # k6 부하 테스트 스크립트 (/api/ping)
+├── k6/                           # k6 성능 측정 시나리오 (테스트마다 하위 폴더)
+│   └── connections/              # 연결 상태 API 응답 속도 측정
+│       ├── connections.js        # 측정 시나리오
+│       ├── seed-connection-events.sql  # 측정용 connection_events 시드 (현재 시각 기준 24시간)
+│       ├── run-connections.sh    # 시드 + 측정 + 리포트 저장 + 정리 (macOS, Linux)
+│       ├── run-connections.ps1   # 시드 + 측정 + 리포트 저장 + 정리 (Windows PowerShell)
+│       ├── compare-results.sh    # 저장된 결과 두 개 비교 (macOS, Linux)
+│       ├── compare-results.ps1   # 저장된 결과 두 개 비교 (Windows PowerShell)
+│       ├── compare-results.mjs   # 비교 로직 (위 두 래퍼가 호출, Node.js 18 이상)
+│       └── results/              # 리포트 저장 위치 (gitignore, 실행하면 생김)
+├── scripts/                      # 로컬 개발·테스트용 스크립트 (목적별 하위 폴더, 서버에서는 사용하지 않음)
+│   └── heartbeat/
+│       ├── heartbeat-publisher.sh   # robot/heartbeat 무한 발행 (macOS, Linux)
+│       └── heartbeat-publisher.ps1  # robot/heartbeat 무한 발행 (Windows PowerShell)
 ├── .env.example                  # 환경 변수 목록 (커밋 대상)
 ├── .env                          # 로컬 환경 변수 (gitignore)
 ├── .editorconfig                 # 에디터 공통 포맷
@@ -202,7 +235,8 @@ p6spy : 3ms | statement | SELECT version()
 
 ## 부하 테스트 (k6)
 
-[k6](https://grafana.com/docs/k6/latest/)로 API에 부하를 걸어 응답 시간과 오류율을 확인합니다. 스크립트는 `k6/`에 있습니다.
+[k6](https://grafana.com/docs/k6/latest/)로 API의 응답 시간과 오류율을 확인합니다. 스크립트는 `k6/{테스트 이름}/` 폴더에 두고, 리포트도 그 폴더의 `results/`에 저장합니다.
+이 프로젝트는 사용자가 많지 않은 관제 화면이라, 많은 사용자를 동시에 거는 부하보다 **사용자 1명이 같은 요청을 반복해서 평균·최대 응답 속도를 재는 성능 측정**을 중심으로 합니다. 현재 시나리오는 [연결 상태 API 응답 속도 측정](#연결-상태-api-응답-속도-측정)입니다.
 k6는 프로젝트 의존성이 아니라 **컴퓨터에 따로 설치하는 도구**입니다. `./gradlew`로 설치되지 않습니다.
 
 ### 설치
@@ -241,8 +275,8 @@ k6는 떠 있는 서버에 요청을 보냅니다. 서버를 먼저 실행한 �
 docker compose up -d
 ./gradlew bootRun
 
-# 터미널 2: 부하 테스트
-k6 run k6/smoke.js
+# 터미널 2: 시나리오 직접 실행 (k6/<테스트>/<이름>.js)
+k6 run k6/<테스트>/<이름>.js
 ```
 
 | 옵션 | 설명 |
@@ -251,7 +285,7 @@ k6 run k6/smoke.js
 | `--stage 3s:5,3s:5,1s:0` | 스크립트의 부하 단계 대신 짧은 단계로 실행. 스크립트가 도는지만 빠르게 확인할 때 씁니다. |
 
 ```bash
-k6 run --stage 3s:5,3s:5,1s:0 k6/smoke.js
+k6 run --stage 3s:5,3s:5,1s:0 k6/<테스트>/<이름>.js
 ```
 
 #### Docker로 실행
@@ -260,32 +294,104 @@ k6를 설치하지 않고 `grafana/k6` 이미지로 실행합니다. 컨테이�
 
 ```bash
 # macOS, Linux (Docker Desktop)
-docker run --rm -i -e BASE_URL=http://host.docker.internal:8080 grafana/k6 run - < k6/smoke.js
+docker run --rm -i -e BASE_URL=http://host.docker.internal:8080 grafana/k6 run - < k6/<테스트>/<이름>.js
 ```
 
 ```powershell
 # Windows (PowerShell)
-Get-Content k6/smoke.js | docker run --rm -i -e BASE_URL=http://host.docker.internal:8080 grafana/k6 run -
+Get-Content k6/<테스트>/<이름>.js | docker run --rm -i -e BASE_URL=http://host.docker.internal:8080 grafana/k6 run -
 ```
 
 - Linux의 Docker Engine(Docker Desktop이 아닌 경우)은 `host.docker.internal`이 없어서 `--add-host=host.docker.internal:host-gateway`를 `docker run`에 추가합니다.
 
-### 시나리오와 통과 기준
+### 연결 상태 API 응답 속도 측정
 
-`k6/smoke.js`는 `GET /api/ping`을 보냅니다. 가상 사용자(VU)를 30초 동안 20명까지 늘리고, 1분 유지한 뒤 10초 동안 줄입니다.
+`/api/connections/summary`, `/timeline`을 사용자 1명(VU 1)이 순서대로 반복 호출해 응답 시간(평균, 최소, 중앙값, p90, p95, 최대)을 잽니다. 두 API는 최근 24시간의 `connection_events`를 조회하므로 **이벤트 건수에 따라 느려지는지** 보는 것이 목적입니다. (`/latest`는 더 쓰지 않는 엔드포인트라 측정하지 않습니다.)
 
-| 기준 | 통과 조건 |
+연결 상태 API는 "현재 시각 기준 최근 24시간"을 조회하기 때문에 고정 날짜 데이터로는 측정할 수 없습니다. 그래서 래퍼 스크립트가 **실행할 때마다 `now()` 기준으로 시드를 새로 넣고** 바로 측정합니다. k6는 SQL을 실행할 수 없어서 시드는 래퍼가 `allblue-postgres` 컨테이너의 `psql`로 넣습니다.
+
+#### 실행
+
+사전 조건: k6 설치(v0.49 이상, 위 [설치](#설치)), `docker compose up -d`, 서버 실행(`./gradlew bootRun`). 서버와 같은 PC에서 `backend/allblue` 기준으로 실행합니다.
+결과 비교(`compare-results`)를 쓰려면 **Node.js 18 이상**도 필요합니다(이 스크립트는 외부 패키지가 없고, 개발 PC에서는 Node.js 24 LTS로 확인했습니다). 측정 자체는 Node.js 없이 됩니다.
+
+```bash
+# macOS, Linux
+./k6/connections/run-connections.sh [시드 이벤트 수=10000] [엔드포인트별 요청 횟수=100] [라벨]
+./k6/connections/run-connections.sh 10000 100 before-index
+```
+
+```powershell
+# Windows (PowerShell)
+.\k6\connections\run-connections.ps1 -Count 10000 -Iterations 100 -Label before-index
+```
+
+| 인자 | 설명 |
+|---|---|
+| 시드 이벤트 수 (`-Count`) | 넣을 `connection_events` 건수. 100, 10000, 100000처럼 바꿔 가며 변화를 봅니다. |
+| 요청 횟수 (`-Iterations`) | 엔드포인트별 측정 횟수. 평균·최대를 안정적으로 보려면 100 이상을 권장합니다. |
+| 라벨 (`-Label`) | 리포트 파일명에 붙는 이름. 인덱스 추가 전후처럼 구분할 때 씁니다. |
+
+| 환경 변수 | 설명 |
+|---|---|
+| `BASE_URL` | 대상 서버. 기본값 `http://localhost:8080` |
+| `DB_USERNAME`, `DB_NAME` | 시드를 넣을 DB. 기본값 `postgres`, `allblue`(docker-compose 기본값) |
+| `SKIP_SEED=1` | 시드를 넣지 않고 현재 DB 그대로 측정. 정리도 하지 않습니다. |
+| `KEEP_DATA=1` | 측정이 끝나도 시드 데이터를 지우지 않습니다(DB에서 직접 확인할 때). |
+
+- **시드 전과 측정 후에 로컬 DB의 `connection_events`를 비웁니다(`TRUNCATE`).** 기존 로컬 이벤트도 사라지므로 로컬 DB에만 실행하세요. 측정이 실패하거나 `Ctrl+C`로 중단돼도 정리는 실행됩니다.
+- 측정 전에 예열 요청 10회(측정에서 제외)를 먼저 보내 JIT·커넥션 풀 영향을 줄입니다.
+- 측정 중에 [heartbeat 발행기](#로봇-heartbeat-테스트)를 켜 두는 것을 권장합니다. heartbeat가 끊기면 서버가 DISCONNECTED 이벤트를 새로 쌓아 측정 조건이 달라집니다.
+- 시드 시각이 현재 기준이므로 시드 직후에 측정해야 합니다. 래퍼는 항상 시드 직후에 k6를 실행합니다.
+- 서버 응답 자체가 아니라 PC 사양과 그때의 부하에 크게 좌우됩니다. 절대 수치보다 **같은 PC에서 조건만 바꾼 전후 비교**에 씁니다.
+
+#### 리포트
+
+실행할 때마다 `k6/connections/results/`에 두 파일이 생깁니다. 파일명은 `connections-{시드 건수}ev-{날짜-시각}[-라벨]`입니다.
+
+| 파일 | 내용 |
+|---|---|
+| `*.html` | k6 웹 대시보드 리포트. 브라우저로 열면 시간에 따른 응답 시간 그래프 등을 볼 수 있습니다. |
+| `*.json` | 엔드포인트별 평균·최소·중앙값·p90·p95·최대 요약. 비교 스크립트의 입력입니다. |
+
+- **`k6/connections/results/`는 `.gitignore`(`k6/*/results/`)에 등록되어 있어 git에 올라가지 않습니다.** 측정 값은 PC마다 다르므로 파일을 커밋하지 않습니다. 팀과 공유할 결과는 파일 대신 측정 조건(시드 건수, 요청 횟수, PC 사양)과 함께 수치를 MR이나 문서에 적습니다.
+- 터미널에도 같은 요약 표와 threshold 통과 여부(`PASS`/`FAIL`)가 출력됩니다.
+
+#### 전후 비교
+
+두 결과의 평균·p95·최대를 나란히 비교합니다. **Node.js 18 이상이 필요**하며, 없거나 버전이 낮으면 스크립트가 알려 줍니다. 시드 건수가 다르면 경고가 나옵니다.
+
+```bash
+# macOS, Linux
+./k6/connections/compare-results.sh k6/connections/results/<이전>.json k6/connections/results/<이후>.json
+```
+
+```powershell
+# Windows (PowerShell)
+.\k6\connections\compare-results.ps1 k6\connections\results\<이전>.json k6\connections\results\<이후>.json
+```
+
+- 인자를 생략하면 `k6/connections/results/`에서 가장 최근에 만든 결과 두 개를 (오래된 것 → 최신) 비교합니다.
+- 비교 로직은 `k6/connections/compare-results.mjs`에 있고 두 스크립트는 이를 호출하는 래퍼입니다.
+
+예를 들어 인덱스를 추가하기 전에 `before-index` 라벨로 한 번 측정해 두고, 추가한 뒤 같은 인자로 `after-index`를 측정해 비교합니다. 이전 결과 파일은 로컬에만 남으므로 비교 전에 지우지 마세요.
+
+### 통과 기준
+
+시나리오를 만들 때 스크립트의 `thresholds`로 통과 기준을 정합니다. 예를 들면 다음과 같습니다.
+
+| 기준 | 통과 조건 (예) |
 |---|---|
 | `http_req_failed` | 실패한 요청이 1% 미만 |
 | `http_req_duration` | 95%의 요청이 500ms 이내 (`p(95)<500`) |
 
 - 결과에서 `✓`는 통과, `✗`는 실패입니다. 기준을 넘으면 종료 코드 `99`로 끝납니다.
-- 기준 값은 `k6/smoke.js`의 `thresholds`에서 바꿉니다.
 
 ### 규칙
 
 - **로컬 서버에만 실행합니다.** develop·main 서버는 같은 호스트와 nginx, RDS를 공유하므로 부하를 걸면 다른 환경에도 영향이 갑니다.
 - Jenkins MR CI에서는 실행하지 않습니다. 필요할 때 직접 실행합니다.
-- 시나리오를 추가할 때는 `k6/<이름>.js`로 만들고 `thresholds`를 함께 정합니다.
+- 시나리오를 추가할 때는 `k6/{테스트 이름}/` 폴더를 만들어 그 안에 시나리오와 스크립트를 두고 `thresholds`를 함께 정합니다. 리포트는 그 폴더의 `results/`에 저장하며 `.gitignore`(`k6/*/results/`)가 git에서 제외합니다.
+- 연결 상태 API 시나리오의 threshold(`summary`·`timeline` p95 1000ms)는 임시 기준입니다. 데이터가 많을수록 넘을 수 있고, 넘으면 그 자체가 측정 결과입니다.
 - k6로 부하를 걸면서 위 [SQL 로그](#sql-로그-p6spy)를 같이 보면 어떤 쿼리가 느려지는지 바로 확인할 수 있습니다.
 - MQTT 수신 부하는 k6 기본 기능으로 칠 수 없습니다(별도 확장 `xk6-mqtt`가 필요합니다).

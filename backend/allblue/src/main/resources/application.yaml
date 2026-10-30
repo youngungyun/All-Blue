@@ -24,6 +24,9 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  docker:
+    compose:
+      enabled: false
 
 management:
   endpoints:
@@ -36,3 +39,13 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+
+app:
+  mqtt:
+    keep-alive: 30s
+    session-expiry-interval: 1d
+    qos: 1
+    connection:
+      delayed-threshold: 3s
+      disconnected-threshold: 6s
+      check-interval: 500ms

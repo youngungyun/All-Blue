@@ -52,6 +52,9 @@ application-secret*.yml
 *.p12
 *.jks
 
+### k6 reports (local measurements, not committed) ###
+k6/*/results/
+
 ### Logs ###
 *.log
 logs/
