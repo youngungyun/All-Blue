@@ -1,9 +1,9 @@
 package com.ssafy.allblue.connection.service;
 
-import static com.ssafy.allblue.connection.dto.response.ConnectionStatus.DELAYED;
-import static com.ssafy.allblue.connection.dto.response.ConnectionStatus.DISCONNECTED;
-import static com.ssafy.allblue.connection.dto.response.ConnectionStatus.NORMAL;
-import static com.ssafy.allblue.connection.dto.response.ConnectionStatus.UNKNOWN;
+import static com.ssafy.allblue.connection.dto.response.ConnectionState.DELAYED;
+import static com.ssafy.allblue.connection.dto.response.ConnectionState.DISCONNECTED;
+import static com.ssafy.allblue.connection.dto.response.ConnectionState.NORMAL;
+import static com.ssafy.allblue.connection.dto.response.ConnectionState.UNKNOWN;
 import static com.ssafy.allblue.connection.entity.ConnectionEvent.State;
 
 import java.time.Clock;
@@ -15,7 +15,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ssafy.allblue.config.properties.MqttProperties;
+import com.ssafy.allblue.connection.dto.response.ConnectionState;
 import com.ssafy.allblue.connection.dto.response.ConnectionSummaryResponse;
+import com.ssafy.allblue.connection.dto.response.ConnectionTimelineResponse;
+import com.ssafy.allblue.connection.dto.response.ConnectionTimelineResponse.Segment;
 import com.ssafy.allblue.connection.dto.response.LatestConnectionResponse;
 import com.ssafy.allblue.connection.entity.ConnectionEvent;
 import com.ssafy.allblue.connection.repository.ConnectionEventRepository;
@@ -23,7 +26,7 @@ import com.ssafy.allblue.connection.repository.ConnectionEventRepository;
 @Service
 public class ConnectionEventService {
 
-	private static final Duration SUMMARY_WINDOW = Duration.ofHours(24);
+	private static final Duration WINDOW = Duration.ofHours(24);
 
 	private final ConnectionEventRepository repository;
 	private final ConnectionSummaryCalculator calculator;
@@ -93,7 +96,6 @@ public class ConnectionEventService {
 
 	/**
 	 * 최근 24시간 내 연결 상태 요약을 응답한다.
-	 * @return
 	 */
 	@Transactional(readOnly = true)
 	public ConnectionSummaryResponse getConnectionSummary() {
@@ -103,13 +105,31 @@ public class ConnectionEventService {
 		return toResponse(calculator.calculateSummary(segmentList, now));
 	}
 
+	/**
+	 * 최근 24시간 내 연결 상태 타임라인 정보를 응답한다.
+	 */
+	@Transactional(readOnly = true)
+	public ConnectionTimelineResponse getConnectionTimeline() {
+		var now = clock.instant();
+		var segmentList = getConnectionEventSegmentList(now);
+
+		return toResponse(segmentList, now);
+	}
+
+	/**
+	 * 인자로 받은 시간 기준 윈도우 범위 내의 연결 이벤트와 범위 밖 직전 이벤트를 구하여 반환한다.
+	 */
 	private List<ConnectionEventSegment> getConnectionEventSegmentList(Instant now) {
-		var from = now.minus(SUMMARY_WINDOW);
+		var from = getWindowStart(now);
 
 		var eventList = repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from);
 		var beforeEvent = repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from);
 
 		return segmentBuilder.build(eventList, beforeEvent, from);
+	}
+
+	private Instant getWindowStart(Instant now) {
+		return now.minus(WINDOW);
 	}
 
 	private ConnectionSummaryResponse toResponse(ConnectionSummaryCalculator.SummaryResult summary) {
@@ -123,6 +143,23 @@ public class ConnectionEventService {
 					summary.lastDisconnectedAt(),
 					summary.isDisconnectingNow()
 				))
+			.build();
+	}
+
+	private ConnectionTimelineResponse toResponse(List<ConnectionEventSegment> segmentList, Instant now) {
+		var from = getWindowStart(now);
+
+		return ConnectionTimelineResponse.builder()
+			.windowStart(from)
+			.windowEnd(now)
+			.segments(
+				segmentList.stream()
+					.map(s -> Segment.builder()
+						.start(s.start())
+						.end(s.end())
+						.state(mapEntityStateToDtoState(s.state()))
+						.build()).toList()
+			)
 			.build();
 	}
 
@@ -168,11 +205,17 @@ public class ConnectionEventService {
 
 	private LatestConnectionResponse fromEntity(ConnectionEvent connectionEvent) {
 		var sinceLastHeartbeatMs = getSinceLastHeartbeatMs();
-		return switch (connectionEvent.getState()) {
-			case State.NORMAL -> new LatestConnectionResponse(NORMAL, sinceLastHeartbeatMs);
-			case State.DELAYED -> new LatestConnectionResponse(DELAYED, sinceLastHeartbeatMs);
-			case State.DISCONNECTED -> new LatestConnectionResponse(DISCONNECTED, sinceLastHeartbeatMs);
-			case State.UNKNOWN -> new LatestConnectionResponse(UNKNOWN, sinceLastHeartbeatMs);
+		return new LatestConnectionResponse(
+			mapEntityStateToDtoState(connectionEvent.getState()), sinceLastHeartbeatMs
+		);
+	}
+
+	private ConnectionState mapEntityStateToDtoState(ConnectionEvent.State state) {
+		return switch (state) {
+			case State.NORMAL -> NORMAL;
+			case State.DELAYED -> DELAYED;
+			case State.DISCONNECTED -> DISCONNECTED;
+			case State.UNKNOWN -> UNKNOWN;
 		};
 	}
 
