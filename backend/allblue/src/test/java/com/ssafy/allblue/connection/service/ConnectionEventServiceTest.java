@@ -45,8 +45,10 @@ class ConnectionEventServiceTest {
 	void setup() {
 		clock = new MutableClock(START);
 		var properties = TestProperties.mqtt();
+		var calculator = new ConnectionSummaryCalculator();
+		var segmentBuilder = new ConnectionEventSegmentBuilder();
 		service = new ConnectionEventService(
-			repository, clock, properties
+			repository, calculator, segmentBuilder, clock, properties
 		);
 	}
 

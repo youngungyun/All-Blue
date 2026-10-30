@@ -9,11 +9,13 @@ import static com.ssafy.allblue.connection.entity.ConnectionEvent.State;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ssafy.allblue.config.properties.MqttProperties;
+import com.ssafy.allblue.connection.dto.response.ConnectionSummaryResponse;
 import com.ssafy.allblue.connection.dto.response.LatestConnectionResponse;
 import com.ssafy.allblue.connection.entity.ConnectionEvent;
 import com.ssafy.allblue.connection.repository.ConnectionEventRepository;
@@ -21,7 +23,11 @@ import com.ssafy.allblue.connection.repository.ConnectionEventRepository;
 @Service
 public class ConnectionEventService {
 
+	private static final Duration SUMMARY_WINDOW = Duration.ofHours(24);
+
 	private final ConnectionEventRepository repository;
+	private final ConnectionSummaryCalculator calculator;
+	private final ConnectionEventSegmentBuilder segmentBuilder;
 	private final MqttProperties.Connection threshold;
 	private final Clock clock;
 	// 서버가 켜질 당시의 시간
@@ -40,8 +46,12 @@ public class ConnectionEventService {
 	private State currentState;
 
 	public ConnectionEventService(ConnectionEventRepository repository,
+		ConnectionSummaryCalculator calculator,
+		ConnectionEventSegmentBuilder segmentBuilder,
 		Clock clock, MqttProperties properties) {
 		this.repository = repository;
+		this.calculator = calculator;
+		this.segmentBuilder = segmentBuilder;
 		this.clock = clock;
 		this.threshold = properties.connection();
 		this.startedAt = clock.instant();
@@ -67,6 +77,7 @@ public class ConnectionEventService {
 	 * 가장 최근의 연결 상태 시간과 현재 시간을 비교하여,
 	 * threshold 이상의 차이가 나며 state가 다르면 연결 상태를 갱신한다.
 	 */
+	@Transactional
 	public void evaluateState() {
 		if (currentState == null) {
 			currentState = loadCurrentState();
@@ -78,6 +89,41 @@ public class ConnectionEventService {
 		repository.save(
 			ConnectionEvent.of(decision.changedAt(), decision.state()));
 		currentState = decision.state();
+	}
+
+	/**
+	 * 최근 24시간 내 연결 상태 요약을 응답한다.
+	 * @return
+	 */
+	@Transactional(readOnly = true)
+	public ConnectionSummaryResponse getConnectionSummary() {
+		var now = clock.instant();
+		var segmentList = getConnectionEventSegmentList(now);
+
+		return toResponse(calculator.calculateSummary(segmentList, now));
+	}
+
+	private List<ConnectionEventSegment> getConnectionEventSegmentList(Instant now) {
+		var from = now.minus(SUMMARY_WINDOW);
+
+		var eventList = repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from);
+		var beforeEvent = repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from);
+
+		return segmentBuilder.build(eventList, beforeEvent, from);
+	}
+
+	private ConnectionSummaryResponse toResponse(ConnectionSummaryCalculator.SummaryResult summary) {
+		return ConnectionSummaryResponse.builder()
+			.uptimeRatio(summary.uptimeRatio())
+			.disconnectCount(summary.disconnectCount())
+			.avgDisconnectMs(summary.averageDisconnected())
+			.maxDisconnectMs(summary.maxDisconnected())
+			.lastDisconnect(summary.lastDisconnectedAt() == null ? null :
+				new ConnectionSummaryResponse.LastDisconnect(
+					summary.lastDisconnectedAt(),
+					summary.isDisconnectingNow()
+				))
+			.build();
 	}
 
 	/**

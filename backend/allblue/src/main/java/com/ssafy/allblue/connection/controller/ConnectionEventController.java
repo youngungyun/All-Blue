@@ -4,6 +4,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.ssafy.allblue.connection.dto.response.ConnectionSummaryResponse;
 import com.ssafy.allblue.connection.dto.response.LatestConnectionResponse;
 import com.ssafy.allblue.connection.service.ConnectionEventService;
 
@@ -13,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 
 @Tag(name = "connection", description = "현재 연결 상태 확인")
 @RestController
-@RequestMapping("/api/connection")
+@RequestMapping("/api/connections")
 @RequiredArgsConstructor
 public class ConnectionEventController {
 
@@ -23,5 +24,11 @@ public class ConnectionEventController {
 	@GetMapping("/latest")
 	public LatestConnectionResponse getCurrentConnection() {
 		return service.getCurrentConnectionWithRobot();
+	}
+
+	@Operation(summary = "최근 24시간 내의 연결 상태 요약")
+	@GetMapping("/summary")
+	public ConnectionSummaryResponse summary() {
+		return service.getConnectionSummary();
 	}
 }
