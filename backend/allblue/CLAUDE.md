@@ -25,6 +25,7 @@ docker compose up -d                 # 로컬 실행용 인프라(PostgreSQL, Mo
 
 - 작업을 끝냈다고 보고하기 전에 `./gradlew fullCheck`(필요하면 `--continue`)를 돌리고 결과를 그대로 보고합니다. 실패를 숨기거나 규칙을 끄는 방식으로 통과시키지 않습니다.
 - Windows에서는 `gradlew.bat`도 쓸 수 있습니다.
+- 로컬 수동 테스트용 스크립트는 `scripts/{목적}/`에 둡니다(예: `scripts/heartbeat/`의 heartbeat 발행기, 사용법은 [README.md](README.md)의 "로봇 heartbeat 테스트"). macOS/Linux(`.sh`)와 Windows(`.ps1`) 쌍으로 만듭니다.
 - 로컬 SQL 로그는 p6spy(`developmentOnly`)가 찍습니다. `show-sql`을 다시 켜지 않습니다. 배포 이미지에는 들어가지 않습니다.
 - k6는 로컬 서버에만 실행합니다. develop·main 서버에는 부하를 걸지 않고, MR CI에도 넣지 않습니다. 설치·실행은 [README.md](README.md)의 "부하 테스트 (k6)"를 참고합니다.
 

@@ -79,8 +79,9 @@ public class ConnectionEventService {
 	 * 스케줄러가 주기적으로 호출한다.
 	 * 가장 최근의 연결 상태 시간과 현재 시간을 비교하여,
 	 * threshold 이상의 차이가 나며 state가 다르면 연결 상태를 갱신한다.
+	 * 상태가 바뀌지 않는 대부분의 주기에는 DB 트랜잭션을 열지 않도록 메서드에 @Transactional을 붙이지 않는다.
+	 * 저장(save)은 리포지토리의 트랜잭션으로 처리된다.
 	 */
-	@Transactional
 	public void evaluateState() {
 		if (currentState == null) {
 			currentState = loadCurrentState();
