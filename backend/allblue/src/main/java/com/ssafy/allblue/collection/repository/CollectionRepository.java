@@ -1,9 +1,10 @@
 package com.ssafy.allblue.collection.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import com.ssafy.allblue.collection.entity.Collection;
 
 public interface CollectionRepository
-	extends JpaRepository<Collection, Long> {
+	extends JpaRepository<Collection, Long>, JpaSpecificationExecutor<Collection> {
 }

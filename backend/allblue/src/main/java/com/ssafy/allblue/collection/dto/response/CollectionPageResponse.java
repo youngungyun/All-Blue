@@ -11,7 +11,7 @@ import lombok.Builder;
 
 public record CollectionPageResponse(
 	List<CollectionResponse> items,
-	@Schema(description = "다음 커서를 나타내는, Base64로 인코딩한 값")
+	@Schema(description = "다음 커서를 나타내는, Base64로 인코딩한 값, 마지막 페이지면 null")
 	String nextCursor
 ) {
 
