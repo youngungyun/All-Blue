@@ -73,6 +73,27 @@ ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -c:v libx264 -profile:v bas
 - 접속 정보는 로컬 기본값(`localhost:1883`, `allblue`/`allblue`)이며 `MQTT_HOST`, `MQTT_PORT`, `MQTT_USERNAME`, `MQTT_PASSWORD`, `MQTT_TOPIC` 환경 변수로 바꿉니다.
 - 호스트에 `mosquitto_pub`가 있으면 그것을, 없으면 `allblue-mosquitto` 컨테이너 안의 `mosquitto_pub`를 씁니다.
 
+### 수거 이벤트 테스트
+
+로봇 대신 `robot/collection` 토픽에 임의의 수거 이벤트를 무한히 발행하는 스크립트입니다. 수거 기록 저장과 목록·요약 조회를 로컬에서 확인할 때 씁니다. 로컬 Mosquitto(`docker compose up -d`)가 떠 있어야 합니다.
+
+```bash
+# macOS, Linux
+./scripts/collection/collection-publisher.sh
+```
+
+```powershell
+# Windows (PowerShell)
+.\scripts\collection\collection-publisher.ps1
+```
+
+- 종료는 `Ctrl+C`입니다.
+- 주기는 5초입니다. `PERIOD_SECONDS=1 ./...sh` 또는 `-PeriodSeconds 1`로 바꿉니다.
+- 페이로드는 `{"event_id": <매번 새 UUID>, "ts": <발행 시각 에포크 밀리초>, "species": "starfish" | "sea_urchin", "depth_m": <1.000~20.000>}`입니다. 종과 수심은 매번 임의로 고릅니다.
+- 발행할 때마다 `[시각] sent #N, event_id=…, species=…, depth_m=…`를 출력합니다.
+- 이미지는 보내지 않으므로 상세 조회의 `image_url`은 `null`입니다.
+- 접속 정보와 mosquitto_pub 선택 방식은 heartbeat 스크립트와 같습니다. 토픽 기본값만 `robot/collection`입니다.
+
 ### 인프라 종료 및 초기화
 
 ```bash
@@ -134,16 +155,25 @@ backend/allblue
 │   └── spotbugs/
 │       └── spotbugs-exclude.xml  # SpotBugs 예외 (Lombok 노출 경고, Q클래스, Application)
 ├── k6/                           # k6 성능 측정 시나리오 (테스트마다 하위 폴더)
-│   └── connections/              # 연결 상태 API 응답 속도 측정
-│       ├── connections.js        # 측정 시나리오
-│       ├── seed-connection-events.sql  # 측정용 connection_events 시드 (현재 시각 기준 24시간)
-│       ├── run-connections.sh    # 시드 + 측정 + 리포트 저장 + 정리 (macOS, Linux)
-│       ├── run-connections.ps1   # 시드 + 측정 + 리포트 저장 + 정리 (Windows PowerShell)
-│       ├── compare-results.sh    # 저장된 결과 두 개 비교 (macOS, Linux)
-│       ├── compare-results.ps1   # 저장된 결과 두 개 비교 (Windows PowerShell)
-│       ├── compare-results.mjs   # 비교 로직 (위 두 래퍼가 호출, Node.js 18 이상)
+│   ├── connections/              # 연결 상태 API 응답 속도 측정
+│   │   ├── connections.js        # 측정 시나리오
+│   │   ├── seed-connection-events.sql  # 측정용 connection_events 시드 (현재 시각 기준 24시간)
+│   │   ├── run-connections.sh    # 시드 + 측정 + 리포트 저장 + 정리 (macOS, Linux)
+│   │   ├── run-connections.ps1   # 시드 + 측정 + 리포트 저장 + 정리 (Windows PowerShell)
+│   │   ├── compare-results.sh    # 저장된 결과 두 개 비교 (macOS, Linux)
+│   │   ├── compare-results.ps1   # 저장된 결과 두 개 비교 (Windows PowerShell)
+│   │   ├── compare-results.mjs   # 비교 로직 (위 두 래퍼가 호출, Node.js 18 이상)
+│   │   └── results/              # 리포트 저장 위치 (gitignore, 실행하면 생김)
+│   └── collections/              # 수거 기록 API(목록, 요약) 응답 속도 측정
+│       ├── collections.js        # 측정 시나리오
+│       ├── seed-collections.sql  # 측정용 collections 시드 (현재 시각 기준 최근 N일)
+│       ├── run-collections.sh    # 시드 + 측정 + 리포트 저장 + 정리 (macOS, Linux)
+│       ├── run-collections.ps1   # 시드 + 측정 + 리포트 저장 + 정리 (Windows PowerShell)
 │       └── results/              # 리포트 저장 위치 (gitignore, 실행하면 생김)
 ├── scripts/                      # 로컬 개발·테스트용 스크립트 (목적별 하위 폴더, 서버에서는 사용하지 않음)
+│   ├── collection/
+│   │   ├── collection-publisher.sh  # robot/collection 임의 수거 이벤트 무한 발행 (macOS, Linux)
+│   │   └── collection-publisher.ps1 # robot/collection 임의 수거 이벤트 무한 발행 (Windows PowerShell)
 │   └── heartbeat/
 │       ├── heartbeat-publisher.sh   # robot/heartbeat 무한 발행 (macOS, Linux)
 │       └── heartbeat-publisher.ps1  # robot/heartbeat 무한 발행 (Windows PowerShell)
@@ -236,7 +266,7 @@ p6spy : 3ms | statement | SELECT version()
 ## 부하 테스트 (k6)
 
 [k6](https://grafana.com/docs/k6/latest/)로 API의 응답 시간과 오류율을 확인합니다. 스크립트는 `k6/{테스트 이름}/` 폴더에 두고, 리포트도 그 폴더의 `results/`에 저장합니다.
-이 프로젝트는 사용자가 많지 않은 관제 화면이라, 많은 사용자를 동시에 거는 부하보다 **사용자 1명이 같은 요청을 반복해서 평균·최대 응답 속도를 재는 성능 측정**을 중심으로 합니다. 현재 시나리오는 [연결 상태 API 응답 속도 측정](#연결-상태-api-응답-속도-측정)입니다.
+이 프로젝트는 사용자가 많지 않은 관제 화면이라, 많은 사용자를 동시에 거는 부하보다 **사용자 1명이 같은 요청을 반복해서 평균·최대 응답 속도를 재는 성능 측정**을 중심으로 합니다. 현재 시나리오는 [연결 상태 API 응답 속도 측정](#연결-상태-api-응답-속도-측정)과 [수거 기록 API 응답 속도 측정](#수거-기록-api-응답-속도-측정)입니다.
 k6는 프로젝트 의존성이 아니라 **컴퓨터에 따로 설치하는 도구**입니다. `./gradlew`로 설치되지 않습니다.
 
 ### 설치
@@ -351,7 +381,7 @@ Get-Content k6/<테스트>/<이름>.js | docker run --rm -i -e BASE_URL=http://h
 
 | 파일 | 내용 |
 |---|---|
-| `*.html` | k6 웹 대시보드 리포트. 브라우저로 열면 시간에 따른 응답 시간 그래프 등을 볼 수 있습니다. |
+| `*.html` | k6 웹 대시보드 리포트. 브라우저로 열면 시간에 따른 응답 시간 그래프 등을 볼 수 있습니다. 측정이 짧아도 리포트가 생기도록 래퍼가 수집 간격을 1초(`K6_WEB_DASHBOARD_PERIOD=1s`)로 줄입니다. 1초도 안 걸린 측정은 데이터가 모자라 생기지 않을 수 있습니다. |
 | `*.json` | 엔드포인트별 평균·최소·중앙값·p90·p95·최대 요약. 비교 스크립트의 입력입니다. |
 
 - **`k6/connections/results/`는 `.gitignore`(`k6/*/results/`)에 등록되어 있어 git에 올라가지 않습니다.** 측정 값은 PC마다 다르므로 파일을 커밋하지 않습니다. 팀과 공유할 결과는 파일 대신 측정 조건(시드 건수, 요청 횟수, PC 사양)과 함께 수치를 MR이나 문서에 적습니다.
@@ -376,6 +406,51 @@ Get-Content k6/<테스트>/<이름>.js | docker run --rm -i -e BASE_URL=http://h
 
 예를 들어 인덱스를 추가하기 전에 `before-index` 라벨로 한 번 측정해 두고, 추가한 뒤 같은 인자로 `after-index`를 측정해 비교합니다. 이전 결과 파일은 로컬에만 남으므로 비교 전에 지우지 마세요.
 
+### 수거 기록 API 응답 속도 측정
+
+`/api/collections`(목록)와 `/api/collections/summary`(요약)를 사용자 1명(VU 1)이 순서대로 반복 호출해 응답 시간을 잽니다. **수거 기록 건수에 따라 느려지는지**, 그리고 `(collected_at, id)` 인덱스를 추가하기 전후로 얼마나 달라지는지 보는 것이 목적입니다.
+
+| 측정 이름 | 요청 |
+|---|---|
+| `list` | 목록 첫 페이지 (기본 정렬 DESC) |
+| `list_filtered` | 최근 7일 + `species=STARFISH` 필터 첫 페이지 |
+| `list_deep` | 첫 페이지부터 `DEEP_PAGES`(기본 100) 페이지를 넘긴 뒤의 커서로 조회. keyset 페이지네이션이라 깊이와 상관없이 첫 페이지와 비슷해야 합니다. |
+| `summary` | 오늘·이번 주 요약 |
+
+- 상세 조회(`/api/collections/{id}`)는 매번 S3를 호출해 응답 시간이 네트워크에 좌우되므로 측정하지 않습니다. 기본키 조회라 건수에 따른 변화도 거의 없습니다.
+- 요약 API가 "오늘·이번 주(KST)"를 조회하므로, 래퍼가 **실행할 때마다 `now()` 기준으로 최근 `SEED_DAYS`(기본 30)일에 고르게 퍼진 시드를 새로 넣고** 바로 측정합니다. 이번 주 밖의 오래된 기록이 섞여 있어야 범위 조건과 인덱스의 효과가 드러납니다.
+- 시드는 종을 `STARFISH` 2 : `SEA_URCHIN` 1로 섞고, 수심 50건 중 1건은 `NULL`, `image_key`는 MQTT 저장과 같은 형식으로 채웁니다.
+
+#### 실행
+
+사전 조건은 [연결 상태 API](#연결-상태-api-응답-속도-측정)와 같습니다(k6, `docker compose up -d`, 서버 실행).
+
+```bash
+# macOS, Linux
+./k6/collections/run-collections.sh [시드 건수=10000] [엔드포인트별 요청 횟수=100] [라벨]
+./k6/collections/run-collections.sh 100000 100 before-index
+```
+
+```powershell
+# Windows (PowerShell)
+.\k6\collections\run-collections.ps1 -Count 100000 -Iterations 100 -Label before-index
+```
+
+| 환경 변수 | 설명 |
+|---|---|
+| `BASE_URL`, `DB_USERNAME`, `DB_NAME`, `SKIP_SEED`, `KEEP_DATA` | 연결 상태 API 래퍼와 같습니다. |
+| `SEED_DAYS` | 시드를 퍼뜨릴 최근 일수. 기본 30 |
+| `PAGE_SIZE` | 목록 한 페이지 크기(`limit`). 기본 20 |
+| `DEEP_PAGES` | `list_deep` 커서를 얻기 위해 넘길 페이지 수. 기본 100. 시드가 모자라면 마지막 페이지의 커서를 씁니다. |
+
+- **시드 전과 측정 후에 로컬 DB의 `collections`를 비웁니다(`TRUNCATE`).** 기존 로컬 수거 기록도 사라지므로 로컬 DB에만 실행하세요.
+- 측정 중에는 [수거 이벤트 발행기](#수거-이벤트-테스트)를 끄세요. 측정 중에 기록이 늘면 조건이 달라집니다.
+- 리포트는 `k6/collections/results/collections-{시드 건수}rows-{날짜-시각}[-라벨].{html,json}`에 저장됩니다. 결과 JSON 형식이 같아서 비교는 연결 상태 API의 비교 스크립트에 경로를 넘겨 씁니다.
+
+```bash
+./k6/connections/compare-results.sh k6/collections/results/<이전>.json k6/collections/results/<이후>.json
+```
+
 ### 통과 기준
 
 시나리오를 만들 때 스크립트의 `thresholds`로 통과 기준을 정합니다. 예를 들면 다음과 같습니다.
@@ -392,6 +467,6 @@ Get-Content k6/<테스트>/<이름>.js | docker run --rm -i -e BASE_URL=http://h
 - **로컬 서버에만 실행합니다.** develop·main 서버는 같은 호스트와 nginx, RDS를 공유하므로 부하를 걸면 다른 환경에도 영향이 갑니다.
 - Jenkins MR CI에서는 실행하지 않습니다. 필요할 때 직접 실행합니다.
 - 시나리오를 추가할 때는 `k6/{테스트 이름}/` 폴더를 만들어 그 안에 시나리오와 스크립트를 두고 `thresholds`를 함께 정합니다. 리포트는 그 폴더의 `results/`에 저장하며 `.gitignore`(`k6/*/results/`)가 git에서 제외합니다.
-- 연결 상태 API 시나리오의 threshold(`summary`·`timeline` p95 1000ms)는 임시 기준입니다. 데이터가 많을수록 넘을 수 있고, 넘으면 그 자체가 측정 결과입니다.
+- 연결 상태 API 시나리오의 threshold(`summary`·`timeline` p95 1000ms)와 수거 기록 API 시나리오의 threshold(네 요청 모두 p95 1000ms)는 임시 기준입니다. 데이터가 많을수록 넘을 수 있고, 넘으면 그 자체가 측정 결과입니다.
 - k6로 부하를 걸면서 위 [SQL 로그](#sql-로그-p6spy)를 같이 보면 어떤 쿼리가 느려지는지 바로 확인할 수 있습니다.
 - MQTT 수신 부하는 k6 기본 기능으로 칠 수 없습니다(별도 확장 `xk6-mqtt`가 필요합니다).

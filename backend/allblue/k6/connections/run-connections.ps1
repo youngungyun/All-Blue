@@ -34,6 +34,13 @@ if (-not (Get-Command k6 -ErrorAction SilentlyContinue)) {
 	Write-Error 'k6 is required. See the k6 install section in README.md.'
 }
 
+# 서버가 떠 있지 않으면 시드(TRUNCATE)로 기존 데이터를 지우기 전에 멈춘다.
+try {
+	Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/api/connections/summary" | Out-Null
+} catch {
+	Write-Error "Cannot reach the server at $baseUrl. Start the server first. (No data was changed)"
+}
+
 $status = 0
 $seeded = $false
 try {
@@ -54,8 +61,10 @@ try {
 	Write-Host "Running k6 (report: $dir/results/$runName.html, .json)"
 
 	# HTML 리포트는 k6 내장 웹 대시보드의 내보내기를 쓴다. 포트를 열 필요가 없어서 서버는 끈다(-1).
+	# 수집 간격이 기본 10초면 20초보다 짧은 측정은 리포트가 생략되므로 1초로 줄인다.
 	$env:K6_WEB_DASHBOARD = 'true'
 	$env:K6_WEB_DASHBOARD_PORT = '-1'
+	$env:K6_WEB_DASHBOARD_PERIOD = '1s'
 	$env:K6_WEB_DASHBOARD_EXPORT = "$dir/results/$runName.html"
 
 	k6 run `

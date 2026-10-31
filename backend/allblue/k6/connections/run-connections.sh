@@ -28,6 +28,12 @@ SEEDED=0
 
 command -v k6 >/dev/null 2>&1 || { echo "k6가 필요합니다. README.md의 '부하 테스트 (k6)' 설치 절을 참고하세요." >&2; exit 1; }
 
+# 서버가 떠 있지 않으면 시드(TRUNCATE)로 기존 데이터를 지우기 전에 멈춘다.
+if ! curl -fsS -o /dev/null "$BASE_URL/api/connections/summary"; then
+	echo "서버에 연결할 수 없습니다: $BASE_URL. 서버를 먼저 실행하세요. (데이터는 건드리지 않았습니다)" >&2
+	exit 1
+fi
+
 psql_exec() {
 	docker exec -i allblue-postgres psql -U "$DB_USERNAME" -d "$DB_NAME" -v ON_ERROR_STOP=1 "$@"
 }
@@ -54,9 +60,11 @@ RUN_NAME="connections-${COUNT}ev-$(date +%Y%m%d-%H%M%S)${LABEL:+-$LABEL}"
 echo "Running k6 (report: $DIR/results/$RUN_NAME.{html,json})"
 
 # HTML 리포트는 k6 내장 웹 대시보드의 내보내기를 쓴다. 포트를 열 필요가 없어서 서버는 끈다(-1).
+# 수집 간격이 기본 10초면 20초보다 짧은 측정은 리포트가 생략되므로 1초로 줄인다.
 set +e
 K6_WEB_DASHBOARD=true \
 K6_WEB_DASHBOARD_PORT=-1 \
+K6_WEB_DASHBOARD_PERIOD=1s \
 K6_WEB_DASHBOARD_EXPORT="$DIR/results/$RUN_NAME.html" \
 k6 run \
 	-e BASE_URL="$BASE_URL" \
