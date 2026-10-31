@@ -1,0 +1,36 @@
+package com.ssafy.allblue.robot.service;
+
+import java.io.IOException;
+import java.util.UUID;
+
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.ssafy.allblue.common.error.BusinessException;
+import com.ssafy.allblue.common.error.ErrorCode;
+import com.ssafy.allblue.infra.storage.ImageStorage;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class RobotImageService {
+
+	private final ImageStorage storage;
+
+	/**
+	 * 로봇에게 받은 이미지를 S3에 저장한다.
+	 */
+	public void upload(UUID eventId, MultipartFile image) throws BusinessException {
+		if (image.isEmpty() || !MediaType.IMAGE_JPEG_VALUE.equals(image.getContentType())) {
+			throw new BusinessException(ErrorCode.INVALID_REQUEST, "JPEG 이미지만 받을 수 있습니다.");
+		}
+		try (var input = image.getInputStream()) {
+			storage.upload(storage.collectionImageKey(eventId), input, image.getSize(), MediaType.IMAGE_JPEG_VALUE);
+		} catch (IOException e) {
+			throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR,
+				"이미지를 읽지 못했습니다.");
+		}
+	}
+}
