@@ -49,3 +49,5 @@ app:
       delayed-threshold: 3s
       disconnected-threshold: 6s
       check-interval: 500ms
+  s3:
+    presigned-url-ttl: 20m

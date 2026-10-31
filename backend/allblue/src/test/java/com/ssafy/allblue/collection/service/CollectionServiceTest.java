@@ -4,12 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -33,10 +38,12 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.ssafy.allblue.collection.dto.request.CollectionPageRequest;
 import com.ssafy.allblue.collection.entity.Collection;
 import com.ssafy.allblue.collection.repository.CollectionRepository;
+import com.ssafy.allblue.collection.repository.CollectionSummaryRow;
 import com.ssafy.allblue.common.domain.SortOrder;
 import com.ssafy.allblue.common.domain.Species;
 import com.ssafy.allblue.common.error.BusinessException;
 import com.ssafy.allblue.common.error.ErrorCode;
+import com.ssafy.allblue.infra.storage.ImageStorage;
 
 @ExtendWith(MockitoExtension.class)
 class CollectionServiceTest {
@@ -50,11 +57,14 @@ class CollectionServiceTest {
 	@Mock
 	SpecificationFluentQuery<Collection> query;
 
+	@Mock
+	ImageStorage storage;
+
 	CollectionService service;
 
 	@BeforeEach
 	void setup() {
-		service = new CollectionService(repository);
+		service = new CollectionService(Clock.systemUTC(), repository, storage);
 	}
 
 	static Collection collection(long id, Instant collectedAt, Species species, Float depthM) {
@@ -251,6 +261,165 @@ class CollectionServiceTest {
 				.extracting(e -> ((BusinessException)e).getErrorCode())
 				.isEqualTo(ErrorCode.INVALID_REQUEST);
 			then(repository).should(never()).findBy(any(PredicateSpecification.class), any());
+		}
+	}
+
+	@Nested
+	@DisplayName("상세 조회")
+	class Detail {
+
+		@DisplayName("id에 맞는 수거 기록의 모든 값을 응답에 담는다.")
+		@Test
+		void mapsAllFields() {
+			// given
+			var eventId = UUID.randomUUID();
+			var collection = Collection.of(eventId, T1, T2, Species.STARFISH, 2.35f, "collections/1522.jpg");
+			ReflectionTestUtils.setField(collection, "id", 1522L);
+			given(repository.findById(1522L)).willReturn(Optional.of(collection));
+			given(storage.exists("collections/1522.jpg")).willReturn(true);
+			given(storage.presignedUrl("collections/1522.jpg")).willReturn("https://s3.example/collections/1522.jpg?sig");
+
+			// when
+			var response = service.getDetail(1522L);
+
+			// then
+			assertThat(response.id()).isEqualTo(1522L);
+			assertThat(response.eventId()).isEqualTo(eventId);
+			assertThat(response.collectedAt()).isEqualTo(T1);
+			assertThat(response.receivedAt()).isEqualTo(T2);
+			assertThat(response.species()).isEqualTo(Species.STARFISH);
+			assertThat(response.depthM()).isEqualTo(2.35f);
+			assertThat(response.imageUrl()).isEqualTo("https://s3.example/collections/1522.jpg?sig");
+		}
+
+		@DisplayName("수심과 이미지가 없으면 null로 응답한다.")
+		@Test
+		void keepsNullDepthAndImage() {
+			// given
+			given(repository.findById(1L)).willReturn(Optional.of(collection(1L, T1, Species.SEA_URCHIN, null)));
+
+			// when
+			var response = service.getDetail(1L);
+
+			// then
+			assertThat(response.depthM()).isNull();
+			assertThat(response.imageUrl()).isNull();
+		}
+
+		@DisplayName("image_key가 없으면 S3를 조회하지 않는다.")
+		@Test
+		void skipsStorageWithoutImageKey() {
+			// given
+			given(repository.findById(1L)).willReturn(Optional.of(collection(1L, T1, Species.STARFISH, 1.0f)));
+
+			// when
+			service.getDetail(1L);
+
+			// then
+			then(storage).should(never()).exists(anyString());
+			then(storage).should(never()).presignedUrl(anyString());
+		}
+
+		@DisplayName("image_key가 있어도 S3에 이미지가 아직 없으면 imageUrl은 null이다.")
+		@Test
+		void returnsNullUrlWhenImageNotUploaded() {
+			// given
+			var collection = Collection.of(UUID.randomUUID(), T1, T2, Species.STARFISH, 1.0f, "local/1.jpg");
+			ReflectionTestUtils.setField(collection, "id", 1L);
+			given(repository.findById(1L)).willReturn(Optional.of(collection));
+			given(storage.exists("local/1.jpg")).willReturn(false);
+
+			// when
+			var response = service.getDetail(1L);
+
+			// then
+			assertThat(response.imageUrl()).isNull();
+			then(storage).should(never()).presignedUrl(anyString());
+		}
+
+		@DisplayName("id에 맞는 수거 기록이 없으면 NOT_FOUND를 던진다.")
+		@Test
+		void throwsNotFoundWhenMissing() {
+			// given
+			given(repository.findById(999L)).willReturn(Optional.empty());
+
+			// when & then
+			assertThatThrownBy(() -> service.getDetail(999L))
+				.isInstanceOf(BusinessException.class)
+				.extracting(e -> ((BusinessException)e).getErrorCode())
+				.isEqualTo(ErrorCode.NOT_FOUND);
+		}
+	}
+
+	@Nested
+	@DisplayName("요약")
+	class Summary {
+
+		/**
+		 * 시스템 시간대와 상관없이 KST로 계산하는지 보려고 Clock은 UTC로 고정한다.
+		 */
+		CollectionService serviceAt(String now) {
+			return new CollectionService(Clock.fixed(Instant.parse(now), ZoneOffset.UTC), repository, storage);
+		}
+
+		@DisplayName("오늘은 KST 0시부터, 이번 주는 KST 월요일 0시부터 집계한다.")
+		@ParameterizedTest(name = "now={0}")
+		@CsvSource({
+			// 수요일 15:00 KST
+			"2026-10-28T06:00:00Z, 2026-10-27T15:00:00Z, 2026-10-25T15:00:00Z",
+			// 월요일 00:00:00 KST 정각이면 오늘과 이번 주 시작이 같다
+			"2026-10-25T15:00:00Z, 2026-10-25T15:00:00Z, 2026-10-25T15:00:00Z",
+			// 일요일 23:59:59.999 KST, 지난달에 걸친 주
+			"2026-11-01T14:59:59.999Z, 2026-10-31T15:00:00Z, 2026-10-25T15:00:00Z",
+			// 목요일 08:59 KST (UTC로는 아직 수요일)
+			"2026-10-28T23:59:00Z, 2026-10-28T15:00:00Z, 2026-10-25T15:00:00Z"
+		})
+		void queriesFromKstBoundaries(String now, Instant expectedToday, Instant expectedWeek) {
+			// given
+			given(repository.summarize(any(), any())).willReturn(mock(CollectionSummaryRow.class));
+
+			// when
+			serviceAt(now).getSummary();
+
+			// then
+			then(repository).should().summarize(expectedToday, expectedWeek);
+		}
+
+		@DisplayName("종별 수를 그대로 담고 합계를 더해 응답한다.")
+		@Test
+		void mapsCountsWithTotal() {
+			// given
+			var row = mock(CollectionSummaryRow.class);
+			given(row.getTodayStarfish()).willReturn(12L);
+			given(row.getTodaySeaUrchin()).willReturn(5L);
+			given(row.getWeekStarfish()).willReturn(58L);
+			given(row.getWeekSeaUrchin()).willReturn(21L);
+			given(repository.summarize(any(), any())).willReturn(row);
+
+			// when
+			var response = serviceAt("2026-10-28T06:00:00Z").getSummary();
+
+			// then
+			assertThat(response.today().starfish()).isEqualTo(12L);
+			assertThat(response.today().seaUrchin()).isEqualTo(5L);
+			assertThat(response.today().total()).isEqualTo(17L);
+			assertThat(response.thisWeek().starfish()).isEqualTo(58L);
+			assertThat(response.thisWeek().seaUrchin()).isEqualTo(21L);
+			assertThat(response.thisWeek().total()).isEqualTo(79L);
+		}
+
+		@DisplayName("수거 기록이 없으면 모든 수가 0이다.")
+		@Test
+		void returnsZerosWhenEmpty() {
+			// given
+			given(repository.summarize(any(), any())).willReturn(mock(CollectionSummaryRow.class));
+
+			// when
+			var response = serviceAt("2026-10-28T06:00:00Z").getSummary();
+
+			// then
+			assertThat(response.today().total()).isZero();
+			assertThat(response.thisWeek().total()).isZero();
 		}
 	}
 }

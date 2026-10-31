@@ -1,0 +1,100 @@
+package com.ssafy.allblue.infra.storage;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
+
+import java.io.ByteArrayInputStream;
+import java.net.URI;
+import java.net.URL;
+import java.time.Duration;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.ssafy.allblue.config.properties.S3Properties;
+
+import io.awspring.cloud.s3.ObjectMetadata;
+import io.awspring.cloud.s3.S3Template;
+
+@ExtendWith(MockitoExtension.class)
+class ImageStorageTest {
+
+	static final String BUCKET = "allblue-test";
+	static final Duration TTL = Duration.ofMinutes(20);
+
+	@Mock
+	S3Template template;
+
+	ImageStorage storage;
+
+	@BeforeEach
+	void setup() {
+		storage = new ImageStorage(template, new S3Properties(BUCKET, "local", TTL));
+	}
+
+	@DisplayName("이미지 키는 {prefix}/{event_id}.jpg이다.")
+	@Test
+	void buildsCollectionImageKey() {
+		// given
+		var eventId = UUID.fromString("b7f1c2e0-4a3d-4f8b-9c21-5e6d7a8b9c0d");
+
+		// when
+		var key = storage.collectionImageKey(eventId);
+
+		// then
+		assertThat(key).isEqualTo("local/b7f1c2e0-4a3d-4f8b-9c21-5e6d7a8b9c0d.jpg");
+	}
+
+	@DisplayName("설정한 버킷에 크기와 타입을 담아 업로드한다.")
+	@Test
+	void uploadsToBucketWithMetadata() {
+		// given
+		var input = new ByteArrayInputStream(new byte[] {1, 2, 3});
+
+		// when
+		storage.upload("local/a.jpg", input, 3L, "image/jpeg");
+
+		// then
+		var captor = ArgumentCaptor.forClass(ObjectMetadata.class);
+		then(template).should().upload(eq(BUCKET), eq("local/a.jpg"), eq(input), captor.capture());
+		assertThat(captor.getValue().getContentType()).isEqualTo("image/jpeg");
+		assertThat(captor.getValue().getContentLength()).isEqualTo(3L);
+	}
+
+	@DisplayName("설정한 버킷에서 객체가 있는지 확인한다.")
+	@Test
+	void checksExistenceInBucket() {
+		// given
+		given(template.objectExists(BUCKET, "local/a.jpg")).willReturn(true);
+
+		// when
+		var exists = storage.exists("local/a.jpg");
+
+		// then
+		assertThat(exists).isTrue();
+	}
+
+	@DisplayName("설정한 유효 시간으로 presigned URL을 만든다.")
+	@Test
+	void createsPresignedUrlWithTtl() throws Exception {
+		// given
+		URL url = URI.create("https://s3.example/local/a.jpg?X-Amz-Signature=sig").toURL();
+		given(template.createSignedGetURL(eq(BUCKET), eq("local/a.jpg"), any(Duration.class))).willReturn(url);
+
+		// when
+		var presigned = storage.presignedUrl("local/a.jpg");
+
+		// then
+		assertThat(presigned).isEqualTo(url.toString());
+		then(template).should().createSignedGetURL(BUCKET, "local/a.jpg", TTL);
+	}
+}
