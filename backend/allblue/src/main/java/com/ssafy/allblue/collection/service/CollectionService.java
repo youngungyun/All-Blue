@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Objects;
+import java.util.UUID;
 
 import org.springframework.data.domain.ScrollPosition;
 import org.springframework.data.domain.Sort;
@@ -29,12 +30,15 @@ import com.ssafy.allblue.collection.dto.response.CollectionSummaryResponse;
 import com.ssafy.allblue.collection.entity.Collection;
 import com.ssafy.allblue.collection.repository.CollectionRepository;
 import com.ssafy.allblue.common.domain.SortOrder;
+import com.ssafy.allblue.common.domain.Species;
 import com.ssafy.allblue.common.error.BusinessException;
 import com.ssafy.allblue.common.error.ErrorCode;
 import com.ssafy.allblue.infra.storage.ImageStorage;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CollectionService {
@@ -130,6 +134,19 @@ public class CollectionService {
 			.depthM(collection.getDepthM())
 			.imageUrl(toImageUrl(collection.getImageKey()))
 			.build();
+	}
+
+	/**
+	 * 수거 이벤트를 저장한다. 같은 event_id는 한 번만 저장한다.
+	 * 메타데이터와 이미지는 별도로 전송되므로 image_key는 나중에 따로 저장한다.
+	 */
+	public void record(UUID eventId, Instant collectedAt, Species species, Float depthM) {
+		int inserted = repository.insertIfAbsent(eventId, collectedAt, Instant.now(clock),
+			species.name(), depthM, storage.collectionImageKey(eventId));
+		if (inserted == 0) {
+			log.atDebug()
+				.log("Duplicate Collection Ignored");
+		}
 	}
 
 	/**

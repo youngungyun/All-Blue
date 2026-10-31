@@ -1,6 +1,7 @@
 package com.ssafy.allblue.collection.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -420,6 +421,62 @@ class CollectionServiceTest {
 			// then
 			assertThat(response.today().total()).isZero();
 			assertThat(response.thisWeek().total()).isZero();
+		}
+	}
+
+	@Nested
+	@DisplayName("수거 이벤트 저장")
+	class Record {
+
+		static final Instant NOW = Instant.parse("2026-10-28T06:00:00Z");
+
+		CollectionService serviceAtNow() {
+			return new CollectionService(Clock.fixed(NOW, ZoneOffset.UTC), repository, storage);
+		}
+
+		@DisplayName("서버 수신 시각과 event_id로 만든 이미지 키를 함께 저장한다.")
+		@Test
+		void insertsWithReceivedAtAndImageKey() {
+			// given
+			var eventId = UUID.randomUUID();
+			given(storage.collectionImageKey(eventId)).willReturn("local/" + eventId + ".jpg");
+			given(repository.insertIfAbsent(any(), any(), any(), any(), any(), any())).willReturn(1);
+
+			// when
+			serviceAtNow().record(eventId, T1, Species.SEA_URCHIN, 2.35f);
+
+			// then
+			then(repository).should()
+				.insertIfAbsent(eventId, T1, NOW, "SEA_URCHIN", 2.35f, "local/" + eventId + ".jpg");
+		}
+
+		@DisplayName("수심이 null이어도 그대로 저장한다.")
+		@Test
+		void insertsNullDepth() {
+			// given
+			var eventId = UUID.randomUUID();
+			given(storage.collectionImageKey(eventId)).willReturn("local/" + eventId + ".jpg");
+			given(repository.insertIfAbsent(any(), any(), any(), any(), any(), any())).willReturn(1);
+
+			// when
+			serviceAtNow().record(eventId, T1, Species.STARFISH, null);
+
+			// then
+			then(repository).should()
+				.insertIfAbsent(eventId, T1, NOW, "STARFISH", null, "local/" + eventId + ".jpg");
+		}
+
+		@DisplayName("이미 저장된 event_id면 예외 없이 무시한다.")
+		@Test
+		void ignoresDuplicateEvent() {
+			// given
+			var eventId = UUID.randomUUID();
+			given(storage.collectionImageKey(eventId)).willReturn("local/" + eventId + ".jpg");
+			given(repository.insertIfAbsent(any(), any(), any(), any(), any(), any())).willReturn(0);
+
+			// when & then
+			assertThatCode(() -> serviceAtNow().record(eventId, T1, Species.STARFISH, 1.0f))
+				.doesNotThrowAnyException();
 		}
 	}
 }
