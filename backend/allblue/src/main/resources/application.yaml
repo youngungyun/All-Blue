@@ -3,6 +3,10 @@ server:
   shutdown: graceful
 
 spring:
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
   application:
     name: allblue
   jackson:
@@ -49,3 +53,5 @@ app:
       delayed-threshold: 3s
       disconnected-threshold: 6s
       check-interval: 500ms
+  s3:
+    presigned-url-ttl: 20m
