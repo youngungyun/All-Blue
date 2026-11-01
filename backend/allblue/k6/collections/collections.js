@@ -1,4 +1,4 @@
-// 수거 기록 API(목록, 요약) 응답 속도 측정. 사용자 1명이 같은 요청을 여러 번 보내 평균·최대 응답 시간을 잰다.
+// 수거 기록 API(목록, 요약, 추이, 히트맵) 응답 속도 측정. 사용자 1명이 같은 요청을 여러 번 보내 평균·최대 응답 시간을 잰다.
 //
 // 직접 실행하기보다 래퍼(run-collections.sh / run-collections.ps1)로 실행한다. 래퍼가 시드 데이터를 넣고
 // 결과 파일 경로를 넘겨 준다. 자세한 내용은 README.md의 "부하 테스트 (k6)" 절 참고. 결과는 k6/collections/results/ 에 저장된다.
@@ -10,6 +10,12 @@
 //   list_filtered  최근 7일 + 종 필터 첫 페이지
 //   list_deep      DEEP_PAGES 페이지 뒤의 커서로 조회 (keyset이라 깊이와 상관없이 빨라야 한다)
 //   summary        오늘·이번 주 요약
+//   trend_7d       최근 7일 추이
+//   trend_30d      최근 30일 추이 (가장 넓은 범위)
+//   heatmap_30d    최근 30일 히트맵 (trend와 같은 쿼리, 응답이 가장 크다)
+//
+// trend_30d·heatmap_30d는 시드 기간(래퍼의 SEED_DAYS, 기본 30일)이 30일이면 시드 전체를 읽는다.
+// 범위 조건과 인덱스의 효과를 보려면 SEED_DAYS=90처럼 30일보다 길게 시드한다.
 //
 // 환경 변수(-e KEY=VALUE):
 //   BASE_URL     대상 서버 (기본 http://localhost:8080)
@@ -28,13 +34,16 @@ const WARMUP = parseInt(__ENV.WARMUP || '10', 10);
 const PAGE_SIZE = parseInt(__ENV.PAGE_SIZE || '20', 10);
 const DEEP_PAGES = parseInt(__ENV.DEEP_PAGES || '100', 10);
 
-const ENDPOINT_NAMES = ['list', 'list_filtered', 'list_deep', 'summary'];
+const ENDPOINT_NAMES = ['list', 'list_filtered', 'list_deep', 'summary', 'trend_7d', 'trend_30d', 'heatmap_30d'];
 
 const durationThresholds = {
 	list: 'p(95)<1000',
 	list_filtered: 'p(95)<1000',
 	list_deep: 'p(95)<1000',
 	summary: 'p(95)<1000',
+	trend_7d: 'p(95)<1000',
+	trend_30d: 'p(95)<1000',
+	heatmap_30d: 'p(95)<1000',
 };
 
 const thresholds = { http_req_failed: ['rate<0.01'] };
@@ -87,6 +96,9 @@ export function setup() {
 		list: listPath({}),
 		list_filtered: listPath({ species: 'STARFISH', from: from.toISOString(), to: now.toISOString() }),
 		summary: '/api/collections/summary',
+		trend_7d: '/api/collections/trend?range=7d',
+		trend_30d: '/api/collections/trend?range=30d',
+		heatmap_30d: '/api/collections/heatmap?range=30d',
 	};
 
 	const deepCursor = findDeepCursor();

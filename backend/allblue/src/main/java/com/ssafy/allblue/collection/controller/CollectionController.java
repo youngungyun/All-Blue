@@ -4,13 +4,18 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.ssafy.allblue.collection.dto.request.CollectionPageRequest;
 import com.ssafy.allblue.collection.dto.response.CollectionDetailResponse;
+import com.ssafy.allblue.collection.dto.response.CollectionHeatmapResponse;
 import com.ssafy.allblue.collection.dto.response.CollectionPageResponse;
 import com.ssafy.allblue.collection.dto.response.CollectionSummaryResponse;
+import com.ssafy.allblue.collection.dto.response.CollectionTrendResponse;
 import com.ssafy.allblue.collection.service.CollectionService;
+import com.ssafy.allblue.common.domain.Range;
+import com.ssafy.allblue.common.domain.Species;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -43,5 +48,19 @@ public class CollectionController {
 	@GetMapping("/summary")
 	public CollectionSummaryResponse getCollectionSummary() {
 		return service.getSummary();
+	}
+
+	@Operation(summary = "수거 추이 그래프용 데이터 조회")
+	@GetMapping("/trend")
+	public CollectionTrendResponse getCollectionTrend(@RequestParam Range range) {
+		return service.getCollectionTrend(range);
+	}
+
+	@Operation(summary = "수거 히트맵용 데이터 조회")
+	@GetMapping("/heatmap")
+	public CollectionHeatmapResponse getCollectionHeatmap(
+		@RequestParam Range range,
+		@RequestParam(required = false) Species species) {
+		return service.getCollectionHeatmap(range, species);
 	}
 }

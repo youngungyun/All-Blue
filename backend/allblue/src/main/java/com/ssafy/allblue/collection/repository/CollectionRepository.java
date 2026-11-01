@@ -1,6 +1,7 @@
 package com.ssafy.allblue.collection.repository;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -44,4 +45,16 @@ public interface CollectionRepository
 	int insertIfAbsent(@Param("eventId") UUID eventId, @Param("collectedAt") Instant collectedAt,
 		@Param("receivedAt") Instant receivedAt, @Param("species") String species,
 		@Param("depthM") Float depthM, @Param("imageKey") String imageKey);
+
+	@Query(value = """
+			SELECT
+				(collected_at AT TIME ZONE 'Asia/Seoul')::date AS "date",
+				extract(hour FROM collected_at AT TIME ZONE 'Asia/Seoul')::int AS "hour",
+				species AS "species",
+				count(*) AS "count"
+			FROM collections
+			WHERE collected_at >= :from
+			GROUP BY 1, 2, 3
+		""", nativeQuery = true)
+	List<CollectionCountRow> countByDateHourSpecies(@Param("from") Instant from);
 }
