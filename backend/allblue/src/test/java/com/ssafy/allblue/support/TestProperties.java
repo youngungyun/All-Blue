@@ -3,6 +3,7 @@ package com.ssafy.allblue.support;
 import java.time.Duration;
 
 import com.ssafy.allblue.config.properties.MqttProperties;
+import com.ssafy.allblue.config.properties.RobotProperties;
 
 public final class TestProperties {
 
@@ -19,6 +20,15 @@ public final class TestProperties {
 				Duration.ofSeconds(3L),
 				Duration.ofSeconds(6L),
 				Duration.ofMillis(500L)
+			)
+		);
+	}
+
+	public static RobotProperties robot() {
+		return new RobotProperties(
+			new RobotProperties.State(
+				Duration.ofDays(1),
+				Duration.ofMinutes(10)
 			)
 		);
 	}
