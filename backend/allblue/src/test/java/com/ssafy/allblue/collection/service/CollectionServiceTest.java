@@ -32,6 +32,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.ScrollPosition;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Window;
@@ -41,6 +42,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import com.ssafy.allblue.collection.dto.request.CollectionPageRequest;
 import com.ssafy.allblue.collection.entity.Collection;
+import com.ssafy.allblue.collection.event.CollectionSavedEvent;
 import com.ssafy.allblue.collection.repository.CollectionCountRow;
 import com.ssafy.allblue.collection.repository.CollectionRepository;
 import com.ssafy.allblue.collection.repository.CollectionSummaryRow;
@@ -66,11 +68,14 @@ class CollectionServiceTest {
 	@Mock
 	ImageStorage storage;
 
+	@Mock
+	ApplicationEventPublisher publisher;
+
 	CollectionService service;
 
 	@BeforeEach
 	void setup() {
-		service = new CollectionService(Clock.systemUTC(), repository, storage);
+		service = new CollectionService(Clock.systemUTC(), repository, publisher, storage);
 	}
 
 	static Collection collection(long id, Instant collectedAt, Species species, Float depthM) {
@@ -365,7 +370,7 @@ class CollectionServiceTest {
 		 * 시스템 시간대와 상관없이 KST로 계산하는지 보려고 Clock은 UTC로 고정한다.
 		 */
 		CollectionService serviceAt(String now) {
-			return new CollectionService(Clock.fixed(Instant.parse(now), ZoneOffset.UTC), repository, storage);
+			return new CollectionService(Clock.fixed(Instant.parse(now), ZoneOffset.UTC), repository, publisher, storage);
 		}
 
 		@DisplayName("오늘은 KST 0시부터, 이번 주는 KST 월요일 0시부터 집계한다.")
@@ -436,7 +441,16 @@ class CollectionServiceTest {
 		static final Instant NOW = Instant.parse("2026-10-28T06:00:00Z");
 
 		CollectionService serviceAtNow() {
-			return new CollectionService(Clock.fixed(NOW, ZoneOffset.UTC), repository, storage);
+			return new CollectionService(Clock.fixed(NOW, ZoneOffset.UTC), repository, publisher, storage);
+		}
+
+		/**
+		 * INSERT ... RETURNING *으로 돌아오는 저장된 행
+		 */
+		Collection saved(long id, UUID eventId, Species species, Float depthM) {
+			var collection = Collection.of(eventId, T1, NOW, species, depthM, "local/" + eventId + ".jpg");
+			ReflectionTestUtils.setField(collection, "id", id);
+			return collection;
 		}
 
 		@DisplayName("서버 수신 시각과 event_id로 만든 이미지 키를 함께 저장한다.")
@@ -445,7 +459,8 @@ class CollectionServiceTest {
 			// given
 			var eventId = UUID.randomUUID();
 			given(storage.collectionImageKey(eventId)).willReturn("local/" + eventId + ".jpg");
-			given(repository.insertIfAbsent(any(), any(), any(), any(), any(), any())).willReturn(1);
+			given(repository.insertIfAbsent(any(), any(), any(), any(), any(), any()))
+				.willReturn(Optional.of(saved(1L, eventId, Species.SEA_URCHIN, 2.35f)));
 
 			// when
 			serviceAtNow().record(eventId, T1, Species.SEA_URCHIN, 2.35f);
@@ -455,13 +470,31 @@ class CollectionServiceTest {
 				.insertIfAbsent(eventId, T1, NOW, "SEA_URCHIN", 2.35f, "local/" + eventId + ".jpg");
 		}
 
-		@DisplayName("수심이 null이어도 그대로 저장한다.")
+		@DisplayName("새로 저장하면 저장된 행의 id와 값으로 수거 이벤트를 발행한다.")
+		@Test
+		void publishesSavedEvent() {
+			// given
+			var eventId = UUID.randomUUID();
+			given(storage.collectionImageKey(eventId)).willReturn("local/" + eventId + ".jpg");
+			given(repository.insertIfAbsent(any(), any(), any(), any(), any(), any()))
+				.willReturn(Optional.of(saved(1523L, eventId, Species.STARFISH, 2.35f)));
+
+			// when
+			serviceAtNow().record(eventId, T1, Species.STARFISH, 2.35f);
+
+			// then
+			then(publisher).should()
+				.publishEvent(new CollectionSavedEvent(1523L, eventId, T1, Species.STARFISH, 2.35f));
+		}
+
+		@DisplayName("수심이 null이어도 그대로 저장하고 null로 이벤트를 발행한다.")
 		@Test
 		void insertsNullDepth() {
 			// given
 			var eventId = UUID.randomUUID();
 			given(storage.collectionImageKey(eventId)).willReturn("local/" + eventId + ".jpg");
-			given(repository.insertIfAbsent(any(), any(), any(), any(), any(), any())).willReturn(1);
+			given(repository.insertIfAbsent(any(), any(), any(), any(), any(), any()))
+				.willReturn(Optional.of(saved(1L, eventId, Species.STARFISH, null)));
 
 			// when
 			serviceAtNow().record(eventId, T1, Species.STARFISH, null);
@@ -469,19 +502,22 @@ class CollectionServiceTest {
 			// then
 			then(repository).should()
 				.insertIfAbsent(eventId, T1, NOW, "STARFISH", null, "local/" + eventId + ".jpg");
+			then(publisher).should()
+				.publishEvent(new CollectionSavedEvent(1L, eventId, T1, Species.STARFISH, null));
 		}
 
-		@DisplayName("이미 저장된 event_id면 예외 없이 무시한다.")
+		@DisplayName("이미 저장된 event_id면 예외 없이 무시하고 이벤트도 발행하지 않는다.")
 		@Test
 		void ignoresDuplicateEvent() {
 			// given
 			var eventId = UUID.randomUUID();
 			given(storage.collectionImageKey(eventId)).willReturn("local/" + eventId + ".jpg");
-			given(repository.insertIfAbsent(any(), any(), any(), any(), any(), any())).willReturn(0);
+			given(repository.insertIfAbsent(any(), any(), any(), any(), any(), any())).willReturn(Optional.empty());
 
 			// when & then
 			assertThatCode(() -> serviceAtNow().record(eventId, T1, Species.STARFISH, 1.0f))
 				.doesNotThrowAnyException();
+			then(publisher).should(never()).publishEvent(any(Object.class));
 		}
 	}
 
@@ -516,7 +552,7 @@ class CollectionServiceTest {
 	 * 시스템 시간대와 상관없이 KST로 계산하는지 보려고 Clock은 UTC로 고정한다.
 	 */
 	CollectionService serviceAtUtc(String now) {
-		return new CollectionService(Clock.fixed(Instant.parse(now), ZoneOffset.UTC), repository, storage);
+		return new CollectionService(Clock.fixed(Instant.parse(now), ZoneOffset.UTC), repository, publisher, storage);
 	}
 
 	// 2026-10-21(수) 13:20 KST

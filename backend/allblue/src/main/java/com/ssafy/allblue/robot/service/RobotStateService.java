@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,6 +13,7 @@ import com.ssafy.allblue.common.domain.RcCommand;
 import com.ssafy.allblue.config.properties.RobotProperties;
 import com.ssafy.allblue.robot.dto.response.RobotStateResponse;
 import com.ssafy.allblue.robot.entity.RobotState;
+import com.ssafy.allblue.robot.event.RobotStateSavedEvent;
 import com.ssafy.allblue.robot.repository.RobotStateRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -27,9 +29,10 @@ public class RobotStateService {
 	private final Clock clock;
 	private final RobotProperties properties;
 	private final RobotStateRepository repository;
+	private final ApplicationEventPublisher publisher;
 
 	/**
-	 * 로봇 상태를 저장한다.
+	 * 로봇 상태를 저장한다. 이후 SSE가 연결되어 있으면 이벤트를 발행한다.
 	 * 보관 기간이 지난 상태는 버리고, 같은 측정 시간이 이미 있으면 저장하지 않는다.
 	 */
 	public void record(Instant measuredAt, Float depthM,
@@ -48,7 +51,10 @@ public class RobotStateService {
 		if (inserted == 0) {
 			log.atDebug()
 				.log("Robot State Duplicated");
+			return;
 		}
+		// 이벤트 발행
+		publisher.publishEvent(new RobotStateSavedEvent(measuredAt, depthM, quaternion, rc));
 	}
 
 	/**

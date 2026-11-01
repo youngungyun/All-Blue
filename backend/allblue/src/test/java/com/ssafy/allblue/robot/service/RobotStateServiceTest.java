@@ -19,10 +19,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import com.ssafy.allblue.common.domain.Quaternion;
 import com.ssafy.allblue.common.domain.RcCommand;
 import com.ssafy.allblue.robot.entity.RobotState;
+import com.ssafy.allblue.robot.event.RobotStateSavedEvent;
 import com.ssafy.allblue.robot.repository.RobotStateRepository;
 import com.ssafy.allblue.support.MutableClock;
 import com.ssafy.allblue.support.TestProperties;
@@ -38,11 +40,14 @@ class RobotStateServiceTest {
 	@Mock
 	RobotStateRepository repository;
 
+	@Mock
+	ApplicationEventPublisher publisher;
+
 	RobotStateService service;
 
 	@BeforeEach
 	void setup() {
-		service = new RobotStateService(new MutableClock(NOW), TestProperties.robot(), repository);
+		service = new RobotStateService(new MutableClock(NOW), TestProperties.robot(), repository, publisher);
 	}
 
 	@Nested
@@ -83,6 +88,7 @@ class RobotStateServiceTest {
 			// then
 			then(repository).should(never())
 				.insertIfAbsent(any(), any(), any(), any(), any(), any(), anyString());
+			then(publisher).should(never()).publishEvent(any(Object.class));
 		}
 
 		@DisplayName("보관 기간 경계와 같은 시각의 상태는 저장한다.")
@@ -109,6 +115,37 @@ class RobotStateServiceTest {
 			// when & then
 			assertThatCode(() -> service.record(NOW, 2.35f, QUATERNION, RcCommand.STOP))
 				.doesNotThrowAnyException();
+			then(publisher).should(never()).publishEvent(any(Object.class));
+		}
+
+		@DisplayName("새로 저장하면 받은 값 그대로 로봇 상태 저장 이벤트를 발행한다.")
+		@Test
+		void publishesSavedEvent() {
+			// given
+			given(repository.insertIfAbsent(NOW, 0.9987f, 0.0123f, -0.0241f, 0.0432f, 2.35f, "FORWARD"))
+				.willReturn(1);
+
+			// when
+			service.record(NOW, 2.35f, QUATERNION, RcCommand.FORWARD);
+
+			// then
+			then(publisher).should()
+				.publishEvent(new RobotStateSavedEvent(NOW, 2.35f, QUATERNION, RcCommand.FORWARD));
+		}
+
+		@DisplayName("쿼터니언과 수심이 null이어도 null 그대로 이벤트를 발행한다.")
+		@Test
+		void publishesSavedEventWithNullSensorValues() {
+			// given
+			given(repository.insertIfAbsent(NOW, null, null, null, null, null, "NO_SIGNAL"))
+				.willReturn(1);
+
+			// when
+			service.record(NOW, null, null, RcCommand.NO_SIGNAL);
+
+			// then
+			then(publisher).should()
+				.publishEvent(new RobotStateSavedEvent(NOW, null, null, RcCommand.NO_SIGNAL));
 		}
 	}
 

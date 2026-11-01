@@ -25,10 +25,12 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import com.ssafy.allblue.connection.dto.response.ConnectionState;
 import com.ssafy.allblue.connection.dto.response.ConnectionTimelineResponse.Segment;
 import com.ssafy.allblue.connection.entity.ConnectionEvent;
+import com.ssafy.allblue.connection.event.ConnectionStateChangedEvent;
 import com.ssafy.allblue.connection.repository.ConnectionEventRepository;
 import com.ssafy.allblue.support.MutableClock;
 import com.ssafy.allblue.support.TestProperties;
@@ -41,6 +43,9 @@ class ConnectionEventServiceTest {
 	@Mock
 	ConnectionEventRepository repository;
 
+	@Mock
+	ApplicationEventPublisher publisher;
+
 	MutableClock clock;
 	ConnectionEventService service;
 
@@ -51,7 +56,7 @@ class ConnectionEventServiceTest {
 		var calculator = new ConnectionSummaryCalculator();
 		var segmentBuilder = new ConnectionEventSegmentBuilder();
 		service = new ConnectionEventService(
-			repository, calculator, segmentBuilder, clock, properties
+			repository, calculator, segmentBuilder, clock, properties, publisher
 		);
 	}
 
@@ -482,6 +487,7 @@ class ConnectionEventServiceTest {
 
 			// then
 			then(repository).should(never()).save(any());
+			then(publisher).should(never()).publishEvent(any(Object.class));
 		}
 
 		@DisplayName("마지막 heartbeat와 현재 시간의 차이가 delayed threshold보다 크면 DELAYED로 변경한다.")
@@ -504,6 +510,24 @@ class ConnectionEventServiceTest {
 				.isEqualTo(ConnectionEvent.State.DELAYED);
 			assertThat(captor.getValue().getChangedAt())
 				.isEqualTo(START.plusSeconds(3));
+		}
+
+		@DisplayName("상태가 바뀌어 저장하면 바뀐 상태와 시각으로 연결 상태 변경 이벤트를 발행한다.")
+		@Test
+		void publishesChangedEventAfterSave() {
+			// given
+			given(repository.findTop1ByOrderByChangedAtDescIdDesc())
+				.willReturn(Optional.of(ConnectionEvent.of(
+					START, ConnectionEvent.State.NORMAL)));
+			service.onHeartbeat();
+			clock.advance(Duration.ofMillis(3_001));
+
+			// when
+			service.evaluateState();
+
+			// then
+			then(publisher).should()
+				.publishEvent(new ConnectionStateChangedEvent(ConnectionEvent.State.DELAYED, START.plusSeconds(3)));
 		}
 
 		@DisplayName("마지막 heartbeat와 현재 시간이 정확히 disconnected threshold만큼 차이 나면 DELAYED로 변경한다.")
@@ -573,7 +597,7 @@ class ConnectionEventServiceTest {
 				.isEqualTo(START.plusSeconds(30));
 		}
 
-		@DisplayName("®같은 상태가 이어지면 처음 한 번만 저장한다.")
+		@DisplayName("같은 상태가 이어지면 처음 한 번만 저장한다.")
 		@ParameterizedTest
 		@CsvSource({
 			"NORMAL, 0",
@@ -598,6 +622,7 @@ class ConnectionEventServiceTest {
 			var captor = ArgumentCaptor.forClass(ConnectionEvent.class);
 			then(repository).should().save(captor.capture());
 			assertThat(captor.getValue().getState()).isEqualTo(state);
+			then(publisher).should().publishEvent(any(ConnectionStateChangedEvent.class));
 		}
 
 		@DisplayName("currentState는 최초 한 번만 DB를 호출하여 가져온다.")
@@ -636,6 +661,8 @@ class ConnectionEventServiceTest {
 			service.evaluateState();
 
 			then(repository).should(times(2)).save(any());
+			// 저장에 실패한 첫 호출에서는 이벤트를 발행하지 않는다
+			then(publisher).should().publishEvent(any(ConnectionStateChangedEvent.class));
 		}
 
 		@DisplayName("DB의 마지막이 DISCONNECTED이고 heartbeat가 없으면 6초가 지나도 다시 저장하지 않는다.")
