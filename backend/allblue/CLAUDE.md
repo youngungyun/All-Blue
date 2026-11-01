@@ -56,7 +56,7 @@ docker compose up -d                 # 로컬 실행용 인프라(PostgreSQL, Mo
 
 - `collections.event_id`(UUID)는 로봇이 만들며 MQTT QoS 1 중복 수신을 막는 키입니다. 저장은 멱등이어야 합니다.
 - 수거 이미지와 메타데이터는 비동기로, 순서 없이 도착합니다. 어느 쪽이 먼저 와도 `image_key`가 채워져야 합니다.
-- `robot_states`는 0.5초 주기로 들어오며 최근 1시간만 보관합니다(`ON CONFLICT DO NOTHING`, 1분마다 정리).
+- `robot_states`는 0.5초 주기로 들어오며 `app.robot.state.retention`(기본 1일)만큼 보관합니다(`ON CONFLICT DO NOTHING`, `app.robot.state.cleanup-interval`(기본 10분)마다 정리). 리플레이 API는 최근 1시간만 조회합니다.
 
 ## 설정과 시크릿
 

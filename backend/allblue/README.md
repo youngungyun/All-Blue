@@ -94,6 +94,29 @@ ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -c:v libx264 -profile:v bas
 - 이미지는 보내지 않으므로 상세 조회의 `image_url`은 `null`입니다.
 - 접속 정보와 mosquitto_pub 선택 방식은 heartbeat 스크립트와 같습니다. 토픽 기본값만 `robot/collection`입니다.
 
+### 로봇 상태 테스트
+
+로봇 대신 `robot/state` 토픽에 임의의 로봇 상태를 0.5초마다 무한히 발행하는 스크립트입니다. 로봇 상태 저장과 리플레이 조회(`/api/robots/replay`)를 로컬에서 확인할 때 씁니다. 로컬 Mosquitto(`docker compose up -d`)가 떠 있어야 합니다.
+
+```bash
+# macOS, Linux
+./scripts/state/state-publisher.sh
+```
+
+```powershell
+# Windows (PowerShell)
+.\scripts\state\state-publisher.ps1
+```
+
+- 종료는 `Ctrl+C`입니다.
+- 주기는 0.5초입니다. `PERIOD_SECONDS=1 ./...sh` 또는 `-PeriodSeconds 1`로 바꿉니다.
+- 페이로드는 `{"ts": <발행 시각 에포크 밀리초>, "depth_m": <1.000~20.000>, "q": {"w", "x", "y", "z"}, "rc": <RC 명령>}`입니다.
+  - `depth_m`은 매번 ±0.05 m씩, `q`는 roll·pitch가 ±15도 안에서 ±2도씩, yaw가 ±5도씩 움직여 리플레이에서 이어지는 값으로 보입니다.
+  - `rc`는 `forward`, `backward`, `left`, `right`, `up`, `down`, `stop`, `no_signal` 중 하나이고 5번에 1번꼴로 바뀝니다.
+  - `SENSOR_FAIL_PERCENT`(기본 2, PowerShell은 `-SensorFailPercent`)% 확률로 `q`와 `depth_m`을 각각 `null`로 보냅니다.
+- 메시지가 많아 20건(10초)마다 한 번 `[시각] sent #N, depth_m=…, yaw=…, rc=…`를 출력합니다.
+- 접속 정보와 mosquitto_pub 선택 방식은 heartbeat 스크립트와 같습니다. 토픽 기본값만 `robot/state`입니다.
+
 ### 인프라 종료 및 초기화
 
 ```bash
@@ -164,19 +187,28 @@ backend/allblue
 │   │   ├── compare-results.ps1   # 저장된 결과 두 개 비교 (Windows PowerShell)
 │   │   ├── compare-results.mjs   # 비교 로직 (위 두 래퍼가 호출, Node.js 18 이상)
 │   │   └── results/              # 리포트 저장 위치 (gitignore, 실행하면 생김)
-│   └── collections/              # 수거 기록 API(목록, 요약, 추이, 히트맵) 응답 속도 측정
-│       ├── collections.js        # 측정 시나리오
-│       ├── seed-collections.sql  # 측정용 collections 시드 (현재 시각 기준 최근 N일)
-│       ├── run-collections.sh    # 시드 + 측정 + 리포트 저장 + 정리 (macOS, Linux)
-│       ├── run-collections.ps1   # 시드 + 측정 + 리포트 저장 + 정리 (Windows PowerShell)
+│   ├── collections/              # 수거 기록 API(목록, 요약) 응답 속도 측정
+│   │   ├── collections.js        # 측정 시나리오
+│   │   ├── seed-collections.sql  # 측정용 collections 시드 (현재 시각 기준 최근 N일)
+│   │   ├── run-collections.sh    # 시드 + 측정 + 리포트 저장 + 정리 (macOS, Linux)
+│   │   ├── run-collections.ps1   # 시드 + 측정 + 리포트 저장 + 정리 (Windows PowerShell)
+│   │   └── results/              # 리포트 저장 위치 (gitignore, 실행하면 생김)
+│   └── robots/                   # 로봇 상태 리플레이 API 응답 속도 측정
+│       ├── robots.js             # 측정 시나리오
+│       ├── seed-robot-states.sql # 측정용 robot_states 시드 (현재 시각 기준 최근 N시간, 0.5초 간격)
+│       ├── run-robots.sh         # 시드 + 측정 + 리포트 저장 + 정리 (macOS, Linux)
+│       ├── run-robots.ps1        # 시드 + 측정 + 리포트 저장 + 정리 (Windows PowerShell)
 │       └── results/              # 리포트 저장 위치 (gitignore, 실행하면 생김)
 ├── scripts/                      # 로컬 개발·테스트용 스크립트 (목적별 하위 폴더, 서버에서는 사용하지 않음)
 │   ├── collection/
 │   │   ├── collection-publisher.sh  # robot/collection 임의 수거 이벤트 무한 발행 (macOS, Linux)
 │   │   └── collection-publisher.ps1 # robot/collection 임의 수거 이벤트 무한 발행 (Windows PowerShell)
-│   └── heartbeat/
-│       ├── heartbeat-publisher.sh   # robot/heartbeat 무한 발행 (macOS, Linux)
-│       └── heartbeat-publisher.ps1  # robot/heartbeat 무한 발행 (Windows PowerShell)
+│   ├── heartbeat/
+│   │   ├── heartbeat-publisher.sh   # robot/heartbeat 무한 발행 (macOS, Linux)
+│   │   └── heartbeat-publisher.ps1  # robot/heartbeat 무한 발행 (Windows PowerShell)
+│   └── state/
+│       ├── state-publisher.sh       # robot/state 임의 로봇 상태 0.5초 주기 무한 발행 (macOS, Linux)
+│       └── state-publisher.ps1      # robot/state 임의 로봇 상태 0.5초 주기 무한 발행 (Windows PowerShell)
 ├── .env.example                  # 환경 변수 목록 (커밋 대상)
 ├── .env                          # 로컬 환경 변수 (gitignore)
 ├── .editorconfig                 # 에디터 공통 포맷
@@ -408,7 +440,7 @@ Get-Content k6/<테스트>/<이름>.js | docker run --rm -i -e BASE_URL=http://h
 
 ### 수거 기록 API 응답 속도 측정
 
-`/api/collections`(목록), `/summary`(요약), `/trend`(추이), `/heatmap`(히트맵)을 사용자 1명(VU 1)이 순서대로 반복 호출해 응답 시간을 잽니다. **수거 기록 건수에 따라 느려지는지**, 그리고 `(collected_at, id)` 인덱스를 추가하기 전후로 얼마나 달라지는지 보는 것이 목적입니다.
+`/api/collections`(목록)와 `/api/collections/summary`(요약)를 사용자 1명(VU 1)이 순서대로 반복 호출해 응답 시간을 잽니다. **수거 기록 건수에 따라 느려지는지**, 그리고 `(collected_at, id)` 인덱스를 추가하기 전후로 얼마나 달라지는지 보는 것이 목적입니다.
 
 | 측정 이름 | 요청 |
 |---|---|
@@ -416,13 +448,9 @@ Get-Content k6/<테스트>/<이름>.js | docker run --rm -i -e BASE_URL=http://h
 | `list_filtered` | 최근 7일 + `species=STARFISH` 필터 첫 페이지 |
 | `list_deep` | 첫 페이지부터 `DEEP_PAGES`(기본 100) 페이지를 넘긴 뒤의 커서로 조회. keyset 페이지네이션이라 깊이와 상관없이 첫 페이지와 비슷해야 합니다. |
 | `summary` | 오늘·이번 주 요약 |
-| `trend_7d` | 최근 7일 추이 (`range=7d`) |
-| `trend_30d` | 최근 30일 추이 (`range=30d`). 가장 넓은 범위입니다. |
-| `heatmap_30d` | 최근 30일 히트맵 (`range=30d`). 추이와 같은 쿼리를 쓰고 응답이 가장 큽니다. 종 필터는 서버에서 걸러 DB 작업이 같으므로 따로 재지 않습니다. |
 
 - 상세 조회(`/api/collections/{id}`)는 매번 S3를 호출해 응답 시간이 네트워크에 좌우되므로 측정하지 않습니다. 기본키 조회라 건수에 따른 변화도 거의 없습니다.
 - 요약 API가 "오늘·이번 주(KST)"를 조회하므로, 래퍼가 **실행할 때마다 `now()` 기준으로 최근 `SEED_DAYS`(기본 30)일에 고르게 퍼진 시드를 새로 넣고** 바로 측정합니다. 이번 주 밖의 오래된 기록이 섞여 있어야 범위 조건과 인덱스의 효과가 드러납니다.
-- **`trend_30d`·`heatmap_30d`를 의미 있게 재려면 `SEED_DAYS`를 30보다 길게 줍니다.** 기본 30일이면 30일 범위가 시드 전체를 읽어서 인덱스가 있어도 차이가 거의 나지 않습니다. 예: `SEED_DAYS=90 ./k6/collections/run-collections.sh 1000000 100 before-index`. 전후 비교는 같은 `SEED_DAYS`로 측정한 결과끼리 합니다.
 - 시드는 종을 `STARFISH` 2 : `SEA_URCHIN` 1로 섞고, 수심 50건 중 1건은 `NULL`, `image_key`는 MQTT 저장과 같은 형식으로 채웁니다.
 
 #### 실행
@@ -443,7 +471,7 @@ Get-Content k6/<테스트>/<이름>.js | docker run --rm -i -e BASE_URL=http://h
 | 환경 변수 | 설명 |
 |---|---|
 | `BASE_URL`, `DB_USERNAME`, `DB_NAME`, `SKIP_SEED`, `KEEP_DATA` | 연결 상태 API 래퍼와 같습니다. |
-| `SEED_DAYS` | 시드를 퍼뜨릴 최근 일수. 기본 30. 30일 범위 측정에는 90처럼 더 길게 줍니다. |
+| `SEED_DAYS` | 시드를 퍼뜨릴 최근 일수. 기본 30 |
 | `PAGE_SIZE` | 목록 한 페이지 크기(`limit`). 기본 20 |
 | `DEEP_PAGES` | `list_deep` 커서를 얻기 위해 넘길 페이지 수. 기본 100. 시드가 모자라면 마지막 페이지의 커서를 씁니다. |
 
@@ -453,6 +481,46 @@ Get-Content k6/<테스트>/<이름>.js | docker run --rm -i -e BASE_URL=http://h
 
 ```bash
 ./k6/connections/compare-results.sh k6/collections/results/<이전>.json k6/collections/results/<이후>.json
+```
+
+### 로봇 상태 리플레이 API 응답 속도 측정
+
+`/api/robots/replay`를 사용자 1명(VU 1)이 반복 호출해 응답 시간을 잽니다. 리플레이는 최근 1시간을 통째로 돌려주므로(0.5초 주기면 표본 7,200개, 응답 약 1MB) **한 번에 많은 표본을 읽고 JSON으로 만드는 데 얼마나 걸리는지**, 그리고 **보관 기간만큼 쌓인 오래된 상태가 조회를 느리게 하는지** 보는 것이 목적입니다.
+
+| 측정 이름 | 요청 |
+|---|---|
+| `replay` | 최근 1시간 로봇 상태 |
+
+- 리플레이가 "최근 1시간"을 조회하므로, 래퍼가 **실행할 때마다 `now()` 기준으로 최근 N시간(기본 24)에 0.5초 간격 시드를 새로 넣고** 바로 측정합니다. 시간당 7,200행이라 기본값이면 172,800행입니다.
+- 시드의 q는 roll(±10도)·pitch(±8도)·yaw를 함께 돌린 값이고, q를 50행 중 1행, 수심을 50행 중 1행(겹치지 않게) `NULL`로 두고, rc는 10초마다 8개 명령을 차례로 바꿉니다.
+- 결과 JSON에는 응답 시간과 함께 표본 수(`sampleCount`)와 응답 크기(`responseBytes`)도 남깁니다.
+
+#### 실행
+
+사전 조건은 [연결 상태 API](#연결-상태-api-응답-속도-측정)와 같습니다(k6, `docker compose up -d`, 서버 실행).
+
+```bash
+# macOS, Linux
+./k6/robots/run-robots.sh [시드 시간=24] [요청 횟수=100] [라벨]
+./k6/robots/run-robots.sh 24 100 baseline
+```
+
+```powershell
+# Windows (PowerShell)
+.\k6\robots\run-robots.ps1 -Hours 24 -Iterations 100 -Label baseline
+```
+
+| 환경 변수 | 설명 |
+|---|---|
+| `BASE_URL`, `DB_USERNAME`, `DB_NAME`, `SKIP_SEED`, `KEEP_DATA` | 연결 상태 API 래퍼와 같습니다. |
+
+- **시드 전과 측정 후에 로컬 DB의 `robot_states`를 비웁니다(`TRUNCATE`).** 로컬 DB에만 실행하세요.
+- 측정 중에는 [로봇 상태 발행기](#로봇-상태-테스트)를 끄세요. 시드와 시각이 겹치는 상태는 저장되지 않고, 겹치지 않으면 표본 수가 달라집니다.
+- 시드 시간을 보관 기간(`app.robot.state.retention`, 기본 1일)보다 길게 주면, 서버의 정리 작업(`cleanup-interval`, 기본 10분)이 측정 도중 오래된 행을 지울 수 있습니다. 기본값 24시간이면 거의 영향이 없습니다.
+- 리포트는 `k6/robots/results/robots-{시드 시간}h-{날짜-시각}[-라벨].{html,json}`에 저장됩니다. 비교는 연결 상태 API의 비교 스크립트에 경로를 넘겨 씁니다.
+
+```bash
+./k6/connections/compare-results.sh k6/robots/results/<이전>.json k6/robots/results/<이후>.json
 ```
 
 ### 통과 기준
@@ -471,6 +539,6 @@ Get-Content k6/<테스트>/<이름>.js | docker run --rm -i -e BASE_URL=http://h
 - **로컬 서버에만 실행합니다.** develop·main 서버는 같은 호스트와 nginx, RDS를 공유하므로 부하를 걸면 다른 환경에도 영향이 갑니다.
 - Jenkins MR CI에서는 실행하지 않습니다. 필요할 때 직접 실행합니다.
 - 시나리오를 추가할 때는 `k6/{테스트 이름}/` 폴더를 만들어 그 안에 시나리오와 스크립트를 두고 `thresholds`를 함께 정합니다. 리포트는 그 폴더의 `results/`에 저장하며 `.gitignore`(`k6/*/results/`)가 git에서 제외합니다.
-- 연결 상태 API 시나리오의 threshold(`summary`·`timeline` p95 1000ms)와 수거 기록 API 시나리오의 threshold(일곱 요청 모두 p95 1000ms)는 임시 기준입니다. 데이터가 많을수록 넘을 수 있고, 넘으면 그 자체가 측정 결과입니다.
+- 연결 상태 API 시나리오의 threshold(`summary`·`timeline` p95 1000ms)와 수거 기록 API 시나리오의 threshold(네 요청 모두 p95 1000ms), 로봇 상태 리플레이 API 시나리오의 threshold(`replay` p95 1000ms)는 임시 기준입니다. 데이터가 많을수록 넘을 수 있고, 넘으면 그 자체가 측정 결과입니다.
 - k6로 부하를 걸면서 위 [SQL 로그](#sql-로그-p6spy)를 같이 보면 어떤 쿼리가 느려지는지 바로 확인할 수 있습니다.
 - MQTT 수신 부하는 k6 기본 기능으로 칠 수 없습니다(별도 확장 `xk6-mqtt`가 필요합니다).

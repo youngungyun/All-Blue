@@ -13,8 +13,10 @@ import org.springframework.web.multipart.MultipartFile;
 import com.ssafy.allblue.robot.service.RobotImageService;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
+@Tag(name = "robot_image", description = "로봇 이미지 저장")
 @RestController
 @RequestMapping("/api/robots")
 @RequiredArgsConstructor

@@ -55,3 +55,7 @@ app:
       check-interval: 500ms
   s3:
     presigned-url-ttl: 20m
+  robot:
+    state:
+      retention: 1d
+      cleanup-interval: 10m
