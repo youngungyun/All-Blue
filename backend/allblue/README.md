@@ -117,6 +117,63 @@ ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -c:v libx264 -profile:v bas
 - 메시지가 많아 20건(10초)마다 한 번 `[시각] sent #N, depth_m=…, yaw=…, rc=…`를 출력합니다.
 - 접속 정보와 mosquitto_pub 선택 방식은 heartbeat 스크립트와 같습니다. 토픽 기본값만 `robot/state`입니다.
 
+### 로봇 시뮬레이터 (전체 발행)
+
+위의 heartbeat, 로봇 상태, 수거 이벤트 발행기를 한꺼번에 실행합니다. 로봇 한 대가 붙어 있는 것처럼 대시보드 전체(연결 상태, 실시간 상태, 수거 기록)를 확인할 때 씁니다. 로컬 Mosquitto(`docker compose up -d`)가 떠 있어야 합니다.
+
+```bash
+# macOS, Linux
+./scripts/robot/robot-simulator.sh
+```
+
+```powershell
+# Windows (PowerShell)
+.\scripts\robot\robot-simulator.ps1
+```
+
+- 종료는 `Ctrl+C`이며, 모든 발행기가 함께 멈춥니다.
+- 로그는 줄마다 `[heartbeat]`, `[state]`, `[collection]`이 붙어 섞여도 구분됩니다.
+- 발행기를 빼려면 `HEARTBEAT=0`, `STATE=0`, `COLLECTION=0`(PowerShell은 `-NoHeartbeat`, `-NoState`, `-NoCollection`)을 줍니다.
+- 발행기마다 같은 이름의 환경 변수(`MQTT_TOPIC`, `PERIOD_SECONDS`)를 쓰므로, 시뮬레이터에서는 발행기별 이름으로 따로 받습니다. 토픽은 각 발행기의 기본값을 씁니다.
+
+| 환경 변수 (PowerShell 인자) | 기본값 | 넘기는 곳 |
+|---|---|---|
+| `HEARTBEAT_RANDOM_RATE` (`-HeartbeatRandomRate`) | 3 | heartbeat의 `RANDOM_RATE` |
+| `STATE_PERIOD_SECONDS` (`-StatePeriodSeconds`) | 0.5 | 로봇 상태의 `PERIOD_SECONDS` |
+| `STATE_SENSOR_FAIL_PERCENT` (`-StateSensorFailPercent`) | 2 | 로봇 상태의 `SENSOR_FAIL_PERCENT` |
+| `COLLECTION_PERIOD_SECONDS` (`-CollectionPeriodSeconds`) | 5 | 수거 이벤트의 `PERIOD_SECONDS` |
+| `MQTT_HOST`, `MQTT_PORT`, `MQTT_USERNAME`, `MQTT_PASSWORD` | 로컬 기본값 | 모든 발행기에 그대로 |
+
+### 실시간 이벤트(SSE) 확인
+
+`/api/stream`에 연결해 받은 SSE 이벤트를 한 줄씩 보기 쉽게 출력합니다. 데이터를 보내거나 저장하지 않고 받기만 하므로 언제 실행해도 됩니다. 서버가 떠 있어야 합니다.
+
+```bash
+# macOS, Linux
+./scripts/stream/stream-viewer.sh          # ping 숨김
+./scripts/stream/stream-viewer.sh --ping   # ping도 출력
+```
+
+```powershell
+# Windows (PowerShell)
+.\scripts\stream\stream-viewer.ps1
+.\scripts\stream\stream-viewer.ps1 -Ping
+```
+
+```
+[connected] retry=3000ms
+09:35:00.500  state        depth_m=2.35  rc=forward  q=(0.9987, 0.0123, -0.0241, 0.0432)
+09:35:01.000  connection   disconnected
+09:35:05.000  collection   #1523 sea_urchin depth_m=2.35 event_id=b7f1c2e0-4a3d-4f8b-9c21-5e6d7a8b9c0d
+09:35:06.000  ping
+```
+
+- 종료는 `Ctrl+C`입니다. 연결이 끊기면 브라우저처럼 3초 뒤 다시 연결합니다.
+- 맨 앞 시각은 이벤트 안의 시각(`ts`, `changed_at`, `collected_at`, `server_time`)입니다.
+- 연결 상태는 `normal` 초록, `delayed` 노랑, `disconnected` 빨강으로 표시합니다. 색을 끄려면 `NO_COLOR=1`을 줍니다(macOS, Linux).
+- 대상 서버는 `BASE_URL`(기본 `http://localhost:8080`)로 바꿉니다.
+- 이벤트를 만들려면 다른 터미널에서 [로봇 시뮬레이터](#로봇-시뮬레이터-전체-발행)를 실행합니다.
+
 ### 인프라 종료 및 초기화
 
 ```bash
@@ -206,9 +263,15 @@ backend/allblue
 │   ├── heartbeat/
 │   │   ├── heartbeat-publisher.sh   # robot/heartbeat 무한 발행 (macOS, Linux)
 │   │   └── heartbeat-publisher.ps1  # robot/heartbeat 무한 발행 (Windows PowerShell)
-│   └── state/
-│       ├── state-publisher.sh       # robot/state 임의 로봇 상태 0.5초 주기 무한 발행 (macOS, Linux)
-│       └── state-publisher.ps1      # robot/state 임의 로봇 상태 0.5초 주기 무한 발행 (Windows PowerShell)
+│   ├── robot/
+│   │   ├── robot-simulator.sh       # heartbeat, state, collection 발행기 한꺼번에 실행 (macOS, Linux)
+│   │   └── robot-simulator.ps1      # heartbeat, state, collection 발행기 한꺼번에 실행 (Windows PowerShell)
+│   ├── state/
+│   │   ├── state-publisher.sh       # robot/state 임의 로봇 상태 0.5초 주기 무한 발행 (macOS, Linux)
+│   │   └── state-publisher.ps1      # robot/state 임의 로봇 상태 0.5초 주기 무한 발행 (Windows PowerShell)
+│   └── stream/
+│       ├── stream-viewer.sh         # /api/stream SSE 이벤트를 보기 쉽게 출력, ping 선택 (macOS, Linux)
+│       └── stream-viewer.ps1        # /api/stream SSE 이벤트를 보기 쉽게 출력, ping 선택 (Windows PowerShell)
 ├── .env.example                  # 환경 변수 목록 (커밋 대상)
 ├── .env                          # 로컬 환경 변수 (gitignore)
 ├── .editorconfig                 # 에디터 공통 포맷
