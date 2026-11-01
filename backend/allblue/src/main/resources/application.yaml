@@ -59,3 +59,8 @@ app:
     state:
       retention: 1d
       cleanup-interval: 10m
+  stream:
+    timeout: 30m # 연결 하나의 최대 유지 시간. 끝나면 브라우저가 retry 뒤 다시 연결한다.
+    reconnect-time: 3s
+    ping-interval: 2s
+    queue-capacity: 1000

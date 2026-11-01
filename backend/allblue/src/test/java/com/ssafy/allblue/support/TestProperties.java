@@ -4,6 +4,7 @@ import java.time.Duration;
 
 import com.ssafy.allblue.config.properties.MqttProperties;
 import com.ssafy.allblue.config.properties.RobotProperties;
+import com.ssafy.allblue.config.properties.StreamProperties;
 
 public final class TestProperties {
 
@@ -30,6 +31,15 @@ public final class TestProperties {
 				Duration.ofDays(1),
 				Duration.ofMinutes(10)
 			)
+		);
+	}
+
+	public static StreamProperties stream() {
+		return new StreamProperties(
+			Duration.ofMinutes(30),
+			Duration.ofSeconds(3),
+			Duration.ofSeconds(2),
+			1000
 		);
 	}
 }

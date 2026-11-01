@@ -2,11 +2,11 @@ package com.ssafy.allblue.collection.repository;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,13 +36,13 @@ public interface CollectionRepository
 	CollectionSummaryRow summarize(@Param("todayStart") Instant todayStart, @Param("weekStart") Instant weekStart);
 
 	@Transactional
-	@Modifying
 	@Query(value = """
 			INSERT INTO collections (event_id, collected_at, received_at, species, depth_m, image_key)
 				VALUES (:eventId, :collectedAt, :receivedAt, :species, :depthM, :imageKey)
 				ON CONFLICT DO NOTHING
+				RETURNING *
 		""", nativeQuery = true)
-	int insertIfAbsent(@Param("eventId") UUID eventId, @Param("collectedAt") Instant collectedAt,
+	Optional<Collection> insertIfAbsent(@Param("eventId") UUID eventId, @Param("collectedAt") Instant collectedAt,
 		@Param("receivedAt") Instant receivedAt, @Param("species") String species,
 		@Param("depthM") Float depthM, @Param("imageKey") String imageKey);
 
@@ -57,4 +57,5 @@ public interface CollectionRepository
 			GROUP BY 1, 2, 3
 		""", nativeQuery = true)
 	List<CollectionCountRow> countByDateHourSpecies(@Param("from") Instant from);
+
 }

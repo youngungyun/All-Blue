@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.ScrollPosition;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Window;
@@ -35,6 +36,7 @@ import com.ssafy.allblue.collection.dto.response.CollectionPageResponse;
 import com.ssafy.allblue.collection.dto.response.CollectionSummaryResponse;
 import com.ssafy.allblue.collection.dto.response.CollectionTrendResponse;
 import com.ssafy.allblue.collection.entity.Collection;
+import com.ssafy.allblue.collection.event.CollectionSavedEvent;
 import com.ssafy.allblue.collection.repository.CollectionCountRow;
 import com.ssafy.allblue.collection.repository.CollectionRepository;
 import com.ssafy.allblue.common.domain.Range;
@@ -56,6 +58,7 @@ public class CollectionService {
 
 	private final Clock clock;
 	private final CollectionRepository repository;
+	private final ApplicationEventPublisher publisher;
 	private final ImageStorage storage;
 
 	@Transactional(readOnly = true)
@@ -205,12 +208,14 @@ public class CollectionService {
 	 * 메타데이터와 이미지는 별도로 전송되므로 image_key는 나중에 따로 저장한다.
 	 */
 	public void record(UUID eventId, Instant collectedAt, Species species, Float depthM) {
-		int inserted = repository.insertIfAbsent(eventId, collectedAt, Instant.now(clock),
-			species.name(), depthM, storage.collectionImageKey(eventId));
-		if (inserted == 0) {
-			log.atDebug()
-				.log("Duplicate Collection Ignored");
-		}
+		repository.insertIfAbsent(eventId, collectedAt, Instant.now(clock),
+				species.name(), depthM, storage.collectionImageKey(eventId))
+			.ifPresentOrElse(
+				saved -> publisher.publishEvent(new CollectionSavedEvent(
+					saved.getId(), saved.getEventId(), saved.getCollectedAt(), saved.getSpecies(), saved.getDepthM()
+				)),
+				() -> log.atDebug().log("Duplicate Collection Ignored")
+			);
 	}
 
 	/**

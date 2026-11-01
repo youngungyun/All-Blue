@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +22,7 @@ import com.ssafy.allblue.connection.dto.response.ConnectionTimelineResponse;
 import com.ssafy.allblue.connection.dto.response.ConnectionTimelineResponse.Segment;
 import com.ssafy.allblue.connection.dto.response.LatestConnectionResponse;
 import com.ssafy.allblue.connection.entity.ConnectionEvent;
+import com.ssafy.allblue.connection.event.ConnectionStateChangedEvent;
 import com.ssafy.allblue.connection.repository.ConnectionEventRepository;
 
 @Service
@@ -32,6 +34,7 @@ public class ConnectionEventService {
 	private final ConnectionSummaryCalculator calculator;
 	private final ConnectionEventSegmentBuilder segmentBuilder;
 	private final MqttProperties.Connection threshold;
+	private final ApplicationEventPublisher publisher;
 	private final Clock clock;
 	// 서버가 켜질 당시의 시간
 	private final Instant startedAt;
@@ -51,13 +54,15 @@ public class ConnectionEventService {
 	public ConnectionEventService(ConnectionEventRepository repository,
 		ConnectionSummaryCalculator calculator,
 		ConnectionEventSegmentBuilder segmentBuilder,
-		Clock clock, MqttProperties properties) {
+		Clock clock, MqttProperties properties,
+		ApplicationEventPublisher publisher) {
 		this.repository = repository;
 		this.calculator = calculator;
 		this.segmentBuilder = segmentBuilder;
 		this.clock = clock;
 		this.threshold = properties.connection();
 		this.startedAt = clock.instant();
+		this.publisher = publisher;
 	}
 
 	public void onHeartbeat() {
@@ -93,6 +98,8 @@ public class ConnectionEventService {
 		repository.save(
 			ConnectionEvent.of(decision.changedAt(), decision.state()));
 		currentState = decision.state();
+		// 이벤트 발행
+		publisher.publishEvent(new ConnectionStateChangedEvent(decision.state(), decision.changedAt()));
 	}
 
 	/**
