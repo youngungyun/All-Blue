@@ -1,0 +1,170 @@
+import { useConnectionTimeline } from "../../api/connections";
+import type {
+  ConnectionState,
+  ConnectionTimelineResponse,
+} from "../../api/connections";
+import Card from "../../components/Card";
+import EmptyState from "../../components/EmptyState";
+import ErrorState from "../../components/ErrorState";
+import LoadingState from "../../components/LoadingState";
+import StatusBadge from "../../components/StatusBadge";
+import { cn } from "../../lib/cn";
+import {
+  connectionRuns,
+  segmentBars,
+  timeTicks,
+} from "../../lib/connectionTimeline";
+import { formatDuration } from "../../lib/format";
+import { ROBOT_CONNECTION_VIEW } from "../../lib/labels";
+import { formatKstMonthDayMinute, formatKstMonthDayTime } from "../../lib/time";
+
+/** 상태 → 막대 색 */
+const BAR_CLASS: Record<ConnectionState, string> = {
+  normal: "bg-ok",
+  delayed: "bg-warn",
+  disconnected: "bg-bad",
+  unknown: "bg-unknown",
+};
+
+const LEGEND: ConnectionState[] = [
+  "normal",
+  "delayed",
+  "disconnected",
+  "unknown",
+];
+
+/** 시간 축 눈금 수(양 끝 포함) */
+const TICK_COUNT = 5;
+
+/**
+ * 최근 24시간 로봇 연결 상태 타임라인과 변경 이력. Figma 관리자 "연결 상태 타임라인"(67:2484)
+ *
+ * 막대는 한눈에 보는 용도라 이름만 붙이고, 자세한 내용은 아래 상태 이력 표가 글자로 전한다.
+ */
+export default function ConnectionTimelineCard() {
+  const timeline = useConnectionTimeline();
+
+  return (
+    <Card
+      title="연결 상태 타임라인"
+      actions={<span className="text-caption text-fg-muted">최근 24시간</span>}
+    >
+      {timeline.isPending ? (
+        <LoadingState />
+      ) : timeline.isError ? (
+        <ErrorState
+          error={timeline.error}
+          onRetry={() => void timeline.refetch()}
+          retrying={timeline.isFetching}
+        />
+      ) : (
+        <TimelineBody timeline={timeline.data} />
+      )}
+    </Card>
+  );
+}
+
+function TimelineBody({ timeline }: { timeline: ConnectionTimelineResponse }) {
+  const bars = segmentBars(timeline);
+  const runs = connectionRuns(timeline);
+  const ticks = timeTicks(
+    Date.parse(timeline.window_start),
+    Date.parse(timeline.window_end),
+    TICK_COUNT,
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <div
+          role="img"
+          aria-label="로봇 연결 상태 막대. 자세한 내용은 아래 상태 이력에 있습니다."
+          className="relative h-6 overflow-hidden bg-surface-muted"
+        >
+          {bars.map((bar) => (
+            <span
+              key={bar.start}
+              title={`${ROBOT_CONNECTION_VIEW[bar.state].label} · ${formatKstMonthDayTime(bar.start)} ~ ${formatKstMonthDayTime(bar.end)}`}
+              className={cn("absolute inset-y-0", BAR_CLASS[bar.state])}
+              style={{
+                left: `${bar.leftPercent}%`,
+                width: `${bar.widthPercent}%`,
+              }}
+            />
+          ))}
+        </div>
+        <div
+          aria-hidden="true"
+          className="flex justify-between text-caption text-fg-muted tabular-nums"
+        >
+          {ticks.map((tick) => (
+            <span key={tick}>
+              {formatKstMonthDayMinute(new Date(tick).toISOString())}
+            </span>
+          ))}
+        </div>
+        <ul
+          aria-label="범례"
+          className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-fg-muted"
+        >
+          {LEGEND.map((state) => (
+            <li key={state} className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className={cn("size-2.5 rounded-cell", BAR_CLASS[state])}
+              />
+              {ROBOT_CONNECTION_VIEW[state].label}
+            </li>
+          ))}
+        </ul>
+      </div>
+      {runs.length === 0 ? (
+        <EmptyState message="최근 24시간 동안 연결 기록이 없습니다." />
+      ) : (
+        <div className="max-h-96 overflow-y-auto rounded-card border border-border">
+          <table className="w-full text-body">
+            <caption className="sr-only">연결 상태 이력(최신순)</caption>
+            <thead className="sr-only">
+              <tr>
+                <th scope="col">상태</th>
+                <th scope="col">지속 시간</th>
+                <th scope="col">기간</th>
+              </tr>
+            </thead>
+            <tbody>
+              {runs.map((run) => {
+                const view = ROBOT_CONNECTION_VIEW[run.state];
+                return (
+                  // 지속 시간이 줄 정가운데에 오도록 양쪽 칸을 같은 폭(1fr)으로 둔다.
+                  <tr
+                    key={run.start}
+                    className="grid grid-cols-[1fr_auto_1fr] items-center border-b border-border last:border-b-0"
+                  >
+                    <td className="py-2.5 pl-3 tablet:pl-4">
+                      <StatusBadge tone={view.tone} label={view.label} />
+                    </td>
+                    <td className="px-2 py-2.5 text-center whitespace-nowrap text-fg-muted tabular-nums tablet:px-4">
+                      {formatDuration(run.durationMs)}
+                    </td>
+                    {/* 오른쪽 끝 열이지만 줄마다 시작 위치가 맞도록 글자는 왼쪽 정렬. 모바일은 끝 시각을 다음 줄로 내린다. */}
+                    <td className="justify-self-end py-2.5 pr-3 text-left tabular-nums tablet:pr-4">
+                      <span className="whitespace-nowrap">
+                        {formatKstMonthDayTime(run.start)}
+                      </span>
+                      <span className="block whitespace-nowrap text-fg-muted tablet:inline">
+                        {" ~ "}
+                        {run.end === null
+                          ? "진행 중"
+                          : formatKstMonthDayTime(run.end)}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

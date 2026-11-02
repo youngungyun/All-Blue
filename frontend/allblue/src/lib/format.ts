@@ -35,3 +35,27 @@ export function formatDegrees(degrees: number | null): string {
   const rounded = degrees.toFixed(1);
   return `${rounded === "-0.0" ? "0.0" : rounded}°`;
 }
+
+/**
+ * 걸린 시간(ms)을 `"1시간 54분"`처럼 표시한다. 1분 미만은 초, 1시간 미만은 분, 그 이상은 시간과 분.
+ *
+ * @returns 음수거나 숫자가 아니면 `"-"`
+ * @example
+ * formatDuration(2_580_000); // "43분"
+ */
+export function formatDuration(ms: number): string {
+  if (!Number.isFinite(ms) || ms < 0) {
+    return "-";
+  }
+  const seconds = Math.floor(ms / 1000);
+  if (seconds < 60) {
+    return `${seconds}초`;
+  }
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) {
+    return `${minutes}분`;
+  }
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `${hours}시간` : `${hours}시간 ${rest}분`;
+}

@@ -8,7 +8,7 @@ import { formatDegrees } from "../../lib/format";
 import { RC_COMMAND_CHIPS } from "../../lib/labels";
 import { formatAgo } from "../../lib/time";
 import { useRobotStateStore } from "../../stores/robotStateStore";
-import AttitudeViewer from "./AttitudeViewer";
+import AttitudeViewer from "../../components/AttitudeViewer";
 
 type RobotStateCardProps = {
   className?: string;
