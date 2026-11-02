@@ -106,8 +106,10 @@ export function kstDayBounds(date: string): { start: string; end: string } {
  * @returns 형식이 틀리면 undefined
  */
 export function kstDateToDate(date: string): Date | undefined {
-  const parsed = new TZDate(`${date}T00:00:00`, KST);
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) && isValid(parsed)
-    ? new Date(parsed.getTime())
-    : undefined;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return undefined;
+  }
+  // 오프셋 없는 문자열은 실행 환경 시간대로 읽혀서(UTC인 CI에서 9시간 어긋남) KST 오프셋을 직접 붙인다. KST는 서머타임이 없다.
+  const parsed = new Date(`${date}T00:00:00+09:00`);
+  return isValid(parsed) ? parsed : undefined;
 }
