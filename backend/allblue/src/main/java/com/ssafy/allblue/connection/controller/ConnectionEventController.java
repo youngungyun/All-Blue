@@ -21,7 +21,6 @@ public class ConnectionEventController {
 
 	private final ConnectionEventService service;
 
-	@Deprecated
 	@Operation(summary = "가장 최근의 로봇 연결 상태 확인")
 	@GetMapping("/latest")
 	public LatestConnectionResponse getCurrentConnection() {
