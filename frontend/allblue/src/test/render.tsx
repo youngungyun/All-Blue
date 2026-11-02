@@ -27,6 +27,8 @@ export function renderRoutes(
   routes: RouteObject[],
   { route = "/" }: RenderOptions = {},
 ) {
+  // nuqs 어댑터는 처음 값을 라우터가 아니라 `window.location.search`에서 읽는다. 둘을 같은 URL로 맞춘다.
+  window.history.replaceState(null, "", route);
   const router = createMemoryRouter(routes, { initialEntries: [route] });
   return render(
     <QueryClientProvider client={createTestQueryClient()}>

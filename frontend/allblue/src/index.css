@@ -99,10 +99,10 @@
   --ab-urchin: light-dark(#1895cc, #56beeb); /* 성게 (하늘색) */
 
   /* 히트맵 5단계 (적음 → 많음) */
-  --ab-heat-0: light-dark(#eaf3ff, #162234);
-  --ab-heat-1: light-dark(#bedafa, #203e64);
-  --ab-heat-2: light-dark(#82b4f0, #3064a0);
-  --ab-heat-3: light-dark(#3a7dd6, #5696dc);
+  --ab-heat-0: light-dark(#eaf3ff, #1e2d42);
+  --ab-heat-1: light-dark(#bedafa, #24548c);
+  --ab-heat-2: light-dark(#82b4f0, #3a7cc8);
+  --ab-heat-3: light-dark(#3a7dd6, #66a6ec);
   --ab-heat-4: light-dark(#124a96, #a0cdff);
 
   /* 오버레이 · 그림자 */

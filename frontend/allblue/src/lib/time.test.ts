@@ -4,7 +4,11 @@ import {
   formatKstClock,
   formatKstDate,
   formatKstDateTime,
+  formatKstSeconds,
   formatKstTime,
+  formatMonthDay,
+  kstDateToDate,
+  kstDayBounds,
 } from "./time";
 
 describe("formatKstDateTime", () => {
@@ -138,5 +142,53 @@ describe("formatAgo", () => {
     // when
     // then
     expect(formatAgo("not-a-date", now)).toBe("-");
+  });
+});
+
+describe("formatKstSeconds", () => {
+  it("KST 기준 초까지 표시한다", () => {
+    // given
+    // when
+    // then
+    expect(formatKstSeconds("2026-10-18T15:00:00.000Z")).toBe(
+      "2026-10-19 00:00:00",
+    );
+    expect(formatKstSeconds("not-a-date")).toBe("-");
+  });
+});
+
+describe("formatMonthDay", () => {
+  it("날짜를 월-일로 줄이고 형식이 다르면 그대로 둔다", () => {
+    // given
+    // when
+    // then
+    expect(formatMonthDay("2026-10-05")).toBe("10-05");
+    expect(formatMonthDay("어제")).toBe("어제");
+  });
+});
+
+describe("kstDayBounds", () => {
+  it("그날 KST 0시부터 23:59:59.999까지를 돌려준다", () => {
+    // given
+    // when
+    const bounds = kstDayBounds("2026-10-19");
+
+    // then
+    expect(bounds).toEqual({
+      start: "2026-10-19T00:00:00.000+09:00",
+      end: "2026-10-19T23:59:59.999+09:00",
+    });
+  });
+});
+
+describe("kstDateToDate", () => {
+  it("KST 자정을 가리키는 Date로 바꾸고, 형식이 틀리면 undefined다", () => {
+    // given
+    // when
+    // then
+    expect(kstDateToDate("2026-10-19")?.toISOString()).toBe(
+      "2026-10-18T15:00:00.000Z",
+    );
+    expect(kstDateToDate("2026/10/19")).toBeUndefined();
   });
 });
