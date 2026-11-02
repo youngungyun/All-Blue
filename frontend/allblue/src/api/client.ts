@@ -60,6 +60,15 @@ if (baseUrl === undefined) {
 type SendMethod = "POST" | "PUT" | "PATCH" | "DELETE";
 
 /**
+ * API 기본 주소를 붙인 전체 주소. REST와 SSE(`/api/stream`)가 같은 기본 주소를 쓴다.
+ *
+ * @param path `/api`로 시작하는 경로
+ */
+export function apiUrl(path: string): string {
+  return `${baseUrl}${path}`;
+}
+
+/**
  * 조회 요청을 보내고 응답 본문을 JSON으로 읽는다.
  *
  * @param path `/api`로 시작하는 경로. 쿼리 문자열을 포함할 수 있다.
@@ -106,7 +115,7 @@ export async function apiSend<T>(
  * @throws {ApiError} 응답이 2xx가 아닐 때
  */
 async function request(path: string, init: RequestInit): Promise<Response> {
-  const response = await fetch(`${baseUrl}${path}`, {
+  const response = await fetch(apiUrl(path), {
     ...init,
     headers: { Accept: "application/json", ...init.headers },
   });

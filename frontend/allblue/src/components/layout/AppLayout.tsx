@@ -3,10 +3,12 @@ import { Outlet } from "react-router";
 import { useApplyTheme } from "../../hooks/useApplyTheme";
 import AppHeader from "./AppHeader";
 import MenuDrawer from "./MenuDrawer";
+import ServerAlertBanner from "./ServerAlertBanner";
 import Sidebar from "./Sidebar";
+import ToastHost from "./ToastHost";
 
 /**
- * 모든 화면의 공통 틀. 사이드바(데스크톱), 메뉴 서랍(그보다 좁은 화면), 헤더, `<main>`으로 이뤄진다.
+ * 모든 화면의 공통 틀. 사이드바(데스크톱), 메뉴 서랍(그보다 좁은 화면), 서버 경고 배너, 헤더, `<main>`, 알림 토스트로 이뤄진다.
  * 테마 적용(`useApplyTheme`)도 여기서 한 번만 한다.
  */
 export default function AppLayout() {
@@ -22,11 +24,13 @@ export default function AppLayout() {
       />
       <MenuDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col gap-(--layout-gap) p-(--layout-page-padding)">
+        <ServerAlertBanner />
         <AppHeader onOpenMenu={() => setDrawerOpen(true)} />
         <main className="flex flex-col gap-(--layout-gap)">
           <Outlet />
         </main>
       </div>
+      <ToastHost />
     </div>
   );
 }

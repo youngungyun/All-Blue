@@ -69,7 +69,7 @@
   --ab-fg: light-dark(#212529, #e8eaed); /* 본문 */
   --ab-fg-muted: light-dark(
     #687078,
-    #9aa1aa
+    #b4bbc4
   ); /* 라벨, 보조 문구, 축 눈금 (page·surface 위 4.5:1) */
   --ab-fg-disabled: light-dark(
     #adb5bd,
@@ -185,24 +185,29 @@
 
   /* 글자 크기 (Figma 실제 사용 크기). 브라우저 글자 크기 설정을 따르도록 rem.
      크기는 Figma 값을 유지하고, 줄 높이를 4px 배수로 맞춘다. */
-  --text-axis: 0.625rem; /* 10px · 차트 축 · 범례 */
-  --text-axis--line-height: 0.75rem; /* 12px */
-  --text-caption: 0.6875rem; /* 11px · 히트맵 라벨, 배지, 보조 시간 */
+  /* 본문 글자는 Figma 값에서 한 단계(1~2px) 키웠다(가독성 요청, 2026-11-02). 사이드바는 nav 토큰으로 Figma 크기를 유지한다. */
+  --text-axis: 0.6875rem; /* 11px · 차트 축 · 범례 */
+  --text-axis--line-height: 1rem; /* 16px */
+  --text-caption: 0.75rem; /* 12px · 히트맵 라벨, 배지, 보조 시간 */
   --text-caption--line-height: 1rem; /* 16px */
-  --text-label: 0.75rem; /* 12px · 필드 라벨, 칩, 표 머리글 */
-  --text-label--line-height: 1rem; /* 16px */
-  --text-body: 0.8125rem; /* 13px · 표 본문, 버튼, 입력값 */
+  --text-label: 0.8125rem; /* 13px · 필드 라벨, 칩, 표 머리글 */
+  --text-label--line-height: 1.25rem; /* 20px */
+  --text-body: 0.875rem; /* 14px · 표 본문, 버튼, 입력값 */
   --text-body--line-height: 1.25rem; /* 20px */
-  --text-body-lg: 0.875rem; /* 14px · 사이드바 메뉴 */
+  --text-body-lg: 0.9375rem; /* 15px · 헤더 시각 */
   --text-body-lg--line-height: 1.25rem; /* 20px */
-  --text-title: 0.9375rem; /* 15px · 카드 제목, 리플레이 시각 */
-  --text-title--line-height: 1.25rem; /* 20px */
-  --text-heading: 1.125rem; /* 18px · 페이지 제목(헤더) */
-  --text-heading--line-height: 1.5rem; /* 24px */
-  --text-kpi: 1.625rem; /* 26px · 연결 상태 요약 지표 */
-  --text-kpi--line-height: 2rem; /* 32px */
-  --text-kpi-lg: 2.125rem; /* 34px · 오늘/이번 주 총 수거량 */
-  --text-kpi-lg--line-height: 2.5rem; /* 40px */
+  --text-title: 1rem; /* 16px · 카드 제목, 리플레이 시각 */
+  --text-title--line-height: 1.5rem; /* 24px */
+  --text-heading: 1.25rem; /* 20px · 페이지 제목(헤더) */
+  --text-heading--line-height: 1.75rem; /* 28px */
+  --text-kpi: 1.75rem; /* 28px · 연결 상태 요약 지표 */
+  --text-kpi--line-height: 2.25rem; /* 36px */
+  --text-kpi-lg: 2.25rem; /* 36px · 오늘/이번 주 총 수거량 */
+  --text-kpi-lg--line-height: 2.75rem; /* 44px */
+  --text-nav: 0.875rem; /* 14px · 사이드바·서랍 메뉴 */
+  --text-nav--line-height: 1.25rem; /* 20px */
+  --text-nav-sm: 0.8125rem; /* 13px · 사이드바 접기 버튼 */
+  --text-nav-sm--line-height: 1.25rem; /* 20px */
 
   /* 모서리 (Figma 값을 4px 배수로 올림) */
   --radius-cell: 0.25rem; /* 4px · 히트맵 칸, 범례 칸 */
@@ -223,6 +228,35 @@
   --animate-fade-out: fade-out 150ms var(--ease-standard);
   --animate-drawer-in: drawer-in 200ms var(--ease-standard); /* 메뉴 서랍 */
   --animate-drawer-out: drawer-out 150ms var(--ease-standard);
+  /* 연결 정상 배지의 점. 심장 박동처럼 두 번 뛰고 쉰다(반복). 움직임 줄이기 설정이면 아래 규칙이 멈춘다. */
+  --animate-heartbeat: heartbeat 1.2s ease-in-out infinite;
+  --animate-heartbeat-ring: heartbeat-ring 1.2s ease-out infinite;
+
+  @keyframes heartbeat {
+    0%,
+    40%,
+    100% {
+      transform: scale(1);
+    }
+    10% {
+      transform: scale(1.35);
+    }
+    25% {
+      transform: scale(1.2);
+    }
+  }
+
+  @keyframes heartbeat-ring {
+    0% {
+      opacity: 0.6;
+      transform: scale(1);
+    }
+    60%,
+    100% {
+      opacity: 0;
+      transform: scale(2.5);
+    }
+  }
 
   @keyframes toast-in {
     from {
@@ -283,7 +317,7 @@
   --layout-gap: 1rem; /* 16px · 카드 사이 간격 */
   --layout-card-padding: 1rem; /* 16px */
   --layout-card-gap: 0.75rem; /* 12px · 카드 안 요소 간격 */
-  --layout-control-height: 2rem; /* 32px · 입력 필드, 버튼, 헤더 칩 */
+  --layout-control-height: 2.25rem; /* 36px · 입력 필드, 버튼, 헤더 칩 */
   --layout-nav-item-height: 2.75rem; /* 44px · 사이드바 메뉴 */
   --layout-row-height: 2.5rem; /* 40px · 수거 기록 · 연결 이력 행 */
   --layout-heat-cell: 0.75rem; /* 12px · 히트맵 칸 (모바일) */
@@ -323,6 +357,12 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Tailwind 4 기본 스타일은 버튼 커서를 default로 둔다. 누를 수 있는 버튼은 손가락 커서로 보여 준다. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
@@ -335,6 +375,14 @@
   /* 테마 전환 크로스페이드(View Transitions API). useApplyTheme이 시작한다. */
   ::view-transition-old(root),
   ::view-transition-new(root) {
+    animation-duration: 200ms;
+    animation-timing-function: var(--ease-standard);
+  }
+
+  /* 테마 토글의 선택 배경(ThemeToggle)은 따로 잡아서, 크로스페이드 대신 새 버튼 자리로 미끄러지게 한다. */
+  ::view-transition-group(theme-indicator),
+  ::view-transition-old(theme-indicator),
+  ::view-transition-new(theme-indicator) {
     animation-duration: 200ms;
     animation-timing-function: var(--ease-standard);
   }

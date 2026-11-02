@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useRef } from "react";
+import logo from "../../assets/logo.png";
 import SidebarNav from "./SidebarNav";
 
 type MenuDrawerProps = {
@@ -44,7 +45,7 @@ export default function MenuDrawer({ open, onClose }: MenuDrawerProps) {
         >
           <Dialog.Title className="sr-only">메뉴</Dialog.Title>
           <div className="flex items-center justify-between">
-            <p className="px-3 text-title font-bold text-accent">All Blue</p>
+            <img src={logo} alt="All Blue" className="ml-3 h-10 w-auto" />
             <Dialog.Close
               aria-label="메뉴 닫기"
               className="grid size-8 place-items-center rounded-control text-fg-muted transition-colors duration-150 hover:bg-surface-muted"

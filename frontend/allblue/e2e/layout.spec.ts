@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test.describe("데스크톱 (1440px)", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -18,6 +18,73 @@ test.describe("데스크톱 (1440px)", () => {
     await expect(sidebar).toHaveCSS("width", "72px");
     await page.getByRole("button", { name: "메뉴 펼치기" }).click();
     await expect(sidebar).toHaveCSS("width", "232px");
+  });
+
+  test("사이드바를 접으면 로고 대신 40px 아이콘이 보이고 현재 메뉴 배경이 좌우 대칭이다", async ({
+    page,
+  }) => {
+    // given
+    await page.goto("/");
+    const logo = page.locator("aside").getByRole("img", { name: "All Blue" });
+    await expect(logo).toHaveAttribute("src", /logo/);
+
+    // when
+    await page.getByRole("button", { name: "메뉴 접기" }).click();
+
+    // then
+    await expect(logo).toHaveAttribute("src", /icon/);
+    await expect(logo).toHaveCSS("width", "40px");
+    await expect(page.locator("aside")).toHaveCSS("width", "72px");
+    const link = page.getByRole("link", { name: "메인" });
+    const icon = link.locator("svg");
+    const [linkBox, iconBox] = await Promise.all([
+      link.boundingBox(),
+      icon.boundingBox(),
+    ]);
+    expect(linkBox).not.toBeNull();
+    expect(iconBox).not.toBeNull();
+    if (linkBox && iconBox) {
+      const left = iconBox.x - linkBox.x;
+      const right = linkBox.x + linkBox.width - (iconBox.x + iconBox.width);
+      expect(Math.abs(left - right)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test("펼친 사이드바의 로고가 좌우 가운데에 있다", async ({ page }) => {
+    // given
+    await page.goto("/");
+
+    // when
+    const [asideBox, logoBox] = await Promise.all([
+      page.locator("aside").boundingBox(),
+      page
+        .locator("aside")
+        .getByRole("img", { name: "All Blue" })
+        .boundingBox(),
+    ]);
+
+    // then
+    expect(asideBox).not.toBeNull();
+    expect(logoBox).not.toBeNull();
+    if (asideBox && logoBox) {
+      // 오른쪽 테두리 1px만큼 안쪽 폭이 좁다.
+      const innerCenter = asideBox.x + (asideBox.width - 1) / 2;
+      const logoCenter = logoBox.x + logoBox.width / 2;
+      expect(Math.abs(innerCenter - logoCenter)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test("메뉴 접기와 테마 버튼에 손가락 커서가 나온다", async ({ page }) => {
+    // given
+    await page.goto("/");
+
+    // when
+    const collapse = page.getByRole("button", { name: "메뉴 접기" });
+    const darkTheme = page.getByRole("radio", { name: "다크 모드" });
+
+    // then
+    await expect(collapse).toHaveCSS("cursor", "pointer");
+    await expect(darkTheme).toHaveCSS("cursor", "pointer");
   });
 
   test("메뉴 열기 버튼이 보이지 않는다", async ({ page }) => {
