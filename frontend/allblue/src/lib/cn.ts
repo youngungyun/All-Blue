@@ -35,6 +35,8 @@ const twMerge = extendTailwindMerge({
         "drawer-out",
         "heartbeat",
         "heartbeat-ring",
+        "roll-out",
+        "roll-in",
       ],
     },
   },

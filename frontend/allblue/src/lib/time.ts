@@ -46,3 +46,26 @@ export function formatKstClock(date: Date): string {
     locale: ko,
   });
 }
+
+/**
+ * 측정 시각이 지금보다 얼마나 지났는지 `"3초 전"`처럼 표시한다. 1분부터는 `"2분 전"`.
+ * 로봇·브라우저 시계가 조금 어긋나 미래 시각이 오면 `"방금"`으로 본다.
+ *
+ * @param iso 측정 시각(ISO 8601)
+ * @param now 기준 시각(ms). 보통 `Date.now()`
+ * @returns 해석할 수 없으면 `"-"`
+ */
+export function formatAgo(iso: string, now: number): string {
+  const time = Date.parse(iso);
+  if (Number.isNaN(time)) {
+    return "-";
+  }
+  const seconds = Math.floor((now - time) / 1000);
+  if (seconds < 1) {
+    return "방금";
+  }
+  if (seconds < 60) {
+    return `${seconds}초 전`;
+  }
+  return `${Math.floor(seconds / 60)}분 전`;
+}

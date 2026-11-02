@@ -4,7 +4,7 @@
 # 실행하는 발행기 (각각의 페이로드와 주기는 해당 스크립트 참고)
 #   - heartbeat : scripts/heartbeat/heartbeat-publisher.sh   (robot/heartbeat, 기본 1초)
 #   - state     : scripts/state/state-publisher.sh           (robot/state, 0.5초)
-#   - collection: scripts/collection/collection-publisher.sh (robot/collection, 5초)
+#   - collection: scripts/collection/collection-publisher.sh (robot/collection, 30초)
 # 로그는 줄마다 [heartbeat], [state], [collection]을 붙여 섞여도 구분되게 출력한다.
 #
 # 사용법: ./robot-simulator.sh      (종료: Ctrl+C, 모든 발행기가 함께 멈춘다)
@@ -12,7 +12,7 @@
 #   HEARTBEAT(1) STATE(1) COLLECTION(1)       0이면 그 발행기를 실행하지 않는다
 #   HEARTBEAT_RANDOM_RATE(3)                   heartbeat의 임의 주기 확률(%)
 #   STATE_PERIOD_SECONDS(0.5) STATE_SENSOR_FAIL_PERCENT(2)
-#   COLLECTION_PERIOD_SECONDS(5)
+#   COLLECTION_PERIOD_SECONDS(30)
 #   MQTT_HOST, MQTT_PORT, MQTT_USERNAME, MQTT_PASSWORD 는 모든 발행기에 그대로 넘긴다
 #
 # 발행기마다 같은 이름의 환경 변수(MQTT_TOPIC, PERIOD_SECONDS)를 쓰므로, 여기서는 비우고
@@ -58,7 +58,7 @@ if [[ "$STATE" == "1" ]]; then
 fi
 if [[ "$COLLECTION" == "1" ]]; then
 	run collection env -u MQTT_TOPIC \
-		PERIOD_SECONDS="${COLLECTION_PERIOD_SECONDS:-5}" \
+		PERIOD_SECONDS="${COLLECTION_PERIOD_SECONDS:-30}" \
 		bash "$SCRIPTS_DIR/collection/collection-publisher.sh"
 	STARTED+=(collection)
 fi

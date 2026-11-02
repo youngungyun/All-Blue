@@ -17,6 +17,7 @@ export default defineConfig({
     // Node의 fetch는 상대 경로를 받지 않으므로 테스트에서는 절대 주소를 쓴다. MSW 핸들러도 이 주소를 기준으로 한다.
     env: {
       VITE_API_BASE_URL: "http://localhost:8080",
+      VITE_MEDIA_BASE_URL: "http://localhost:8889",
     },
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],

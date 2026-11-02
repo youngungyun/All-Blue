@@ -1,12 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { collectionKeys } from "../api/collections";
 import { connectionKeys, setLatestConnectionState } from "../api/connections";
-import { SPECIES_LABEL } from "../lib/labels";
-import { formatKstTime } from "../lib/time";
 import { useConnectionStore } from "../stores/connectionStore";
+import { useNotificationStore } from "../stores/notificationStore";
 import { useRobotStateStore } from "../stores/robotStateStore";
-import { useToastStore } from "../stores/toastStore";
-import type { ToastItem } from "../stores/toastStore";
+import { showCollectionToast } from "./collectionToast";
 import {
   parseCollectionEvent,
   parseConnectionEvent,
@@ -38,6 +36,8 @@ type StreamOptions = {
   url: string;
   queryClient: QueryClient;
   createSource?: CreateSource;
+  /** 새 수거 알림. 기본값은 sonner 토스트(`showCollectionToast`). 테스트에서 바꾼다. */
+  notifyCollection?: (event: CollectionEvent) => void;
 };
 
 /** ping(2초)을 한 번 놓치고 여유를 둔 시간. 넘으면 "지연" */
@@ -65,6 +65,7 @@ export function openStream({
   url,
   queryClient,
   createSource = createEventSource,
+  notifyCollection = showCollectionToast,
 }: StreamOptions): StreamHandle {
   const connection = useConnectionStore.getState();
   let source: StreamSource;
@@ -151,7 +152,12 @@ export function openStream({
     });
     listen("collection", parseCollectionEvent, (event) => {
       void queryClient.invalidateQueries({ queryKey: collectionKeys.all });
-      useToastStore.getState().show(collectionToast(event));
+      useNotificationStore.getState().add({
+        id: event.id,
+        species: event.species,
+        collectedAt: event.collected_at,
+      });
+      notifyCollection(event);
     });
   }
 
@@ -174,13 +180,4 @@ export function openStream({
 function invalidateAfterReconnect(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: collectionKeys.all });
   void queryClient.invalidateQueries({ queryKey: connectionKeys.all });
-}
-
-/** 새 수거 토스트. Figma "토스트 · 새 수거"(67:7559) 문구를 따른다. */
-function collectionToast(event: CollectionEvent): Omit<ToastItem, "id"> {
-  return {
-    title: `새 수거 · ${SPECIES_LABEL[event.species]}`,
-    description: `${formatKstTime(event.collected_at)} · 수거 목록과 요약이 갱신되었습니다`,
-    action: { label: "기록 보기", to: "/stats" },
-  };
 }

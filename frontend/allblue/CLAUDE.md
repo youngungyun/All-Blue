@@ -10,7 +10,7 @@
 
 - React 19, TypeScript 6, Vite 8, Node.js 24, pnpm 12
 - TanStack Query 5(서버 상태), zustand 5(클라이언트 상태), React Router 8, Tailwind CSS 4, clsx
-- UI 기본 요소는 Radix UI(`radix-ui`), 클래스 합치기는 tailwind-merge(`src/lib/cn.ts`의 `cn`), 날짜는 date-fns 4 + `@date-fns/tz`, 날짜 선택은 react-day-picker, URL 검색 파라미터 상태는 nuqs, 아이콘은 lucide-react
+- UI 기본 요소는 Radix UI(`radix-ui`), 클래스 합치기는 tailwind-merge(`src/lib/cn.ts`의 `cn`), 날짜는 date-fns 4 + `@date-fns/tz`, 날짜 선택은 react-day-picker, URL 검색 파라미터 상태는 nuqs, 알림 토스트는 sonner, 아이콘은 lucide-react
 - Vitest 5 + Testing Library + MSW 3(jsdom), ESLint 10, Prettier 3. E2E 테스트(Playwright)는 오래 걸리고 CI에서 흔들려 쓰지 않습니다(2026-11-02 제거).
 - 최신 메이저 기준으로 작성합니다. 예전 API를 쓰지 않습니다: React Router는 `react-router`(`react-router-dom` 아님), Tailwind 4는 `tailwind.config.js` 없이 CSS의 `@theme`, MSW 3은 `msw/http`·`onUnhandledFrame`. 확실하지 않으면 `node_modules`의 타입 정의를 먼저 확인합니다.
 

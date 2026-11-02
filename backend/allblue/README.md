@@ -88,7 +88,7 @@ ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -c:v libx264 -profile:v bas
 ```
 
 - 종료는 `Ctrl+C`입니다.
-- 주기는 5초입니다. `PERIOD_SECONDS=1 ./...sh` 또는 `-PeriodSeconds 1`로 바꿉니다.
+- 주기는 30초입니다. `PERIOD_SECONDS=1 ./...sh` 또는 `-PeriodSeconds 1`로 바꿉니다.
 - 페이로드는 `{"event_id": <매번 새 UUID>, "ts": <발행 시각 에포크 밀리초>, "species": "starfish" | "sea_urchin", "depth_m": <1.000~20.000>}`입니다. 종과 수심은 매번 임의로 고릅니다.
 - 발행할 때마다 `[시각] sent #N, event_id=…, species=…, depth_m=…`를 출력합니다.
 - 이미지는 보내지 않으므로 상세 조회의 `image_url`은 `null`입니다.
@@ -141,7 +141,7 @@ ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -c:v libx264 -profile:v bas
 | `HEARTBEAT_RANDOM_RATE` (`-HeartbeatRandomRate`) | 3 | heartbeat의 `RANDOM_RATE` |
 | `STATE_PERIOD_SECONDS` (`-StatePeriodSeconds`) | 0.5 | 로봇 상태의 `PERIOD_SECONDS` |
 | `STATE_SENSOR_FAIL_PERCENT` (`-StateSensorFailPercent`) | 2 | 로봇 상태의 `SENSOR_FAIL_PERCENT` |
-| `COLLECTION_PERIOD_SECONDS` (`-CollectionPeriodSeconds`) | 5 | 수거 이벤트의 `PERIOD_SECONDS` |
+| `COLLECTION_PERIOD_SECONDS` (`-CollectionPeriodSeconds`) | 30 | 수거 이벤트의 `PERIOD_SECONDS` |
 | `MQTT_HOST`, `MQTT_PORT`, `MQTT_USERNAME`, `MQTT_PASSWORD` | 로컬 기본값 | 모든 발행기에 그대로 |
 
 ### 실시간 이벤트(SSE) 확인

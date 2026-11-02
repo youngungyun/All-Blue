@@ -1,5 +1,6 @@
 import type { AnyHandler } from "msw";
 import { http, HttpResponse } from "msw/http";
+import type { CollectionSummaryResponse } from "../api/collections";
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL;
 
@@ -7,6 +8,12 @@ const baseUrl = import.meta.env.VITE_API_BASE_URL;
 const latestConnection = {
   state: "NORMAL",
   since_last_heartbeat_ms: 153,
+};
+
+/** 명세 3-3 예시 */
+const collectionSummary: CollectionSummaryResponse = {
+  today: { starfish: 12, sea_urchin: 5, total: 17 },
+  this_week: { starfish: 58, sea_urchin: 21, total: 79 },
 };
 
 /**
@@ -21,5 +28,8 @@ export const handlers: AnyHandler[] = [
   ),
   http.get(`${baseUrl}/api/connections/latest`, () =>
     HttpResponse.json(latestConnection),
+  ),
+  http.get(`${baseUrl}/api/collections/summary`, () =>
+    HttpResponse.json(collectionSummary),
   ),
 ];

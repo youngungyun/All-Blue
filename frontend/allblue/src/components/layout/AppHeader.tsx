@@ -2,6 +2,7 @@ import { Menu } from "lucide-react";
 import { useMatches } from "react-router";
 import ConnectionStatus from "./ConnectionStatus";
 import HeaderClock from "./HeaderClock";
+import NotificationBell from "./NotificationBell";
 import ThemeToggle from "./ThemeToggle";
 
 type AppHeaderProps = {
@@ -28,7 +29,10 @@ export default function AppHeader({ onOpenMenu }: AppHeaderProps) {
       </button>
       <h1 className="text-heading font-bold text-fg">{title}</h1>
       <div className="flex w-full flex-col gap-3 tablet:ml-auto tablet:w-auto tablet:flex-row tablet:items-center tablet:gap-4">
-        <ConnectionStatus />
+        <div className="flex items-center gap-2 tablet:gap-4">
+          <NotificationBell />
+          <ConnectionStatus />
+        </div>
         <div className="flex items-center justify-between gap-4">
           <ThemeToggle />
           <HeaderClock />

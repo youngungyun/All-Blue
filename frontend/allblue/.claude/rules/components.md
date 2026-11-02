@@ -24,8 +24,9 @@ paths:
 
 ## UI 기본 요소 (Radix UI)
 
-- 대화상자·서랍(`Dialog`), 팝오버(`Popover`), 드롭다운(`DropdownMenu`, `Select`), 탭(`Tabs`), 토글 묶음(`ToggleGroup`), 슬라이더(`Slider`), 툴팁(`Tooltip`), 토스트(`Toast`)처럼 포커스 이동·키보드 조작이 필요한 요소는 Radix UI(`import { Dialog } from "radix-ui"`)로 만듭니다. 포커스 가두기, Esc 닫기, 방향키 이동을 직접 구현하지 않습니다.
+- 대화상자·서랍(`Dialog`), 팝오버(`Popover`), 드롭다운(`DropdownMenu`, `Select`), 탭(`Tabs`), 토글 묶음(`ToggleGroup`), 슬라이더(`Slider`), 툴팁(`Tooltip`)처럼 포커스 이동·키보드 조작이 필요한 요소는 Radix UI(`import { Dialog } from "radix-ui"`)로 만듭니다. 포커스 가두기, Esc 닫기, 방향키 이동을 직접 구현하지 않습니다.
 - Radix는 스타일이 없습니다. `index.css` 토큰 클래스로 꾸미고, 상태는 Radix가 붙이는 속성으로 꾸밉니다(예: `data-[state=open]:animate-fade-in`, `data-[state=on]:bg-inverse`).
+- 알림 토스트는 sonner의 `toast()`로 띄웁니다. `<Toaster />`는 `AppToaster` 하나뿐이고 모양도 거기서 정합니다. 화면마다 `Toaster`를 두거나 모양을 따로 주지 않습니다.
 - 여러 화면에서 같은 모양으로 쓰는 것은 `src/components/ui/`에 감싼 컴포넌트로 두고, 화면은 그것을 씁니다. 처음 한 곳에서만 쓰면 감싸지 않고 바로 써도 됩니다.
 - `Dialog`에는 `Dialog.Title`이 있어야 합니다(보이지 않게 하려면 `sr-only`). 설명이 없으면 `Dialog.Content`에 `aria-describedby={undefined}`를 줍니다.
 - 날짜 선택은 react-day-picker의 `DayPicker`를 Radix `Popover` 안에 넣어 만듭니다. `timeZone="Asia/Seoul"`과 한국어 locale을 줍니다.

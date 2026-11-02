@@ -4,8 +4,8 @@ import { collectionKeys } from "../api/collections";
 import { connectionKeys } from "../api/connections";
 import type { LatestConnection } from "../api/connections";
 import { useConnectionStore } from "../stores/connectionStore";
+import { useNotificationStore } from "../stores/notificationStore";
 import { useRobotStateStore } from "../stores/robotStateStore";
-import { useToastStore } from "../stores/toastStore";
 import { createFakeSources } from "../test/fakeEventSource";
 import { openStream, SERVER_DELAYED_MS, SERVER_LOST_MS } from "./stream";
 
@@ -15,12 +15,14 @@ function setup() {
   const fake = createFakeSources();
   const queryClient = new QueryClient();
   const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+  const notifyCollection = vi.fn();
   const handle = openStream({
     url: "/api/stream",
     queryClient,
     createSource: fake.createSource,
+    notifyCollection,
   });
-  return { ...fake, queryClient, invalidate, handle };
+  return { ...fake, queryClient, invalidate, notifyCollection, handle };
 }
 
 describe("openStream", () => {
@@ -189,27 +191,30 @@ describe("openStream", () => {
     });
   });
 
-  it("collection 이벤트를 받으면 수거 쿼리를 무효화하고 토스트를 띄운다", () => {
+  it("collection 이벤트를 받으면 수거 쿼리를 무효화하고 새 수거 알림을 띄운다", () => {
     // given
-    const { latest, invalidate } = setup();
-
-    // when
-    latest().emit("collection", {
+    const { latest, invalidate, notifyCollection } = setup();
+    const event = {
       id: 1523,
       event_id: "b7f1c2e0-4a3d-4f8b-9c21-5e6d7a8b9c0d",
       collected_at: "2026-10-19T10:32:20.000+09:00",
       species: "starfish",
       depth_m: null,
-    });
+    };
+
+    // when
+    latest().emit("collection", event);
 
     // then
     expect(invalidate).toHaveBeenCalledWith({ queryKey: collectionKeys.all });
-    expect(useToastStore.getState().toasts).toEqual([
-      expect.objectContaining({
-        title: "새 수거 · 불가사리",
-        description: "10:32:20 · 수거 목록과 요약이 갱신되었습니다",
-        action: { label: "기록 보기", to: "/stats" },
-      }),
+    expect(notifyCollection).toHaveBeenCalledWith(event);
+    expect(useNotificationStore.getState().items).toEqual([
+      {
+        id: 1523,
+        species: "starfish",
+        collectedAt: "2026-10-19T10:32:20.000+09:00",
+        read: false,
+      },
     ]);
   });
 

@@ -231,6 +231,31 @@
   /* 연결 정상 배지의 점. 심장 박동처럼 두 번 뛰고 쉰다(반복). 움직임 줄이기 설정이면 아래 규칙이 멈춘다. */
   --animate-heartbeat: heartbeat 1.2s ease-in-out infinite;
   --animate-heartbeat-ring: heartbeat-ring 1.2s ease-out infinite;
+  /* 숫자가 바뀔 때(수거 요약): 기존 숫자는 위로 빠지고 새 숫자가 아래에서 올라온다. */
+  --animate-roll-out: roll-out 200ms var(--ease-standard) forwards;
+  --animate-roll-in: roll-in 200ms var(--ease-standard);
+
+  @keyframes roll-out {
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-100%);
+    }
+  }
+
+  @keyframes roll-in {
+    from {
+      opacity: 0;
+      transform: translateY(100%);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
 
   @keyframes heartbeat {
     0%,

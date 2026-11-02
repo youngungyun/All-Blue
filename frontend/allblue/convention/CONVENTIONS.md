@@ -375,9 +375,9 @@ import SidebarNav from "./SidebarNav";
 | 통계 기간 탭                | `Tabs`                              |
 | 테마 버튼 묶음              | `ToggleGroup`                       |
 | 리플레이 슬라이더           | `Slider`                            |
-| CSV 다운로드 알림           | `Toast`                             |
 
 - 버튼, 링크, 표처럼 HTML 요소로 충분한 것은 그대로 씁니다.
+- 알림 토스트(새 수거, CSV 다운로드)는 Radix가 아니라 sonner를 씁니다. 레이아웃의 `AppToaster`(`<Toaster />`)가 한 번만 그리고, 어디서든 `toast()`로 띄웁니다. 모양은 `AppToaster`의 `toastOptions`로 통일합니다.
 - import는 통합 패키지에서 합니다: `import { Dialog, ToggleGroup } from "radix-ui";`
 
 ### 3-2. 꾸미기
