@@ -10,7 +10,7 @@
 # 사용법: ./collection-publisher.sh      (종료: Ctrl+C)
 # 환경 변수(모두 선택):
 #   MQTT_HOST(localhost) MQTT_PORT(1883) MQTT_USERNAME(allblue) MQTT_PASSWORD(allblue)
-#   MQTT_TOPIC(robot/collection) PERIOD_SECONDS(5)
+#   MQTT_TOPIC(robot/collection) PERIOD_SECONDS(30)
 #
 # mosquitto_pub가 있으면 그것을, 없으면 로컬 Mosquitto 컨테이너(allblue-mosquitto)를 쓴다.
 
@@ -21,7 +21,7 @@ PORT="${MQTT_PORT:-1883}"
 USERNAME="${MQTT_USERNAME:-allblue}"
 PASSWORD="${MQTT_PASSWORD:-allblue}"
 TOPIC="${MQTT_TOPIC:-robot/collection}"
-PERIOD_SECONDS="${PERIOD_SECONDS:-5}"
+PERIOD_SECONDS="${PERIOD_SECONDS:-30}"
 
 SPECIES=(starfish sea_urchin)
 

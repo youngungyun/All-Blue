@@ -3,7 +3,7 @@
 # 실행하는 발행기 (각각의 페이로드와 주기는 해당 스크립트 참고)
 #   - heartbeat : scripts\heartbeat\heartbeat-publisher.ps1   (robot/heartbeat, 기본 1초)
 #   - state     : scripts\state\state-publisher.ps1           (robot/state, 0.5초)
-#   - collection: scripts\collection\collection-publisher.ps1 (robot/collection, 5초)
+#   - collection: scripts\collection\collection-publisher.ps1 (robot/collection, 30초)
 # 발행기마다 백그라운드 작업(Job)으로 실행하고, 로그는 줄마다 [heartbeat], [state], [collection]을 붙여 출력한다.
 #
 # 사용법: .\robot-simulator.ps1      (종료: Ctrl+C, 모든 발행기가 함께 멈춘다)
@@ -20,7 +20,7 @@ param(
 	[int]$HeartbeatRandomRate = 3,
 	[double]$StatePeriodSeconds = 0.5,
 	[int]$StateSensorFailPercent = 2,
-	[double]$CollectionPeriodSeconds = 5
+	[double]$CollectionPeriodSeconds = 30
 )
 
 $ErrorActionPreference = 'Stop'
