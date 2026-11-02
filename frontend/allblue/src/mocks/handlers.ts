@@ -1,6 +1,10 @@
 import type { AnyHandler } from "msw";
 import { http, HttpResponse } from "msw/http";
-import type { CollectionSummaryResponse } from "../api/collections";
+import type {
+  CollectionHeatmapResponse,
+  CollectionSummaryResponse,
+  CollectionTrendResponse,
+} from "../api/collections";
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL;
 
@@ -14,6 +18,85 @@ const latestConnection = {
 const collectionSummary: CollectionSummaryResponse = {
   today: { starfish: 12, sea_urchin: 5, total: 17 },
   this_week: { starfish: 58, sea_urchin: 21, total: 79 },
+};
+
+/** 명세 3-4 예시. 종은 백엔드 실제 응답처럼 대문자로 둔다. */
+const collectionPage = {
+  items: [
+    {
+      id: 1523,
+      event_id: "b7f1c2e0-4a3d-4f8b-9c21-5e6d7a8b9c0d",
+      collected_at: "2026-10-19T09:35:00.000+09:00",
+      species: "STARFISH",
+      depth_m: 2.35,
+    },
+    {
+      id: 1522,
+      event_id: "a1c9e2f0-0000-4000-8000-000000000001",
+      collected_at: "2026-10-19T09:30:00.000+09:00",
+      species: "SEA_URCHIN",
+      depth_m: null,
+    },
+  ],
+  next_cursor: null,
+};
+
+/** 명세 3-5 예시 */
+const collectionDetail = {
+  ...collectionPage.items[0],
+  received_at: "2026-10-19T09:35:00.180+09:00",
+  image_url: "https://example.com/collections/1523.jpg",
+};
+
+/** 명세 3-7 예시 */
+const collectionTrend: CollectionTrendResponse = {
+  range: "7d",
+  days: [
+    { date: "2026-10-15", starfish: 8, sea_urchin: 3, total: 11 },
+    { date: "2026-10-16", starfish: 0, sea_urchin: 0, total: 0 },
+  ],
+};
+
+/** 명세 3-8 예시 */
+const collectionHeatmap: CollectionHeatmapResponse = {
+  range: "7d",
+  rows: [
+    {
+      date: "2026-10-15",
+      counts: [
+        0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      ],
+    },
+    {
+      date: "2026-10-21",
+      counts: [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        1,
+        0,
+        1,
+        0,
+        0,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+      ],
+    },
+  ],
 };
 
 /**
@@ -31,5 +114,17 @@ export const handlers: AnyHandler[] = [
   ),
   http.get(`${baseUrl}/api/collections/summary`, () =>
     HttpResponse.json(collectionSummary),
+  ),
+  http.get(`${baseUrl}/api/collections/trend`, () =>
+    HttpResponse.json(collectionTrend),
+  ),
+  http.get(`${baseUrl}/api/collections/heatmap`, () =>
+    HttpResponse.json(collectionHeatmap),
+  ),
+  http.get(`${baseUrl}/api/collections/:id`, () =>
+    HttpResponse.json(collectionDetail),
+  ),
+  http.get(`${baseUrl}/api/collections`, () =>
+    HttpResponse.json(collectionPage),
   ),
 ];

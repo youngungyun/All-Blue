@@ -1,0 +1,209 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw/http";
+import { describe, expect, it } from "vitest";
+import { server } from "../../mocks/server";
+import { renderWithProviders } from "../../test/render";
+import StatsPage from "./StatsPage";
+
+const BASE = import.meta.env.VITE_API_BASE_URL;
+
+/** 수거 기록 표의 행을 셀 글자 배열로 읽는다(머리글 제외). */
+function recordRows() {
+  const table = screen.getAllByRole("table").at(-1);
+  if (!table) {
+    throw new Error("표가 없습니다.");
+  }
+  return within(table)
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) =>
+      Array.from(row.querySelectorAll("td"), (cell) => cell.textContent),
+    );
+}
+
+/** 커서에 따라 두 페이지를 돌려주는 목록 응답 */
+function twoPages(cursors: (string | null)[]) {
+  server.use(
+    http.get(`${BASE}/api/collections`, ({ request }) => {
+      const cursor = new URL(request.url).searchParams.get("cursor");
+      cursors.push(cursor);
+      return HttpResponse.json(
+        cursor === null
+          ? {
+              items: [
+                {
+                  id: 2,
+                  event_id: "e2",
+                  collected_at: "2026-10-19T10:00:00.000+09:00",
+                  species: "STARFISH",
+                  depth_m: 1,
+                },
+              ],
+              next_cursor: "c1",
+            }
+          : {
+              items: [
+                {
+                  id: 1,
+                  event_id: "e1",
+                  collected_at: "2026-10-18T10:00:00.000+09:00",
+                  species: "SEA_URCHIN",
+                  depth_m: 2,
+                },
+              ],
+              next_cursor: null,
+            },
+      );
+    }),
+  );
+}
+
+describe("StatsPage", () => {
+  it("추이 합계, 히트맵 칸, 수거 기록을 보여 준다", async () => {
+    // given
+    // when
+    renderWithProviders(<StatsPage />, { route: "/" });
+
+    // then
+    expect(
+      await screen.findByText("기간 합계 11마리 (불가사리 8, 성게 3)"),
+    ).toBeDefined();
+    expect(await screen.findByTitle("10-15 9시 · 4건")).toBeDefined();
+    expect(screen.getByTitle("10-21 14시 · 아직 지나지 않음")).toBeDefined();
+    await screen.findByText("2026-10-19 09:35:00");
+    expect(recordRows()).toEqual([
+      ["2026-10-19 09:35:00", "불가사리", "2.4 m", "상세 보기"],
+      ["2026-10-19 09:30:00", "성게", "-", "상세 보기"],
+    ]);
+  });
+
+  it("다음을 누르면 다음 커서로 받고, 이전으로 돌아오면 다시 부르지 않는다", async () => {
+    // given
+    const user = userEvent.setup();
+    const cursors: (string | null)[] = [];
+    twoPages(cursors);
+    renderWithProviders(<StatsPage />, { route: "/" });
+    await screen.findByText("2026-10-19 10:00:00");
+
+    // when
+    await user.click(screen.getByRole("button", { name: "다음" }));
+    await screen.findByText("2026-10-18 10:00:00");
+    const lastPageNextDisabled = screen
+      .getByRole("button", { name: "다음" })
+      .hasAttribute("disabled");
+    await user.click(screen.getByRole("button", { name: "이전" }));
+
+    // then
+    expect(await screen.findByText("2026-10-19 10:00:00")).toBeDefined();
+    expect(lastPageNextDisabled).toBe(true);
+    expect(cursors).toEqual([null, "c1"]);
+  });
+
+  it("종 필터를 바꾸면 그 종으로 첫 페이지부터 다시 받는다", async () => {
+    // given
+    const user = userEvent.setup();
+    const species: (string | null)[] = [];
+    server.use(
+      http.get(`${BASE}/api/collections`, ({ request }) => {
+        species.push(new URL(request.url).searchParams.get("species"));
+        return HttpResponse.json({ items: [], next_cursor: null });
+      }),
+    );
+    renderWithProviders(<StatsPage />, { route: "/" });
+    await screen.findByText("조건에 맞는 수거 기록이 없습니다.");
+
+    // when
+    await user.click(
+      within(screen.getByRole("radiogroup", { name: "종류" })).getByRole(
+        "radio",
+        { name: "성게" },
+      ),
+    );
+
+    // then
+    await screen.findByText("조건에 맞는 수거 기록이 없습니다.");
+    expect(species).toEqual([null, "SEA_URCHIN"]);
+  });
+
+  it("URL의 기간을 버튼에 보여 주고 KST 하루 경계로 요청한다", async () => {
+    // given
+    const queries: URLSearchParams[] = [];
+    server.use(
+      http.get(`${BASE}/api/collections`, ({ request }) => {
+        queries.push(new URL(request.url).searchParams);
+        return HttpResponse.json({ items: [], next_cursor: null });
+      }),
+    );
+
+    // when
+    renderWithProviders(<StatsPage />, {
+      route: "/?from=2026-10-13&to=2026-10-19",
+    });
+
+    // then
+    await screen.findByText("조건에 맞는 수거 기록이 없습니다.");
+    expect(
+      screen.getByRole("button", { name: "기간 2026-10-13 ~ 2026-10-19" }),
+    ).toBeDefined();
+    expect(queries[0]?.get("from")).toBe("2026-10-13T00:00:00.000+09:00");
+    expect(queries[0]?.get("to")).toBe("2026-10-19T23:59:59.999+09:00");
+  });
+
+  it("URL의 collection으로 상세를 바로 열고 수거 이미지를 보여 준다", async () => {
+    // given
+    // when
+    renderWithProviders(<StatsPage />, { route: "/?collection=1523" });
+
+    // then
+    const dialog = await screen.findByRole("dialog", {
+      name: "수거 당시 이미지",
+    });
+    const image = await within(dialog).findByRole("img");
+    expect(image.getAttribute("alt")).toBe(
+      "2026-10-19 09:35:00에 수거한 불가사리",
+    );
+  });
+
+  it("상세 보기를 누르면 상세가 열리고 닫기로 닫힌다", async () => {
+    // given
+    const user = userEvent.setup();
+    renderWithProviders(<StatsPage />, { route: "/" });
+
+    // when
+    await user.click(
+      await screen.findByRole("button", {
+        name: "2026-10-19 09:35:00 불가사리 상세 보기",
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "닫기" }));
+
+    // then
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("목록을 불러오지 못하면 ProblemDetails를 보여 준다", async () => {
+    // given
+    server.use(
+      http.get(`${BASE}/api/collections`, () =>
+        HttpResponse.json(
+          {
+            title: "Bad Request",
+            status: 400,
+            detail: "기간이 잘못되었습니다.",
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+
+    // when
+    renderWithProviders(<StatsPage />, { route: "/" });
+
+    // then
+    expect(
+      (await screen.findByText(/기간이 잘못되었습니다/)).textContent,
+    ).toContain("HTTP 400 · Bad Request");
+  });
+});

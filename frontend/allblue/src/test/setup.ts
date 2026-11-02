@@ -50,6 +50,15 @@ if (typeof window.matchMedia !== "function") {
     }) satisfies MediaQueryList;
 }
 
+// jsdom에는 ResizeObserver가 없다. Recharts ResponsiveContainer가 크기를 잴 때 쓴다. 크기 변화는 알리지 않는다.
+if (typeof globalThis.ResizeObserver !== "function") {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}
+
 // 핸들러가 없는 요청은 테스트 실패로 처리해 명세에 없는 호출을 바로 드러낸다.
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {

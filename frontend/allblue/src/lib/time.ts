@@ -69,3 +69,47 @@ export function formatAgo(iso: string, now: number): string {
   }
   return `${Math.floor(seconds / 60)}분 전`;
 }
+
+/**
+ * ISO 8601 시각을 KST 기준 `"yyyy-MM-dd HH:mm:ss"`로 표시한다. 수거 기록 표·상세에 쓴다.
+ *
+ * @returns 해석할 수 없으면 `"-"`
+ */
+export function formatKstSeconds(iso: string): string {
+  const date = new TZDate(iso, KST);
+  return isValid(date) ? format(date, "yyyy-MM-dd HH:mm:ss") : "-";
+}
+
+/**
+ * `"yyyy-MM-dd"` 날짜를 `"MM-dd"`로 줄인다. 차트·히트맵 축에 쓴다.
+ * 날짜만 있는 값은 `new Date()`로 바꾸면 UTC 자정이 되므로 문자열로 다룬다.
+ */
+export function formatMonthDay(date: string): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.slice(5) : date;
+}
+
+/**
+ * KST 날짜(`"yyyy-MM-dd"`) 하루의 시작·끝 시각. 수거 기록 기간 검색의 `from`/`to`로 쓴다.
+ *
+ * @returns 끝은 그날 23:59:59.999
+ */
+export function kstDayBounds(date: string): { start: string; end: string } {
+  return {
+    start: `${date}T00:00:00.000+09:00`,
+    end: `${date}T23:59:59.999+09:00`,
+  };
+}
+
+/**
+ * KST 날짜(`"yyyy-MM-dd"`)를 그날 KST 자정의 `Date`로 바꾼다. 날짜 선택기에 넘길 때 쓴다.
+ *
+ * @returns 형식이 틀리면 undefined
+ */
+export function kstDateToDate(date: string): Date | undefined {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return undefined;
+  }
+  // 오프셋 없는 문자열은 실행 환경 시간대로 읽혀서(UTC인 CI에서 9시간 어긋남) KST 오프셋을 직접 붙인다. KST는 서머타임이 없다.
+  const parsed = new Date(`${date}T00:00:00+09:00`);
+  return isValid(parsed) ? parsed : undefined;
+}
