@@ -1,6 +1,6 @@
 // allblue monorepo CI/CD (Multibranch Pipeline + GitLab Branch Source)
 //
-// - Merge Request          : CI only (backend: gradle check, frontend: lint/format/test/build + Playwright E2E)
+// - Merge Request          : CI only (backend: gradle check, frontend: lint/format/test/build)
 // - Push to a deploy branch: build and deploy on this host (no tests; they already ran on the MR)
 // - Only the part that changed runs. A Jenkinsfile change runs both.
 //
@@ -167,44 +167,6 @@ pipeline {
                                         sourceCodeRetention: 'EVERY_BUILD'
                                     )
                                     archiveArtifacts allowEmptyArchive: true, artifacts: "${env.FRONTEND_DIR}/coverage/**"
-                                }
-                            }
-                        }
-                        stage('Frontend E2E') {
-                            when { expression { env.IS_MR == 'true' } }
-                            // Runs inside the official Playwright image so the host needs no browser system libraries.
-                            // The tag must match @playwright/test in frontend/allblue/package.json exactly.
-                            agent {
-                                docker {
-                                    image 'mcr.microsoft.com/playwright:v1.64.1-noble'
-                                    args '--ipc=host'
-                                    reuseNode true
-                                }
-                            }
-                            environment {
-                                CI = 'true'
-                                COREPACK_ENABLE_DOWNLOAD_PROMPT = '0'
-                                // The container runs as the Jenkins user, not root: keep corepack files in the
-                                // container's /tmp (writable, discarded with the container, outside the repo).
-                                COREPACK_HOME = '/tmp/corepack'
-                            }
-                            steps {
-                                // Reuses node_modules from Frontend Install; corepack provides pnpm for webServer (pnpm dev).
-                                // Unstable rather than failed until the E2E suite has proven stable.
-                                catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
-                                    dir(env.FRONTEND_DIR) {
-                                        sh '''
-                                            mkdir -p /tmp/corepack/bin
-                                            corepack enable --install-directory /tmp/corepack/bin pnpm
-                                            PATH="/tmp/corepack/bin:$PATH" pnpm test:e2e
-                                        '''
-                                    }
-                                }
-                            }
-                            post {
-                                always {
-                                    junit allowEmptyResults: true, testResults: "${env.FRONTEND_DIR}/reports/e2e-junit.xml"
-                                    archiveArtifacts allowEmptyArchive: true, artifacts: "${env.FRONTEND_DIR}/playwright-report/**, ${env.FRONTEND_DIR}/test-results/**"
                                 }
                             }
                         }

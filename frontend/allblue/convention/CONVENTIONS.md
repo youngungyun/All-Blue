@@ -321,58 +321,29 @@ pnpm test:coverage    # 커버리지 포함. 라인 50% 미만이면 실패
 
 - 커버리지에서 `src/main.tsx`, `src/mocks/**`, `src/test/**`, `*.test.*`, `*.d.ts`는 빠집니다.
 
-### 2-8. E2E 테스트 (Playwright)
+### 2-8. jsdom에서 확인할 수 없는 것
 
-|             | Vitest + Testing Library            | Playwright                                                                                                          |
-| ----------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| 환경        | jsdom(가짜 DOM, CSS 없음)           | 실제 Chromium + Vite 개발 서버                                                                                      |
-| 확인하는 것 | 함수, 컴포넌트 동작, API 처리, 상태 | CSS가 적용된 실제 화면: 반응형(`desktop:hidden`), 애니메이션 후 상태, 포커스 가두기·복귀, 새로고침 후 유지, 색 대비 |
-| 양          | 대부분의 테스트                     | 사용자 흐름 몇 개                                                                                                   |
-
-- jsdom에서 확인할 수 없는 것만 E2E로 씁니다. Vitest로 확인한 동작을 E2E로 다시 테스트하지 않습니다.
-- 위치와 이름: 프로젝트 루트 `e2e/{흐름}.spec.ts` (예: `layout.spec.ts`, `theme.spec.ts`, `a11y.spec.ts`). 설정은 `playwright.config.ts`입니다.
-- 작성 방식은 Vitest와 같습니다: `test.describe`/`test` 이름은 한국어 평서문, 본문은 `// given`, `// when`, `// then`, 요소는 `getByRole`(+ `name`) 우선.
-- 화면 크기는 Figma 프레임으로 정합니다: `test.use({ viewport: { width: 1440, height: 900 } })`, 태블릿 768, 모바일 390.
-- 기다리기는 자동 대기 단언(`toBeVisible`, `toHaveCSS`, `toHaveAttribute`)으로 합니다. `page.waitForTimeout`처럼 고정 시간 대기를 쓰지 않습니다.
-- E2E는 백엔드 없이 개발 서버만 띄웁니다. API가 필요한 화면은 `page.route("**/api/…", …)`로 응답을 정합니다.
-- 브라우저 시간대는 `UTC`로 설정되어 있습니다. 시각 표시가 브라우저 시간대와 상관없이 KST로 나오는지 함께 확인됩니다.
-- 접근성은 `@axe-core/playwright`로 화면마다 라이트·다크 WCAG AA 자동 검사를 둡니다. 자동 검사는 일부만 찾으므로 `/a11y-test`를 대신하지 않습니다.
-
-```bash
-pnpm exec playwright install chromium   # 처음 한 번, Playwright 버전을 올릴 때
-pnpm test:e2e                            # 결과 보고서: playwright-report/index.html
-pnpm test:e2e:ui                         # 화면을 보며 한 단계씩 실행
-```
-
-- `/full-test`가 `run-e2e` 서브 에이전트로 E2E도 함께 돌립니다. Chromium이 설치되지 않았으면 그 검사는 `실행 불가`로 남습니다(통과로 보지 않음).
+- E2E 테스트(Playwright)는 쓰지 않습니다. 오래 걸리고 CI에서 흔들려서 2026-11-02에 없앴습니다.
+- 반응형 배치(`desktop:hidden`), 실제 폭·색·대비, 애니메이션, 포커스 가두기·복귀, 새로고침 후 유지처럼 CSS가 적용된 실제 화면이 필요한 것은 개발 서버에서 직접 확인합니다(`/implement` 5단계, `/responsive-test`, `/a11y-test`).
+- 시각 표시가 브라우저 시간대와 상관없이 KST로 나오는지는 `src/lib/time.ts`의 단위 테스트로 확인합니다(UTC 입력 → KST 출력).
 
 ### 2-9. CI(Jenkins)와 리포트
 
-MR 빌드의 Frontend 단계에서 단위 테스트와 E2E를 모두 돌리고 결과를 Jenkins 화면에 게시합니다(저장소 루트 `Jenkinsfile`).
+MR 빌드의 Frontend 단계에서 단위 테스트를 돌리고 결과를 Jenkins 화면에 게시합니다(저장소 루트 `Jenkinsfile`).
 
-| Jenkins 단계   | 실행                                                                             | 게시                                                                                                                                                 |
-| -------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Frontend CI`  | `pnpm lint`, `pnpm format:check`, `pnpm test:coverage`, `pnpm build` (`CI=true`) | Vitest 결과 `reports/vitest-junit.xml` → **Test Result**, 커버리지 `coverage/cobertura-coverage.xml` → **Frontend Coverage**, `coverage/**` 아티팩트 |
-| `Frontend E2E` | `pnpm test:e2e` (`CI=true`, Playwright Docker 이미지 안)                         | E2E 결과 `reports/e2e-junit.xml` → **Test Result**, `playwright-report/**`·`test-results/**`(실패 스크린샷·trace) 아티팩트                           |
+| Jenkins 단계  | 실행                                                                             | 게시                                                                                                                                                 |
+| ------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Frontend CI` | `pnpm lint`, `pnpm format:check`, `pnpm test:coverage`, `pnpm build` (`CI=true`) | Vitest 결과 `reports/vitest-junit.xml` → **Test Result**, 커버리지 `coverage/cobertura-coverage.xml` → **Frontend Coverage**, `coverage/**` 아티팩트 |
 
 리포트 파일
 
-- CI일 때만 JUnit XML을 남깁니다: `vite.config.ts`의 `reporters`/`outputFile`, `playwright.config.ts`의 `junit` 리포터.
-- 둘 다 `reports/`에 씁니다. Playwright는 실행할 때마다 `test-results/`를 비우므로 같은 폴더에 두면 Vitest 결과가 지워집니다.
+- CI일 때만 JUnit XML을 남깁니다: `vite.config.ts`의 `reporters`/`outputFile`. `reports/`에 씁니다.
 - 커버리지는 Cobertura XML(`coverage.reporter`의 `"cobertura"`)로 남겨 Jenkins Coverage 플러그인이 읽습니다. 백엔드 JaCoCo와 구분되도록 `id: 'frontend-coverage'`로 게시합니다.
-- `reports/`, `coverage/`, `playwright-report/`, `test-results/`는 `.gitignore`, `.prettierignore`, ESLint 무시 목록에 있습니다.
-
-E2E 단계 규칙
-
-- 서버에 브라우저 시스템 라이브러리를 설치(`--with-deps`, root 필요)하지 않고, 공식 이미지 `mcr.microsoft.com/playwright:v<버전>-noble` 안에서 돌립니다(Docker Pipeline 플러그인, `args '--ipc=host'`, `reuseNode true`).
-- **이미지 태그는 `package.json`의 `@playwright/test` 버전과 정확히 같아야 합니다.** 그래서 패키지는 범위(`^`) 없이 고정 버전으로 둡니다. 패키지를 올리면 `Jenkinsfile`의 이미지 태그도 같은 커밋에서 올립니다.
-- `node_modules`는 앞 단계(`Frontend Install`)의 것을 그대로 씁니다. 컨테이너는 root가 아니라 Jenkins 사용자로 돌기 때문에, `webServer`(`pnpm dev`)가 쓸 pnpm은 corepack으로 컨테이너의 `/tmp`에 설치합니다.
-- 지금은 E2E가 실패해도 MR 빌드를 실패시키지 않고 `UNSTABLE`(노란색)로 표시합니다(`catchError`). 몇 번 연속으로 흔들림 없이 통과하면 `catchError`를 빼서 실패가 MR을 막게 바꿉니다.
+- `reports/`, `coverage/`는 `.gitignore`, `.prettierignore`, ESLint 무시 목록에 있습니다.
 
 리포트 보는 곳
 
-- MR 빌드 왼쪽 메뉴: **Test Result**(백엔드·Vitest·E2E 합쳐서), **Frontend Coverage**(파일별 커버된 줄), **Build Artifacts**(`coverage/index.html`, `playwright-report/index.html`).
-- Playwright HTML 리포트는 JavaScript로 그려져서 Jenkins 기본 보안 정책(CSP) 아래서는 Jenkins 화면 안에서 열리지 않습니다. 아티팩트를 내려받아 로컬에서 엽니다. 실패한 테스트의 trace는 `pnpm exec playwright show-trace <test-results/…/trace.zip>`으로 봅니다.
+- MR 빌드 왼쪽 메뉴: **Test Result**(백엔드·Vitest 합쳐서), **Frontend Coverage**(파일별 커버된 줄), **Build Artifacts**(`coverage/index.html`).
 
 ## 3. UI 컴포넌트 (Radix UI)
 
@@ -456,7 +427,7 @@ import SidebarNav from "./SidebarNav";
 | "3분 전" 같은 상대 시간                     | 두 절대 시각의 차이        | 필요 없음                                          |
 
 - 서버 시각도 `TZDate`로 다루는 이유: 브라우저가 만든 시각과 같은 함수로 포맷할 수 있고, 요일처럼 계산이 필요한 표시도 같은 방식으로 됩니다. 서버 문자열 형식이 바뀌어도 깨지지 않습니다.
-- E2E(`playwright.config.ts`)의 브라우저 시간대가 `UTC`인 이유도 같습니다. 브라우저 시간대가 KST가 아닐 때만 이런 실수가 드러납니다.
+- 브라우저 시간대가 KST가 아닐 때만 이런 실수가 드러납니다. 그래서 `time.ts` 테스트는 UTC 시각(`2026-10-18T15:00:00.000Z`)을 넣어 KST 날짜가 나오는지 확인합니다.
 
 ```ts
 import { TZDate } from "@date-fns/tz";

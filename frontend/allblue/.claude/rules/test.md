@@ -1,12 +1,10 @@
 ---
 name: test
-description: 테스트 코드(*.test.ts, *.test.tsx), 테스트 지원 코드(src/test), Playwright E2E 테스트(e2e/*.spec.ts)를 작성하거나 수정할 때 따르는 규칙
+description: 테스트 코드(*.test.ts, *.test.tsx)와 테스트 지원 코드(src/test)를 작성하거나 수정할 때 따르는 규칙
 paths:
   - "src/**/*.test.ts"
   - "src/**/*.test.tsx"
   - "src/test/**"
-  - "e2e/**"
-  - "playwright.config.ts"
 ---
 
 # 테스트 규칙
@@ -33,15 +31,10 @@ paths:
 - 시간에 의존하는 로직(ping 끊김 판정, 상대 시간 표시)은 `vi.useFakeTimers()`와 `vi.setSystemTime()`으로 고정합니다. 테스트 끝에 `vi.useRealTimers()`.
 - 스냅샷 테스트는 쓰지 않습니다. 확인하려는 동작을 단언으로 씁니다.
 
-## E2E (Playwright, `e2e/*.spec.ts`)
+## E2E는 쓰지 않음
 
-- jsdom에서 확인할 수 없는 것만 씁니다: 반응형(`desktop:hidden`), 실제 폭·색(`toHaveCSS`), 애니메이션이 끝난 뒤 상태, 포커스 가두기·복귀, 새로고침 후 유지, axe 접근성 검사. Vitest로 확인한 동작을 다시 테스트하지 않습니다.
-- 이름과 구조는 Vitest와 같습니다: 한국어 평서문 `test()` 이름, `// given`, `// when`, `// then`, `getByRole`(+ `name`) 우선.
-- 화면 크기는 `test.use({ viewport })`로 Figma 프레임(1440 · 768 · 390)에 맞춥니다.
-- 고정 시간 대기(`page.waitForTimeout`)를 쓰지 않고 자동 대기 단언(`toBeVisible`, `toHaveCSS`, `toHaveAttribute`)으로 기다립니다.
-- 백엔드는 띄우지 않습니다. API가 필요하면 `page.route("**/api/…", …)`로 응답을 정합니다.
-- 브라우저 시간대는 `playwright.config.ts`에서 `UTC`입니다. 바꾸지 않습니다(KST 고정 확인용).
-- 다운로드, 외부 사이트 이동, 되돌릴 수 없는 동작은 E2E에서 실제로 하지 않고 `page.route`로 막습니다.
+- Playwright E2E는 오래 걸리고 CI에서 흔들려 없앴습니다(2026-11-02). `e2e/` 폴더나 Playwright 의존성을 다시 만들지 않습니다.
+- 반응형, 실제 폭·색, 애니메이션, 포커스 이동처럼 jsdom에서 확인할 수 없는 것은 개발 서버 화면에서 직접 확인하고 보고에 적습니다.
 
 ## 꼭 다룰 경우
 

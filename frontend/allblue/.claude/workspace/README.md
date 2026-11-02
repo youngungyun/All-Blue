@@ -15,7 +15,7 @@
 | 종류         | 만드는 스킬        | 파일                                                                                            |
 | ------------ | ------------------ | ----------------------------------------------------------------------------------------------- |
 | `review`     | `/review-code`     | `scope.md`, `review-design.md`, `review-performance.md`, `review-completeness.md`, `summary.md` |
-| `test`       | `/full-test`       | `scope.md`, `run-tests.md`, `run-lint.md`, `run-build.md`, `run-e2e.md`, `summary.md`                         |
+| `test`       | `/full-test`       | `scope.md`, `run-tests.md`, `run-lint.md`, `run-build.md`, `summary.md`                                       |
 | `impl`       | `/implement`       | `scope.md`, `plan.md`, `report.md`, (화면 확인 시) `screenshots/`                               |
 | `mr`         | `/mr`              | `scope.md`, `mr-draft.md`                                                                       |
 | `a11y`       | `/a11y-test`       | `scope.md`, `audit-a11y.md`, `eslint-a11y.json`, `check-a11y-browser.md`, `summary.md`          |

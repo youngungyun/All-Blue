@@ -5,8 +5,4 @@ pnpm-lock.yaml
 public
 .claude/workspace
 
-# Playwright
-Playwright-report
-test-results
-
 reports
