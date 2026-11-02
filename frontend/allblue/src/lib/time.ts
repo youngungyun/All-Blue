@@ -1,5 +1,6 @@
 import { TZDate } from "@date-fns/tz";
 import { format, isValid } from "date-fns";
+import { ko } from "date-fns/locale";
 
 /** 표시 시간대. 서버 시각은 오프셋이 있어 브라우저 시간대와 상관없이 KST로 바꿔 표시한다. */
 export const KST = "Asia/Seoul";
@@ -22,4 +23,26 @@ export function formatKstDateTime(iso: string): string {
 export function formatKstDate(date: Date): string {
   const kstDate = new TZDate(date, KST);
   return isValid(kstDate) ? format(kstDate, "yyyy-MM-dd") : "-";
+}
+
+/**
+ * ISO 8601 시각을 KST 기준 `"HH:mm:ss"`로 표시한다. 토스트, 끊김 배너의 "마지막 수신"에 쓴다.
+ *
+ * @returns 해석할 수 없으면 `"-"`
+ */
+export function formatKstTime(iso: string): string {
+  const date = new TZDate(iso, KST);
+  return isValid(date) ? format(date, "HH:mm:ss") : "-";
+}
+
+/**
+ * 브라우저 현재 시각을 KST 기준 `"yyyy-MM-dd (EEE) HH:mm:ss"`로 표시한다. 헤더 시계에 쓴다.
+ *
+ * @example
+ * formatKstClock(new Date("2026-10-18T15:00:00Z")); // "2026-10-19 (월) 00:00:00"
+ */
+export function formatKstClock(date: Date): string {
+  return format(new TZDate(date, KST), "yyyy-MM-dd (EEE) HH:mm:ss", {
+    locale: ko,
+  });
 }

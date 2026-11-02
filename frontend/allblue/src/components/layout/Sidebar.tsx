@@ -1,4 +1,6 @@
 import { ChevronsLeft, ChevronsRight } from "lucide-react";
+import icon from "../../assets/icon.png";
+import logo from "../../assets/logo.png";
 import { cn } from "../../lib/cn";
 import SidebarNav from "./SidebarNav";
 
@@ -22,15 +24,27 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
         collapsed ? "w-(--layout-sidebar-collapsed)" : "w-(--layout-sidebar)",
       )}
     >
-      <p className="px-3 text-title font-bold text-accent">
-        {collapsed ? "AB" : "All Blue"}
-      </p>
+      {/* 펼치면 글자 로고, 접으면 정사각형 아이콘(40px)을 보여 준다. 높이가 같아 아래 메뉴가 움직이지 않는다. */}
+      <div className="flex h-10 shrink-0 items-center justify-center">
+        {collapsed ? (
+          <img
+            src={icon}
+            alt="All Blue"
+            className="size-10 shrink-0 object-contain"
+          />
+        ) : (
+          <img src={logo} alt="All Blue" className="h-10 w-auto max-w-none" />
+        )}
+      </div>
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={!collapsed}
         aria-label={toggleLabel}
-        className="flex h-(--layout-nav-item-height) items-center gap-3 rounded-card px-3 text-body text-fg-muted transition-colors duration-150 hover:bg-surface-muted"
+        className={cn(
+          "flex h-(--layout-nav-item-height) items-center gap-3 rounded-card text-nav-sm text-fg-muted transition-colors duration-150 hover:bg-surface-muted",
+          collapsed ? "justify-center" : "px-3",
+        )}
       >
         <ToggleIcon className="size-5 shrink-0" aria-hidden="true" />
         {!collapsed && <span>{toggleLabel}</span>}

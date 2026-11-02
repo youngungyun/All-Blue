@@ -1,5 +1,7 @@
 import { Menu } from "lucide-react";
 import { useMatches } from "react-router";
+import ConnectionStatus from "./ConnectionStatus";
+import HeaderClock from "./HeaderClock";
 import ThemeToggle from "./ThemeToggle";
 
 type AppHeaderProps = {
@@ -7,24 +9,30 @@ type AppHeaderProps = {
   onOpenMenu: () => void;
 };
 
-/** 페이지 헤더. 메뉴 버튼, 페이지 제목(h1), 테마 토글을 보여 준다. */
+/**
+ * 페이지 헤더. 메뉴 버튼, 페이지 제목(h1), 로봇·서버 연결 상태, 테마 토글, KST 현재 시각을 보여 준다.
+ * 모바일은 Figma(68:7566)처럼 제목 · 연결 상태 · 테마와 시각의 세 줄로, 태블릿부터는 한 줄로 둔다.
+ */
 export default function AppHeader({ onOpenMenu }: AppHeaderProps) {
   const title = useRouteTitle();
 
   return (
-    <header className="flex min-h-14 items-center gap-3 rounded-card border border-border bg-surface px-4 py-3">
+    <header className="flex min-h-14 flex-wrap items-center gap-3 rounded-card border border-border bg-surface px-4 py-3">
       <button
         type="button"
         onClick={onOpenMenu}
         aria-label="메뉴 열기"
-        className="grid size-8 place-items-center rounded-control text-fg-muted hover:bg-surface-muted desktop:hidden"
+        className="grid size-9 place-items-center rounded-control text-fg-muted hover:bg-surface-muted desktop:hidden"
       >
         <Menu className="size-5" aria-hidden="true" />
       </button>
       <h1 className="text-heading font-bold text-fg">{title}</h1>
-      <div className="ml-auto flex items-center gap-3">
-        {/* 로봇 연결 · 서버 연결 배지와 현재 시각은 SSE 작업에서 추가 */}
-        <ThemeToggle />
+      <div className="flex w-full flex-col gap-3 tablet:ml-auto tablet:w-auto tablet:flex-row tablet:items-center tablet:gap-4">
+        <ConnectionStatus />
+        <div className="flex items-center justify-between gap-4">
+          <ThemeToggle />
+          <HeaderClock />
+        </div>
       </div>
     </header>
   );

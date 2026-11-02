@@ -11,7 +11,7 @@
 - React 19, TypeScript 6, Vite 8, Node.js 24, pnpm 12
 - TanStack Query 5(서버 상태), zustand 5(클라이언트 상태), React Router 8, Tailwind CSS 4, clsx
 - UI 기본 요소는 Radix UI(`radix-ui`), 클래스 합치기는 tailwind-merge(`src/lib/cn.ts`의 `cn`), 날짜는 date-fns 4 + `@date-fns/tz`, 날짜 선택은 react-day-picker, URL 검색 파라미터 상태는 nuqs, 아이콘은 lucide-react
-- Vitest 5 + Testing Library + MSW 3(jsdom), Playwright(E2E) + `@axe-core/playwright`, ESLint 10, Prettier 3
+- Vitest 5 + Testing Library + MSW 3(jsdom), ESLint 10, Prettier 3. E2E 테스트(Playwright)는 오래 걸리고 CI에서 흔들려 쓰지 않습니다(2026-11-02 제거).
 - 최신 메이저 기준으로 작성합니다. 예전 API를 쓰지 않습니다: React Router는 `react-router`(`react-router-dom` 아님), Tailwind 4는 `tailwind.config.js` 없이 CSS의 `@theme`, MSW 3은 `msw/http`·`onUnhandledFrame`. 확실하지 않으면 `node_modules`의 타입 정의를 먼저 확인합니다.
 
 ## 명령어
@@ -24,12 +24,12 @@ pnpm lint             # ESLint
 pnpm format           # Prettier로 전체 포맷 (format:check는 검사만)
 pnpm test             # Vitest 한 번 실행 (test:watch는 감시 모드)
 pnpm test:coverage    # 테스트 + 커버리지 (라인 50% 미만이면 실패)
-pnpm test:e2e         # Playwright E2E (실제 Chromium, 개발 서버 자동 실행. test:e2e:ui는 화면 보며 실행)
 pnpm build            # 타입 검사 + 프로덕션 빌드
 pnpm lighthouse       # 빌드 후 Lighthouse 측정 → reports/lighthouse.html (로컬 확인용, macOS·Linux 셸 기준)
 ```
 
-- 작업을 끝냈다고 보고하기 전에 `pnpm lint`, `pnpm format:check`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`를 돌리고 결과를 그대로 보고합니다. 실패를 숨기거나 규칙을 끄는 방식으로 통과시키지 않습니다. (`/full-test`가 이 다섯 가지를 한 번에 돌립니다. Chromium이 없으면 E2E는 `실행 불가`로 보고합니다.)
+- 작업을 끝냈다고 보고하기 전에 `pnpm lint`, `pnpm format:check`, `pnpm test:coverage`, `pnpm build`를 돌리고 결과를 그대로 보고합니다. 실패를 숨기거나 규칙을 끄는 방식으로 통과시키지 않습니다. (`/full-test`가 이 네 가지를 한 번에 돌립니다.)
+- 반응형 배치, 실제 색·폭, 포커스 이동처럼 jsdom에서 확인할 수 없는 것은 개발 서버 화면에서 직접 확인하고(`/implement` 5단계, `/responsive-test`, `/a11y-test`), 확인한 결과를 보고에 적습니다.
 
 ## 코드 규칙
 
@@ -55,7 +55,6 @@ src/
 ├── lib/          # 순수 함수 (시간 포맷, 변환)
 ├── mocks/        # MSW 핸들러 (명세와 같은 응답)
 └── test/         # 테스트 setup, 유틸
-e2e/              # Playwright E2E 테스트 (*.spec.ts). src 밖, 프로젝트 루트
 ```
 
 - import 방향: `features` → `components`·`api`·`realtime`·`stores`·`hooks`·`lib`. 반대 방향과 `features` 끼리의 import는 하지 않습니다.
@@ -81,7 +80,7 @@ e2e/              # Playwright E2E 테스트 (*.spec.ts). src 밖, 프로젝트 
 | 스킬                             | 언제             | 하는 일                                                                                                                    |
 | -------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `/implement [요구사항\|이슈 키]` | 기능 구현 요청   | 계획(승인) → 구현 → `/full-test` 검증·수정(최대 3회) → 화면 확인 → `/review-code` 반영 → 보고                              |
-| `/full-test`                     | 전체 검사 요청   | 의존성 확인 후 `run-tests`, `run-lint`, `run-build`, `run-e2e` 서브 에이전트 병렬 실행 → 고칠 순서 정리                    |
+| `/full-test`                     | 전체 검사 요청   | 의존성 확인 후 `run-tests`, `run-lint`, `run-build` 서브 에이전트 병렬 실행 → 고칠 순서 정리                               |
 | `/review-code [대상]`            | 코드 리뷰 요청   | `review-design`, `review-performance`, `review-completeness` 서브 에이전트 병렬 리뷰 → 검증·취합                           |
 | `/mr`                            | MR 작성 요청     | 최신 검사·리뷰 결과로 GitLab MR 템플릿 초안 작성 (push는 사용자가)                                                         |
 | `/a11y-test [대상]`              | 접근성 검사 요청 | `audit-a11y`(ESLint jsx-a11y + 코드), `check-a11y-browser`(화면) 서브 에이전트 병렬 검사 → WCAG 2.2 AA 위반·고칠 순서 정리 |

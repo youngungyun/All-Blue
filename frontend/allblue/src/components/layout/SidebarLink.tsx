@@ -30,7 +30,9 @@ export default function SidebarLink({
       title={collapsed ? label : undefined}
       className={({ isActive }) =>
         cn(
-          "flex h-(--layout-nav-item-height) items-center gap-3 rounded-card px-3 text-body-lg transition-colors duration-150",
+          "flex h-(--layout-nav-item-height) items-center gap-3 rounded-card text-nav transition-colors duration-150",
+          // 접으면 아이콘을 가운데 둬서 현재 메뉴 배경이 좌우 대칭이 되게 한다.
+          collapsed ? "justify-center" : "px-3",
           isActive
             ? "bg-accent-subtle font-bold text-accent"
             : "text-fg hover:bg-surface-muted",

@@ -39,11 +39,11 @@ allowed-tools: Agent, AskUserQuestion, Read, Write, Edit, Grep, Glob, Bash(node 
 
 ## 만들 것·고칠 것
 
-- 종류 — 경로 — 역할 (예: 서브 에이전트 — .claude/agents/run-e2e.md — E2E 테스트 실행 결과 정리)
+- 종류 — 경로 — 역할 (예: 서브 에이전트 — .claude/agents/run-build.md — 타입 검사·빌드 결과 정리)
 
 ## 흐름
 
-- 누가 무엇을 부르는지, 실행 폴더 종류 이름, 주고받는 파일 이름 (예: /e2e-test → run-e2e → e2e-{시각}/run-e2e.md → summary.md)
+- 누가 무엇을 부르는지, 실행 폴더 종류 이름, 주고받는 파일 이름 (예: /full-test → run-build → test-{시각}/run-build.md → summary.md)
 
 ## 권한
 

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatKstDate, formatKstDateTime } from "./time";
+import {
+  formatKstClock,
+  formatKstDate,
+  formatKstDateTime,
+  formatKstTime,
+} from "./time";
 
 describe("formatKstDateTime", () => {
   it("KST 오프셋 시각을 그대로 표시한다", () => {
@@ -68,5 +73,42 @@ describe("formatKstDate", () => {
 
     // then
     expect(formatted).toBe("-");
+  });
+});
+
+describe("formatKstTime", () => {
+  it("KST 자정 시각을 00:00:00으로 표시한다", () => {
+    // given
+    const iso = "2026-10-19T00:00:00.000+09:00";
+
+    // when
+    const formatted = formatKstTime(iso);
+
+    // then
+    expect(formatted).toBe("00:00:00");
+  });
+
+  it("해석할 수 없는 값이면 -를 돌려준다", () => {
+    // given
+    const iso = "not-a-date";
+
+    // when
+    const formatted = formatKstTime(iso);
+
+    // then
+    expect(formatted).toBe("-");
+  });
+});
+
+describe("formatKstClock", () => {
+  it("KST 자정 전의 UTC 시각을 KST 다음 날짜와 한국어 요일로 표시한다", () => {
+    // given
+    const date = new Date("2026-10-18T15:00:00.000Z");
+
+    // when
+    const formatted = formatKstClock(date);
+
+    // then
+    expect(formatted).toBe("2026-10-19 (월) 00:00:00");
   });
 });
