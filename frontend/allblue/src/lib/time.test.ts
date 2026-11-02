@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatAgo,
   formatKstClock,
   formatKstDate,
   formatKstDateTime,
@@ -110,5 +111,32 @@ describe("formatKstClock", () => {
 
     // then
     expect(formatted).toBe("2026-10-19 (월) 00:00:00");
+  });
+});
+
+describe("formatAgo", () => {
+  const now = Date.parse("2026-10-19T09:35:10.000+09:00");
+
+  it("지난 시간을 초·분 단위로 표시한다", () => {
+    // given
+    // when
+    // then
+    expect(formatAgo("2026-10-19T09:35:07.400+09:00", now)).toBe("2초 전");
+    expect(formatAgo("2026-10-19T09:33:00.000+09:00", now)).toBe("2분 전");
+  });
+
+  it("1초 미만이거나 시계가 어긋나 미래 시각이면 방금으로 본다", () => {
+    // given
+    // when
+    // then
+    expect(formatAgo("2026-10-19T09:35:09.500+09:00", now)).toBe("방금");
+    expect(formatAgo("2026-10-19T09:35:12.000+09:00", now)).toBe("방금");
+  });
+
+  it("해석할 수 없으면 -를 돌려준다", () => {
+    // given
+    // when
+    // then
+    expect(formatAgo("not-a-date", now)).toBe("-");
   });
 });

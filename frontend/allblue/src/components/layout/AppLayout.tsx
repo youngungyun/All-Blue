@@ -2,10 +2,10 @@ import { useState } from "react";
 import { Outlet } from "react-router";
 import { useApplyTheme } from "../../hooks/useApplyTheme";
 import AppHeader from "./AppHeader";
+import AppToaster from "./AppToaster";
 import MenuDrawer from "./MenuDrawer";
 import ServerAlertBanner from "./ServerAlertBanner";
 import Sidebar from "./Sidebar";
-import ToastHost from "./ToastHost";
 
 /**
  * 모든 화면의 공통 틀. 사이드바(데스크톱), 메뉴 서랍(그보다 좁은 화면), 서버 경고 배너, 헤더, `<main>`, 알림 토스트로 이뤄진다.
@@ -30,7 +30,7 @@ export default function AppLayout() {
           <Outlet />
         </main>
       </div>
-      <ToastHost />
+      <AppToaster />
     </div>
   );
 }

@@ -1,0 +1,283 @@
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
+import { http, HttpResponse } from "msw/http";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { RobotState } from "../../api/robots";
+import { server } from "../../mocks/server";
+import { STALL_MS, STATS_INTERVAL_MS } from "../../realtime/whep";
+import { useRobotStateStore } from "../../stores/robotStateStore";
+import {
+  createFakePeers,
+  fakeMediaStream,
+} from "../../test/fakePeerConnection";
+import CameraCard from "./CameraCard";
+
+const WHEP_URL = "http://localhost:8889/robot-cam/whep";
+let sessionCount = 0;
+
+/** 미디어 서버가 `postStatus`로 응답하게 한다. */
+function mediaServer(postStatus = 201) {
+  sessionCount += 1;
+  const sessionPath = `/robot-cam/whep/camera-${sessionCount}`;
+  server.use(
+    http.post(WHEP_URL, () =>
+      postStatus === 201
+        ? new HttpResponse("v=0 answer", {
+            status: 201,
+            headers: { Location: sessionPath },
+          })
+        : new HttpResponse(null, { status: postStatus }),
+    ),
+    http.delete(`http://localhost:8889${sessionPath}`, () =>
+      HttpResponse.text(""),
+    ),
+  );
+}
+
+/** 미뤄 둔 작업(연결 시도, 통계 확인)을 시간을 `ms`만큼 흘리며 돌린다. */
+async function advance(ms = 0) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+    await vi.advanceTimersByTimeAsync(0);
+  });
+}
+
+/**
+ * 버튼을 누른다. 가짜 타이머에서는 userEvent가 내부의 setTimeout(0)을 기다리다 멈춰서 fireEvent를 쓴다.
+ */
+function click(element: HTMLElement) {
+  act(() => {
+    fireEvent.click(element);
+  });
+}
+
+function renderCard() {
+  const fake = createFakePeers();
+  const view = render(
+    <CameraCard createPeerConnection={fake.createPeerConnection} />,
+  );
+  return { ...fake, view };
+}
+
+/** 헤더의 스트리밍 상태 배지 글자 */
+function badge() {
+  return screen.getByText("스트리밍 상태").nextElementSibling?.textContent;
+}
+
+/** 영상 영역(전체화면이 되는 요소) */
+function stage() {
+  const element =
+    screen.getByLabelText("로봇 카메라 실시간 영상").parentElement;
+  if (element === null) {
+    throw new Error("영상 영역이 없습니다.");
+  }
+  return element;
+}
+
+describe("CameraCard", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "warn").mockImplementation(() => {
+      // 실패 경로를 일부러 만든다.
+    });
+  });
+  afterEach(async () => {
+    // 공통 setup의 cleanup보다 먼저 카드를 내리고, 그때 보낸 세션 DELETE가 이 테스트의 핸들러에서 끝나도록 기다린다.
+    cleanup();
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
+    vi.useRealTimers();
+    // 전체화면 테스트가 jsdom에 붙인 함수를 다음 테스트에 남기지 않는다.
+    Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
+  });
+
+  it("연결하는 동안 연결 중 배지와 문구를 보여 준다", async () => {
+    // given
+    mediaServer();
+
+    // when
+    renderCard();
+    await advance();
+
+    // then
+    expect(badge()).toBe("연결 중");
+    expect(screen.getByText("영상 연결 중…")).toBeDefined();
+  });
+
+  it("프레임이 들어오면 정상 배지와 LIVE, 현재 수심을 보여 준다", async () => {
+    // given
+    mediaServer();
+    const { latest } = renderCard();
+    await advance();
+    act(() => latest().emitTrack(fakeMediaStream()));
+    const state: RobotState = {
+      ts: "2026-10-19T09:35:00.000+09:00",
+      depth_m: 12.44,
+      q: null,
+      rc: "stop",
+    };
+    act(() => useRobotStateStore.getState().receive(state));
+
+    // when
+    latest().framesDecoded = 1;
+    await advance(STATS_INTERVAL_MS);
+
+    // then
+    expect(badge()).toBe("정상");
+    expect(screen.getByText("LIVE")).toBeDefined();
+    expect(screen.getByText("수심 12.4 m")).toBeDefined();
+    expect(screen.queryByText("영상 연결 중…")).toBeNull();
+  });
+
+  it("새 프레임이 끊기면 영상 정지 배지와 마지막 화면 안내를 보여 준다", async () => {
+    // given
+    mediaServer();
+    const { latest } = renderCard();
+    await advance();
+    latest().framesDecoded = 1;
+    await advance(STATS_INTERVAL_MS);
+
+    // when
+    await advance(STALL_MS + STATS_INTERVAL_MS);
+
+    // then
+    expect(badge()).toBe("영상 정지");
+    expect(screen.queryByText("LIVE")).toBeNull();
+    expect(
+      screen.getByText(
+        "새 영상이 들어오지 않습니다. 마지막 화면을 보여 주는 중입니다.",
+      ),
+    ).toBeDefined();
+  });
+
+  it("연결에 실패하면 끊김만 알리고 버튼 없이 스스로 다시 붙는다", async () => {
+    // given
+    mediaServer(404);
+    const { peers } = renderCard();
+    await advance();
+
+    // when
+    const failed = {
+      badge: badge(),
+      message: screen.queryByText("영상을 받을 수 없습니다.") !== null,
+      buttons: screen.queryAllByRole("button").length,
+    };
+    await advance(2_000);
+
+    // then
+    expect(failed).toEqual({ badge: "끊김", message: true, buttons: 0 });
+    expect(peers).toHaveLength(2);
+  });
+
+  it("영상 영역을 누른 뒤 Space를 누르면 멈추고 다시 누르면 재생한다", async () => {
+    // given
+    mediaServer();
+    const { latest } = renderCard();
+    await advance();
+    latest().framesDecoded = 1;
+    await advance(STATS_INTERVAL_MS);
+    fireEvent.pointerDown(stage());
+
+    // when
+    fireEvent.keyDown(document.body, { code: "Space", key: " " });
+    const pausedChip = screen.queryByText("일시정지");
+    fireEvent.keyDown(document.body, { code: "KeyK", key: "k" });
+
+    // then
+    expect(pausedChip).not.toBeNull();
+    expect(screen.queryByText("일시정지")).toBeNull();
+    expect(screen.getByText("LIVE")).toBeDefined();
+  });
+
+  it("영상 영역 밖을 누른 뒤에는 Space를 가로채지 않는다", async () => {
+    // given
+    mediaServer();
+    const { latest } = renderCard();
+    await advance();
+    latest().framesDecoded = 1;
+    await advance(STATS_INTERVAL_MS);
+    fireEvent.pointerDown(stage());
+    fireEvent.pointerDown(document.body);
+
+    // when
+    const notPrevented = fireEvent.keyDown(document.body, {
+      code: "Space",
+      key: " ",
+    });
+
+    // then
+    expect(notPrevented).toBe(true);
+    expect(screen.queryByText("일시정지")).toBeNull();
+  });
+
+  it("재생 중에 일시정지를 누르면 멈추고 다시 누르면 재생한다", async () => {
+    // given
+    mediaServer();
+    const { latest } = renderCard();
+    await advance();
+    latest().framesDecoded = 1;
+    await advance(STATS_INTERVAL_MS);
+
+    // when
+    click(screen.getByRole("button", { name: "영상 일시정지" }));
+    const pausedChip = screen.queryByText("일시정지");
+    click(screen.getByRole("button", { name: "영상 재생" }));
+
+    // then
+    expect(pausedChip).not.toBeNull();
+    expect(screen.getByRole("button", { name: "영상 일시정지" })).toBeDefined();
+    expect(screen.getByText("LIVE")).toBeDefined();
+  });
+
+  it("브라우저가 WebRTC를 지원하지 않으면 재생할 수 없다고 알린다", async () => {
+    // given
+    // when
+    render(<CameraCard createPeerConnection={() => null} />);
+    await advance();
+
+    // then
+    expect(badge()).toBe("재생 불가");
+    expect(
+      screen.getByText("이 브라우저에서는 실시간 영상을 재생할 수 없습니다."),
+    ).toBeDefined();
+  });
+
+  it("영상 안의 전체화면 버튼과 F 키로 영상 영역을 전체화면으로 연다", async () => {
+    // given
+    const requestFullscreen = vi.fn(() => Promise.resolve());
+    HTMLElement.prototype.requestFullscreen = requestFullscreen;
+    mediaServer();
+    renderCard();
+    await advance();
+    const button = screen.getByRole("button", { name: "전체화면으로 보기" });
+
+    // when
+    click(button);
+    fireEvent.pointerDown(stage());
+    fireEvent.keyDown(document.body, { code: "KeyF", key: "f" });
+
+    // then
+    expect(stage().contains(button)).toBe(true);
+    expect(requestFullscreen).toHaveBeenCalledTimes(2);
+    expect(requestFullscreen.mock.contexts).toEqual([stage(), stage()]);
+  });
+
+  it("카드가 사라지면 영상 연결과 트랙을 정리한다", async () => {
+    // given
+    mediaServer();
+    const { latest, view } = renderCard();
+    await advance();
+
+    // when
+    view.unmount();
+
+    // then
+    expect(latest().closed).toBe(true);
+    expect(latest().track.stopped).toBe(true);
+  });
+});

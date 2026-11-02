@@ -106,6 +106,25 @@ frontend/allblue
 
 - 커밋이나 MR 전에 `pnpm lint`, `pnpm format:check`, `pnpm test:coverage`, `pnpm build`가 통과하는지 확인하세요.
 
+### 카메라 테스트 영상 송출
+
+로봇 없이 카메라 카드를 확인할 때 테스트 영상을 로컬 MediaMTX의 `robot-cam` 경로로 보냅니다. `ffmpeg`와 로컬 MediaMTX(`backend/allblue`에서 `docker compose up -d`)가 필요합니다.
+
+```bash
+# macOS, Linux
+./scripts/test-stream.sh [영상 파일]
+```
+
+```powershell
+# Windows (PowerShell)
+.\scripts\test-stream.ps1 [-File <영상 파일>]
+```
+
+- 종료는 `Ctrl+C`입니다. 송출이 끊기면 3초 뒤 다시 보냅니다.
+- 영상 파일을 주지 않으면 ffmpeg 테스트 패턴을 보냅니다. 왼쪽 위에 송출 시각과 프레임 번호가 찍혀서 지연을 대략 볼 수 있습니다.
+- 해상도·프레임·비트레이트는 환경 변수 `SIZE`(1280x720), `FPS`(30), `BITRATE`(2M)로, 송출 주소는 `RTSP_URL`(`rtsp://127.0.0.1:8554/robot-cam`)로 바꿉니다.
+- 송출을 멈추면 대시보드가 2초 뒤 "영상 정지", 10초 뒤 연결 실패로 바뀌는 것도 확인할 수 있습니다.
+
 ## 성능 측정 (Lighthouse)
 
 [Lighthouse](https://developer.chrome.com/docs/lighthouse)로 빌드 결과의 성능, 접근성, 권장사항, SEO 점수를 측정합니다. 로컬에서 확인하는 용도이고 CI에서는 돌리지 않습니다.

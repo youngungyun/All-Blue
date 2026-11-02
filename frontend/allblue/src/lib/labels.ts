@@ -1,5 +1,7 @@
 import type { Species } from "../api/collections";
 import type { ConnectionState } from "../api/connections";
+import type { RcCommand } from "../api/robots";
+import type { VideoStatus } from "../realtime/whep";
 import type { ServerLink } from "../stores/connectionStore";
 
 /** 상태 배지 색. `index.css`의 `ok`·`warn`·`bad`·`unknown` 토큰과 같다. */
@@ -28,4 +30,24 @@ export const SERVER_LINK_VIEW: Record<ServerLink, StatusView> = {
   normal: { tone: "ok", label: "정상" },
   delayed: { tone: "warn", label: "지연" },
   disconnected: { tone: "bad", label: "끊김" },
+};
+
+/** RC 명령 칩 순서와 이름. `no_signal`은 칩이 아니라 "RC 신호 없음" 문구로 보여 준다. */
+export const RC_COMMAND_CHIPS: { command: RcCommand; label: string }[] = [
+  { command: "stop", label: "정지" },
+  { command: "forward", label: "전진" },
+  { command: "backward", label: "후진" },
+  { command: "left", label: "좌회전" },
+  { command: "right", label: "우회전" },
+  { command: "up", label: "상승" },
+  { command: "down", label: "하강" },
+];
+
+/** 카메라 영상 상태 → 배지. Figma 상태 정의(2:2)의 "영상 스트리밍" */
+export const VIDEO_STATUS_VIEW: Record<VideoStatus, StatusView> = {
+  connecting: { tone: "unknown", label: "연결 중" },
+  live: { tone: "ok", label: "정상" },
+  stalled: { tone: "warn", label: "영상 정지" },
+  failed: { tone: "bad", label: "끊김" },
+  unsupported: { tone: "unknown", label: "재생 불가" },
 };
