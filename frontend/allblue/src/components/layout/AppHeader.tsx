@@ -12,7 +12,8 @@ type AppHeaderProps = {
 
 /**
  * 페이지 헤더. 메뉴 버튼, 페이지 제목(h1), 로봇·서버 연결 상태, 테마 토글, KST 현재 시각을 보여 준다.
- * 모바일은 Figma(68:7566)처럼 제목 · 연결 상태 · 테마와 시각의 세 줄로, 태블릿부터는 한 줄로 둔다.
+ * 모바일은 제목과 알림 · 연결 상태 · 테마와 시각의 세 줄로, 태블릿부터는 한 줄로 둔다.
+ * 모바일 연결 상태 줄은 두 칸이 폭을 다 써야 글자가 세로로 쌓이지 않아서, 알림 버튼을 제목 줄로 올렸다.
  */
 export default function AppHeader({ onOpenMenu }: AppHeaderProps) {
   const title = useRouteTitle();
@@ -28,9 +29,12 @@ export default function AppHeader({ onOpenMenu }: AppHeaderProps) {
         <Menu className="size-5" aria-hidden="true" />
       </button>
       <h1 className="text-heading font-bold text-fg">{title}</h1>
-      <div className="flex w-full flex-col gap-3 tablet:ml-auto tablet:w-auto tablet:flex-row tablet:items-center tablet:gap-4">
-        <div className="flex items-center gap-2 tablet:gap-4">
-          <NotificationBell />
+      {/* 모바일은 제목 줄 오른쪽 끝, 태블릿부터는 연결 상태 바로 앞에 온다. */}
+      <div className="ml-auto">
+        <NotificationBell />
+      </div>
+      <div className="flex w-full flex-col gap-3 tablet:w-auto tablet:flex-row tablet:items-center tablet:gap-4">
+        <div className="flex items-center">
           <ConnectionStatus />
         </div>
         <div className="flex items-center justify-between gap-4">

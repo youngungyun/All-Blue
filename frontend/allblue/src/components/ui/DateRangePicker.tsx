@@ -3,6 +3,7 @@ import { Popover } from "radix-ui";
 import { DayPicker } from "react-day-picker";
 import type { DateRange } from "react-day-picker";
 import { ko } from "react-day-picker/locale";
+import { cn } from "../../lib/cn";
 import { formatKstDate, KST } from "../../lib/time";
 
 type DateRangePickerProps = {
@@ -24,6 +25,7 @@ function rangeText(range: DateRange | undefined): string {
 /**
  * 시작일과 종료일을 달력 하나에서 고르는 팝오버. 달력은 KST 기준으로 그린다.
  * react-day-picker 기본 CSS는 쓰지 않고 `classNames`로 토큰 색을 입힌다.
+ * 버튼은 기간 전체(`yyyy-MM-dd ~ yyyy-MM-dd`)가 들어가는 폭으로 고정해, 날짜를 골라도 옆 필터가 밀리지 않게 한다.
  */
 export default function DateRangePicker({
   label,
@@ -36,10 +38,15 @@ export default function DateRangePicker({
     <Popover.Root>
       <Popover.Trigger
         aria-label={`${label} ${text}`}
-        className="inline-flex h-(--layout-control-height) cursor-pointer items-center gap-2 rounded-control border border-border-strong bg-surface px-3 text-body tabular-nums transition-colors duration-150 hover:bg-surface-muted"
+        className="inline-flex h-(--layout-control-height) w-60 max-w-full cursor-pointer items-center gap-2 rounded-control border border-border-strong bg-surface px-3 text-body tabular-nums transition-colors duration-150 hover:bg-surface-muted"
       >
-        <Calendar className="size-4 text-fg-muted" aria-hidden="true" />
-        <span className={value?.from ? "text-fg" : "text-fg-muted"}>
+        <Calendar
+          className="size-4 shrink-0 text-fg-muted"
+          aria-hidden="true"
+        />
+        <span
+          className={cn("truncate", value?.from ? "text-fg" : "text-fg-muted")}
+        >
           {text}
         </span>
       </Popover.Trigger>
