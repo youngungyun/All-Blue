@@ -1,11 +1,15 @@
-import type { CSSProperties } from "react";
-import type { Quaternion } from "../../api/robots";
-import { quaternionToCssMatrix } from "../../lib/attitude";
-import { cn } from "../../lib/cn";
+import type { CSSProperties, ReactNode } from "react";
+import type { Quaternion } from "../api/robots";
+import { quaternionToCssMatrix } from "../lib/attitude";
+import { cn } from "../lib/cn";
 
 type AttitudeViewerProps = {
   /** 로봇 자세. null이면 회전 없이 흐리게 보여 준다. */
   q: Quaternion | null;
+  /** 높이 같은 바깥 모양. 기본 높이는 `h-52` */
+  className?: string;
+  /** 그림 위에 겹쳐 둘 것(리플레이 시각 표시 등) */
+  children?: ReactNode;
 };
 
 /** 로봇 몸체 크기(px): 폭(로봇 y), 길이(로봇 x, 화면 세로), 높이(로봇 z) */
@@ -81,11 +85,18 @@ const FACES: { name: string; style: CSSProperties; className: string }[] = [
  * 숫자(roll·pitch·yaw)는 카드에 따로 있으므로 이 그림은 스크린 리더에서 숨긴다.
  * 0.5초마다 바뀌는 값이라 전환 효과를 넣지 않는다.
  */
-export default function AttitudeViewer({ q }: AttitudeViewerProps) {
+export default function AttitudeViewer({
+  q,
+  className,
+  children,
+}: AttitudeViewerProps) {
   return (
     <div
       aria-hidden="true"
-      className="relative grid h-52 place-items-center overflow-hidden rounded-card bg-linear-to-b from-viewer-top via-viewer-mid to-viewer-bottom"
+      className={cn(
+        "relative grid h-52 place-items-center overflow-hidden rounded-card bg-linear-to-b from-viewer-top via-viewer-mid to-viewer-bottom",
+        className,
+      )}
       style={{ perspective: 600 }}
     >
       <span className="absolute top-2 left-3 text-caption font-bold text-white">
@@ -119,6 +130,7 @@ export default function AttitudeViewer({ q }: AttitudeViewerProps) {
           자세 정보 없음
         </span>
       )}
+      {children}
     </div>
   );
 }

@@ -14,6 +14,67 @@ const latestConnection = {
   since_last_heartbeat_ms: 153,
 };
 
+/** `GET /api/connections/summary` 백엔드 실제 응답 형태 */
+const connectionSummary = {
+  uptime_ratio: 0.967,
+  disconnect_count: 1,
+  avg_disconnect_ms: 2_580_000,
+  max_disconnect_ms: 2_580_000,
+  last_disconnect: {
+    started_at: "2026-10-19T00:13:03.000+09:00",
+    ongoing: false,
+  },
+};
+
+/** `GET /api/connections/timeline` 백엔드 실제 응답 형태. 상태는 대문자로 온다. */
+const connectionTimeline = {
+  window_start: "2026-10-18T10:32:00.000+09:00",
+  window_end: "2026-10-19T10:32:00.000+09:00",
+  segments: [
+    {
+      state: "NORMAL",
+      start: "2026-10-18T10:32:00.000+09:00",
+      end: "2026-10-19T00:13:03.000+09:00",
+    },
+    {
+      state: "DISCONNECTED",
+      start: "2026-10-19T00:13:03.000+09:00",
+      end: "2026-10-19T00:56:15.000+09:00",
+    },
+    {
+      state: "NORMAL",
+      start: "2026-10-19T00:56:15.000+09:00",
+      end: null,
+    },
+  ],
+};
+
+/** `GET /api/robots/replay` 백엔드 실제 응답 형태(10초 간격 3건) */
+const robotReplay = {
+  from: "2026-10-19T09:35:00.000+09:00",
+  to: "2026-10-19T10:35:00.000+09:00",
+  samples: [
+    {
+      ts: "2026-10-19T10:00:00.000+09:00",
+      depth_m: 1.2,
+      q: { w: 1, x: 0, y: 0, z: 0 },
+      rc: "forward",
+    },
+    {
+      ts: "2026-10-19T10:00:10.000+09:00",
+      depth_m: null,
+      q: null,
+      rc: "no_signal",
+    },
+    {
+      ts: "2026-10-19T10:00:20.000+09:00",
+      depth_m: 3.5,
+      q: { w: 1, x: 0, y: 0, z: 0 },
+      rc: "up",
+    },
+  ],
+};
+
 /** 명세 3-3 예시 */
 const collectionSummary: CollectionSummaryResponse = {
   today: { starfish: 12, sea_urchin: 5, total: 17 },
@@ -111,6 +172,15 @@ export const handlers: AnyHandler[] = [
   ),
   http.get(`${baseUrl}/api/connections/latest`, () =>
     HttpResponse.json(latestConnection),
+  ),
+  http.get(`${baseUrl}/api/connections/summary`, () =>
+    HttpResponse.json(connectionSummary),
+  ),
+  http.get(`${baseUrl}/api/connections/timeline`, () =>
+    HttpResponse.json(connectionTimeline),
+  ),
+  http.get(`${baseUrl}/api/robots/replay`, () =>
+    HttpResponse.json(robotReplay),
   ),
   http.get(`${baseUrl}/api/collections/summary`, () =>
     HttpResponse.json(collectionSummary),

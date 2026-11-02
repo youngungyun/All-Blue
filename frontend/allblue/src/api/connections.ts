@@ -101,3 +101,99 @@ export function useLatestConnection() {
     staleTime: Infinity,
   });
 }
+
+/**
+ * `GET /api/connections/summary` 응답. 최근 24시간 기준이다.
+ *
+ * @see docs/communication_spec.md "3-9. 연결 상태 요약"
+ */
+export type ConnectionSummaryResponse = {
+  /** 가동률(0~1). 판단할 기록이 없으면 null */
+  uptime_ratio: number | null;
+  disconnect_count: number;
+  /** 평균 끊김 시간(ms) */
+  avg_disconnect_ms: number;
+  /** 가장 긴 끊김 시간(ms) */
+  max_disconnect_ms: number;
+  /** 가장 최근 끊김. 24시간 동안 끊긴 적이 없으면 null */
+  last_disconnect: {
+    /** 끊김 시작 시각 (ISO 8601, KST 오프셋) */
+    started_at: string;
+    /** 지금도 끊겨 있는지 */
+    ongoing: boolean;
+  } | null;
+};
+
+/** 타임라인 구간 하나 */
+export type ConnectionSegment = {
+  state: ConnectionState;
+  /** 구간 시작 (ISO 8601, KST 오프셋) */
+  start: string;
+  /** 구간 끝. 진행 중인 마지막 구간이면 null */
+  end: string | null;
+};
+
+/**
+ * `GET /api/connections/timeline` 응답. 최근 24시간을 상태별 구간으로 나눈다. 구간 상태는 맞춘 값(소문자)이다.
+ *
+ * @see docs/communication_spec.md "3-10. 연결 상태 타임라인"
+ */
+export type ConnectionTimelineResponse = {
+  window_start: string;
+  window_end: string;
+  segments: ConnectionSegment[];
+};
+
+type ConnectionTimelineBody = Omit<ConnectionTimelineResponse, "segments"> & {
+  /** 상태가 대문자(`"NORMAL"`)로 온다. */
+  segments: (Omit<ConnectionSegment, "state"> & { state: string })[];
+};
+
+/**
+ * 최근 24시간 연결 상태 요약을 가져온다.
+ *
+ * @throws {ApiError} 응답이 2xx가 아닐 때
+ */
+export function fetchConnectionSummary(
+  signal?: AbortSignal,
+): Promise<ConnectionSummaryResponse> {
+  return apiGet<ConnectionSummaryResponse>("/api/connections/summary", signal);
+}
+
+/**
+ * 최근 24시간 연결 상태 타임라인을 가져온다.
+ *
+ * @returns 모르는 상태 값의 구간은 `"unknown"`으로 둔다.
+ * @throws {ApiError} 응답이 2xx가 아닐 때
+ */
+export async function fetchConnectionTimeline(
+  signal?: AbortSignal,
+): Promise<ConnectionTimelineResponse> {
+  const body = await apiGet<ConnectionTimelineBody>(
+    "/api/connections/timeline",
+    signal,
+  );
+  return {
+    ...body,
+    segments: body.segments.map((segment) => ({
+      ...segment,
+      state: toConnectionState(segment.state) ?? "unknown",
+    })),
+  };
+}
+
+/** 연결 상태 요약 쿼리. SSE `connection` 이벤트가 오면 무효화된다. */
+export function useConnectionSummary() {
+  return useQuery({
+    queryKey: connectionKeys.summary(),
+    queryFn: ({ signal }) => fetchConnectionSummary(signal),
+  });
+}
+
+/** 연결 상태 타임라인 쿼리. SSE `connection` 이벤트가 오면 무효화된다. */
+export function useConnectionTimeline() {
+  return useQuery({
+    queryKey: connectionKeys.timeline(),
+    queryFn: ({ signal }) => fetchConnectionTimeline(signal),
+  });
+}

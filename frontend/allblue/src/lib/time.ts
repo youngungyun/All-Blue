@@ -113,3 +113,37 @@ export function kstDateToDate(date: string): Date | undefined {
   const parsed = new Date(`${date}T00:00:00+09:00`);
   return isValid(parsed) ? parsed : undefined;
 }
+
+/**
+ * ISO 8601 시각을 KST 기준 `"MM-dd HH:mm:ss"`로 표시한다. 연결 변경 이력, 마지막 끊김에 쓴다.
+ *
+ * @returns 해석할 수 없으면 `"-"`
+ */
+export function formatKstMonthDayTime(iso: string): string {
+  const date = new TZDate(iso, KST);
+  return isValid(date) ? format(date, "MM-dd HH:mm:ss") : "-";
+}
+
+/**
+ * ISO 8601 시각을 KST 기준 `"MM-dd HH:mm"`로 표시한다. 타임라인 시간 축에 쓴다.
+ *
+ * @returns 해석할 수 없으면 `"-"`
+ */
+export function formatKstMonthDayMinute(iso: string): string {
+  const date = new TZDate(iso, KST);
+  return isValid(date) ? format(date, "MM-dd HH:mm") : "-";
+}
+
+/**
+ * 에포크 밀리초를 KST 기준 `"HH:mm:ss"`로 표시한다. 리플레이 재생 위치에 쓴다.
+ */
+export function formatKstTimeOfMs(ms: number): string {
+  return format(new TZDate(ms, KST), "HH:mm:ss");
+}
+
+/**
+ * 에포크 밀리초를 KST 기준 `"HH:mm"`로 표시한다. 리플레이 시간 축에 쓴다.
+ */
+export function formatKstHourMinuteOfMs(ms: number): string {
+  return format(new TZDate(ms, KST), "HH:mm");
+}

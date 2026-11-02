@@ -8,6 +8,7 @@ import ErrorState from "../../components/ErrorState";
 import LoadingState from "../../components/LoadingState";
 import DateRangePicker from "../../components/ui/DateRangePicker";
 import SegmentedControl from "../../components/ui/SegmentedControl";
+import { cn } from "../../lib/cn";
 import { formatDepth } from "../../lib/format";
 import { SPECIES_LABEL } from "../../lib/labels";
 import {
@@ -193,7 +194,8 @@ function RecordsTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-body">
+      {/* 강조한 줄의 배경 안쪽에 글자가 붙지 않도록 칸마다 좌우 여백을 둔다. */}
+      <table className="w-full text-body [&_td]:px-3 [&_th]:px-3">
         <thead>
           <tr className="border-b border-border text-label text-fg-muted">
             <th scope="col" className="py-2 text-left font-medium">
@@ -217,11 +219,18 @@ function RecordsTable({
                 notification.id === item.id && !notification.read,
             );
             return (
-              <tr key={item.id} className="border-b border-border">
+              <tr
+                key={item.id}
+                className={cn(
+                  "border-b border-border",
+                  // 아직 확인하지 않은 새 수거는 줄 전체를 강조색으로 칠한다.
+                  isNew && "bg-accent-subtle",
+                )}
+              >
                 <td className="py-3 whitespace-nowrap tabular-nums">
                   {formatKstSeconds(item.collected_at)}
                   {isNew && (
-                    <span className="ml-2 rounded-full bg-accent-subtle px-2 py-1 text-caption font-bold text-accent">
+                    <span className="ml-2 rounded-full border border-accent px-2 py-0.5 text-caption font-bold text-accent">
                       신규
                     </span>
                   )}

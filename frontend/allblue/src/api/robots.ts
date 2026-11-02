@@ -1,3 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "./client";
+
 /**
  * RC 명령. 명세는 "문자열"이라고만 해서 값은 백엔드 `RcCommand` enum을 따른다.
  *
@@ -30,3 +33,45 @@ export type RobotState = {
   q: Quaternion | null;
   rc: RcCommand;
 };
+
+/**
+ * `GET /api/robots/replay` 응답. 최근 1시간의 로봇 상태를 시간 오름차순으로 준다.
+ *
+ * @see docs/communication_spec.md "3-11. 로봇 상태 리플레이"
+ */
+export type RobotReplayResponse = {
+  /** 리플레이 구간 시작 (ISO 8601, KST 오프셋) */
+  from: string;
+  /** 리플레이 구간 끝 (ISO 8601, KST 오프셋) */
+  to: string;
+  samples: RobotState[];
+};
+
+/** 로봇 상태 쿼리 key 팩토리 */
+export const robotKeys = {
+  all: ["robots"] as const,
+  replay: () => [...robotKeys.all, "replay"] as const,
+};
+
+/**
+ * 최근 1시간의 로봇 상태를 가져온다.
+ *
+ * @throws {ApiError} 응답이 2xx가 아닐 때
+ */
+export function fetchRobotReplay(
+  signal?: AbortSignal,
+): Promise<RobotReplayResponse> {
+  return apiGet<RobotReplayResponse>("/api/robots/replay", signal);
+}
+
+/**
+ * 리플레이 쿼리. 재생 중에 구간이 바뀌면 안 되므로 저절로 다시 받지 않고, 새로고침 버튼으로만 다시 받는다.
+ */
+export function useRobotReplay() {
+  return useQuery({
+    queryKey: robotKeys.replay(),
+    queryFn: ({ signal }) => fetchRobotReplay(signal),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+}

@@ -4,8 +4,12 @@ import {
   formatKstClock,
   formatKstDate,
   formatKstDateTime,
+  formatKstHourMinuteOfMs,
+  formatKstMonthDayMinute,
+  formatKstMonthDayTime,
   formatKstSeconds,
   formatKstTime,
+  formatKstTimeOfMs,
   formatMonthDay,
   kstDateToDate,
   kstDayBounds,
@@ -190,5 +194,31 @@ describe("kstDateToDate", () => {
       "2026-10-18T15:00:00.000Z",
     );
     expect(kstDateToDate("2026/10/19")).toBeUndefined();
+  });
+});
+
+describe("formatKstMonthDayTime / formatKstMonthDayMinute", () => {
+  it("UTC 시각도 KST 날짜와 시각으로 보여 준다", () => {
+    // given
+    const iso = "2026-10-18T15:13:03.000Z";
+
+    // when
+    // then
+    expect(formatKstMonthDayTime(iso)).toBe("10-19 00:13:03");
+    expect(formatKstMonthDayMinute(iso)).toBe("10-19 00:13");
+    expect(formatKstMonthDayTime("잘못된 값")).toBe("-");
+    expect(formatKstMonthDayMinute("잘못된 값")).toBe("-");
+  });
+});
+
+describe("formatKstTimeOfMs / formatKstHourMinuteOfMs", () => {
+  it("에포크 밀리초를 KST 시각으로 보여 준다", () => {
+    // given
+    const ms = Date.parse("2026-10-19T10:07:15.000+09:00");
+
+    // when
+    // then
+    expect(formatKstTimeOfMs(ms)).toBe("10:07:15");
+    expect(formatKstHourMinuteOfMs(ms)).toBe("10:07");
   });
 });

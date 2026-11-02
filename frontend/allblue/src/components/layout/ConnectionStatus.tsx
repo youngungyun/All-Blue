@@ -45,9 +45,9 @@ export default function ConnectionStatus() {
   const server = useConnectionStore((state) => state.server);
 
   return (
-    <dl className="grid grid-cols-2 gap-2 tablet:flex tablet:items-center">
-      <div className="flex min-h-(--layout-control-height) min-w-0 items-center gap-2 rounded-control border border-border px-3 py-1">
-        <dt className="flex items-center gap-1 text-label text-fg-muted">
+    <dl className="grid min-w-0 flex-1 grid-cols-2 gap-2 tablet:flex tablet:flex-none tablet:items-center">
+      <div className="flex min-h-(--layout-control-height) min-w-0 items-center justify-between gap-1.5 rounded-control border border-border px-2 py-1 tablet:justify-start tablet:gap-2 tablet:px-3">
+        <dt className="flex items-center gap-1 text-label whitespace-nowrap text-fg-muted">
           로봇 연결
           <InfoTooltip label="로봇 연결 상태 설명">
             <CriteriaList criteria={ROBOT_CRITERIA} />
@@ -60,8 +60,8 @@ export default function ConnectionStatus() {
           />
         </dd>
       </div>
-      <div className="flex min-h-(--layout-control-height) min-w-0 items-center gap-2 rounded-control border border-border px-3 py-1">
-        <dt className="flex items-center gap-1 text-label text-fg-muted">
+      <div className="flex min-h-(--layout-control-height) min-w-0 items-center justify-between gap-1.5 rounded-control border border-border px-2 py-1 tablet:justify-start tablet:gap-2 tablet:px-3">
+        <dt className="flex items-center gap-1 text-label whitespace-nowrap text-fg-muted">
           서버 연결
           <InfoTooltip label="서버 연결 상태 설명">
             <CriteriaList criteria={SERVER_CRITERIA} />
