@@ -15,9 +15,28 @@ export type CollectionNotification = {
 /** 목록에 남길 최대 개수. 오래된 것부터 지운다. */
 const MAX_NOTIFICATIONS = 50;
 
+/** 알림 끄기 설정을 저장하는 localStorage 키 */
+export const NOTIFICATION_MUTED_STORAGE_KEY = "allblue-notifications-muted";
+
+/**
+ * 저장된 알림 끄기 설정을 읽는다.
+ *
+ * @returns 저장 값이 없거나 저장소를 쓸 수 없으면 false(켜짐)
+ */
+function readMuted(): boolean {
+  try {
+    return localStorage.getItem(NOTIFICATION_MUTED_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
 type NotificationStore = {
   /** 최근 것이 앞 */
   items: CollectionNotification[];
+  /** 알림을 껐는지. 끄면 새 수거가 와도 토스트와 목록에 넣지 않는다. 새로고침해도 유지한다. */
+  muted: boolean;
+  setMuted: (muted: boolean) => void;
   /** SSE `collection` 이벤트로 받은 새 수거를 맨 앞에 넣는다. 이미 있는 id면 무시한다. */
   add: (item: Omit<CollectionNotification, "read">) => void;
   markRead: (id: number) => void;
@@ -34,6 +53,15 @@ type NotificationStore = {
  */
 export const useNotificationStore = create<NotificationStore>()((set) => ({
   items: [],
+  muted: readMuted(),
+  setMuted: (muted) => {
+    try {
+      localStorage.setItem(NOTIFICATION_MUTED_STORAGE_KEY, String(muted));
+    } catch {
+      // 저장소를 쓸 수 없으면 이번 방문 동안만 유지한다.
+    }
+    set({ muted });
+  },
   add: (item) =>
     set((current) =>
       current.items.some((existing) => existing.id === item.id)
@@ -55,7 +83,7 @@ export const useNotificationStore = create<NotificationStore>()((set) => ({
     set((current) => ({
       items: current.items.map((item) => ({ ...item, read: true })),
     })),
-  reset: () => set({ items: [] }),
+  reset: () => set({ items: [], muted: false }),
 }));
 
 /** 아직 확인하지 않은 알림 수 */

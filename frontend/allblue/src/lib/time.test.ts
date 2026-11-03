@@ -5,7 +5,6 @@ import {
   formatKstDate,
   formatKstDateTime,
   formatKstHourMinuteOfMs,
-  formatKstMonthDayMinute,
   formatKstMonthDayTime,
   formatKstSeconds,
   formatKstTime,
@@ -197,7 +196,7 @@ describe("kstDateToDate", () => {
   });
 });
 
-describe("formatKstMonthDayTime / formatKstMonthDayMinute", () => {
+describe("formatKstMonthDayTime", () => {
   it("UTC 시각도 KST 날짜와 시각으로 보여 준다", () => {
     // given
     const iso = "2026-10-18T15:13:03.000Z";
@@ -205,9 +204,7 @@ describe("formatKstMonthDayTime / formatKstMonthDayMinute", () => {
     // when
     // then
     expect(formatKstMonthDayTime(iso)).toBe("10-19 00:13:03");
-    expect(formatKstMonthDayMinute(iso)).toBe("10-19 00:13");
     expect(formatKstMonthDayTime("잘못된 값")).toBe("-");
-    expect(formatKstMonthDayMinute("잘못된 값")).toBe("-");
   });
 });
 

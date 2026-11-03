@@ -1,17 +1,22 @@
 import { useCollectionHeatmap } from "../../api/collections";
-import type { CollectionHeatmapResponse } from "../../api/collections";
+import type {
+  CollectionHeatmapResponse,
+  StatsRange,
+} from "../../api/collections";
 import Card from "../../components/Card";
 import ErrorState from "../../components/ErrorState";
 import LoadingState from "../../components/LoadingState";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import { cn } from "../../lib/cn";
-import { heatLevel, heatMax } from "../../lib/heatmap";
+import { heatLevel, heatmapByWeekday, heatMax } from "../../lib/heatmap";
 import type { HeatLevel } from "../../lib/heatmap";
 import { formatMonthDay } from "../../lib/time";
-import { SPECIES_OPTIONS } from "./options";
+import { RANGE_OPTIONS, SPECIES_OPTIONS } from "./options";
 import type { SpeciesFilter } from "./useStatsFilters";
 
 type CollectionHeatmapCardProps = {
+  range: StatsRange;
+  onRangeChange: (range: StatsRange) => void;
   species: SpeciesFilter;
   onSpeciesChange: (species: SpeciesFilter) => void;
   className?: string;
@@ -26,24 +31,24 @@ const LEVEL_CLASS: Record<Exclude<HeatLevel, null>, string> = {
   4: "bg-heat-4",
 };
 
-/** 히트맵은 최근 7일만 보여 준다. 30일은 행이 너무 길어져 한눈에 보기 어렵다. */
-const HEATMAP_RANGE = "7d";
-
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
 /**
- * 최근 7일 날짜 × 시간대(0~23시) 수거 히트맵. Figma 통계 "시간대별 수거 히트맵"(67:1750)
+ * 시간대(0~23시)별 수거 히트맵. Figma 통계 "시간대별 수거 히트맵"(67:1750)
  *
- * 라이브러리 없이 표로 그린다. 날짜가 행 머리글, 시간이 열 머리글이라 스크린 리더가 칸마다 날짜·시간·수를 읽는다.
+ * 7일은 날짜별로 7줄, 30일은 세로로 너무 길어지지 않게 와이어프레임처럼 같은 요일·시간대를 더해 요일(월~일) 7줄로 그린다.
+ * 라이브러리 없이 표로 그린다. 날짜(요일)가 행 머리글, 시간이 열 머리글이라 스크린 리더가 칸마다 날짜·시간·수를 읽는다.
  * 좁은 화면에서는 표만 가로로 스크롤한다.
  */
 export default function CollectionHeatmapCard({
+  range,
+  onRangeChange,
   species,
   onSpeciesChange,
   className,
 }: CollectionHeatmapCardProps) {
   const heatmap = useCollectionHeatmap(
-    HEATMAP_RANGE,
+    range,
     species === "all" ? null : species,
   );
 
@@ -52,12 +57,20 @@ export default function CollectionHeatmapCard({
       title="시간대별 수거 히트맵"
       className={className}
       actions={
-        <SegmentedControl
-          label="히트맵 종"
-          value={species}
-          options={SPECIES_OPTIONS}
-          onChange={onSpeciesChange}
-        />
+        <>
+          <SegmentedControl
+            label="히트맵 종"
+            value={species}
+            options={SPECIES_OPTIONS}
+            onChange={onSpeciesChange}
+          />
+          <SegmentedControl
+            label="히트맵 기간"
+            value={range}
+            options={RANGE_OPTIONS}
+            onChange={onRangeChange}
+          />
+        </>
       }
     >
       {heatmap.isPending ? (
@@ -75,15 +88,41 @@ export default function CollectionHeatmapCard({
   );
 }
 
+/** 표 한 줄. 7일은 날짜, 30일은 요일 */
+type TableRow = {
+  /** 행 머리글 */
+  label: string;
+  /** 칸 설명(title) 앞에 붙는 이름. 예: `"10-15"`, `"월요일"` */
+  name: string;
+  counts: (number | null)[];
+};
+
+function tableRows(heatmap: CollectionHeatmapResponse): TableRow[] {
+  if (heatmap.range === "30d") {
+    return heatmapByWeekday(heatmap.rows).map((row) => ({
+      label: row.weekday,
+      name: `${row.weekday}요일`,
+      counts: row.counts,
+    }));
+  }
+  return heatmap.rows.map((row) => ({
+    label: formatMonthDay(row.date),
+    name: formatMonthDay(row.date),
+    counts: row.counts,
+  }));
+}
+
 function HeatmapTable({ heatmap }: { heatmap: CollectionHeatmapResponse }) {
-  const max = heatMax(heatmap.rows);
+  const rows = tableRows(heatmap);
+  const max = heatMax(rows);
 
   return (
     <div className="flex flex-col gap-3">
       <div className="overflow-x-auto">
         <table className="border-separate border-spacing-1 text-caption text-fg-muted">
           <caption className="sr-only">
-            날짜별·시간대별 수거 수. 가장 많은 칸은 {max}건
+            {heatmap.range === "30d" ? "요일별" : "날짜별"}·시간대별 수거 수.
+            가장 많은 칸은 {max}건
           </caption>
           <thead>
             <tr>
@@ -104,13 +143,13 @@ function HeatmapTable({ heatmap }: { heatmap: CollectionHeatmapResponse }) {
             </tr>
           </thead>
           <tbody>
-            {heatmap.rows.map((row) => (
-              <tr key={row.date}>
+            {rows.map((row) => (
+              <tr key={row.label}>
                 <th
                   scope="row"
                   className="pr-2 text-right font-normal whitespace-nowrap tabular-nums"
                 >
-                  {formatMonthDay(row.date)}
+                  {row.label}
                 </th>
                 {HOURS.map((hour) => {
                   const count = row.counts[hour] ?? null;
@@ -120,8 +159,8 @@ function HeatmapTable({ heatmap }: { heatmap: CollectionHeatmapResponse }) {
                       key={hour}
                       title={
                         count === null
-                          ? `${formatMonthDay(row.date)} ${hour}시 · 아직 지나지 않음`
-                          : `${formatMonthDay(row.date)} ${hour}시 · ${count}건`
+                          ? `${row.name} ${hour}시 · 아직 지나지 않음`
+                          : `${row.name} ${hour}시 · ${count}건`
                       }
                       className={cn(
                         "size-(--layout-heat-cell) rounded-cell p-0",

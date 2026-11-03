@@ -218,6 +218,26 @@ describe("openStream", () => {
     ]);
   });
 
+  it("알림을 꺼 두면 수거 쿼리만 무효화하고 토스트와 알림 목록은 건너뛴다", () => {
+    // given
+    const { latest, invalidate, notifyCollection } = setup();
+    useNotificationStore.getState().setMuted(true);
+
+    // when
+    latest().emit("collection", {
+      id: 1524,
+      event_id: "c7f1c2e0-4a3d-4f8b-9c21-5e6d7a8b9c0d",
+      collected_at: "2026-10-19T10:33:20.000+09:00",
+      species: "sea_urchin",
+      depth_m: 1.2,
+    });
+
+    // then
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: collectionKeys.all });
+    expect(notifyCollection).not.toHaveBeenCalled();
+    expect(useNotificationStore.getState().items).toEqual([]);
+  });
+
   it("다시 연결됐을 때만 놓친 데이터를 무효화한다", () => {
     // given
     const { latest, invalidate } = setup();

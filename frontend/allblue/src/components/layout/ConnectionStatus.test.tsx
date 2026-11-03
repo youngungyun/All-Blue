@@ -32,15 +32,17 @@ function respondLatest(state: string) {
 }
 
 describe("ConnectionStatus", () => {
-  it("응답 전에는 로봇 연결을 알 수 없음으로, 응답 후에는 정상으로 보여 준다", async () => {
+  it("응답 전에는 로봇 연결에 스피너를, 응답 후에는 정상으로 보여 준다", async () => {
     // given
     renderWithProviders(<ConnectionStatus />);
 
     // when
-    const before = valueOf("로봇 연결").textContent;
+    const before = within(valueOf("로봇 연결")).queryByRole("img", {
+      name: "확인 중",
+    });
 
     // then
-    expect(before).toBe("알 수 없음");
+    expect(before).not.toBeNull();
     await expect.poll(() => valueOf("로봇 연결").textContent).toBe("정상");
   });
 
@@ -81,16 +83,18 @@ describe("ConnectionStatus", () => {
     expect(valueOf("로봇 연결").textContent).toBe("알 수 없음");
   });
 
-  it("서버 연결 상태를 글자로만 보여 준다", () => {
+  it("첫 이벤트 전에는 스피너를, 이후에는 상태 배지를 보여 준다", () => {
     // given
     renderWithProviders(<ConnectionStatus />);
-    const connecting = valueOf("서버 연결").textContent;
+    const connecting = within(valueOf("서버 연결")).queryByRole("img", {
+      name: "연결 중",
+    });
 
     // when
     act(() => useConnectionStore.getState().setServer("disconnected"));
 
     // then
-    expect(connecting).toBe("연결 중");
+    expect(connecting).not.toBeNull();
     expect(valueOf("서버 연결").textContent).toBe("끊김");
   });
 
@@ -151,7 +155,6 @@ describe("ConnectionStatus", () => {
       "정상실시간으로 받고 있음",
       "지연4초 넘게 응답이 없음",
       "끊김6초 넘게 응답이 없음",
-      "연결 중연결하는 중",
     ]);
   });
 });

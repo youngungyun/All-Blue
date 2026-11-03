@@ -234,6 +234,18 @@
   /* 숫자가 바뀔 때(수거 요약): 기존 숫자는 위로 빠지고 새 숫자가 아래에서 올라온다. */
   --animate-roll-out: roll-out 200ms var(--ease-standard) forwards;
   --animate-roll-in: roll-in 200ms var(--ease-standard);
+  /* 새로 생긴 줄(연결 상태 이력): 강조색 배경으로 나타났다가 몇 초에 걸쳐 원래 배경으로 돌아온다. 한 번만 돈다. */
+  --animate-highlight-fade: highlight-fade 5s ease-in forwards;
+
+  @keyframes highlight-fade {
+    0%,
+    40% {
+      background-color: var(--color-accent-subtle);
+    }
+    100% {
+      background-color: transparent;
+    }
+  }
 
   @keyframes roll-out {
     from {

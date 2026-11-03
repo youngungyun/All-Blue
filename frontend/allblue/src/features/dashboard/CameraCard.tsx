@@ -1,6 +1,7 @@
 import { Maximize, Minimize, Pause, Play } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Card from "../../components/Card";
+import Spinner from "../../components/Spinner";
 import StatusBadge from "../../components/StatusBadge";
 import { useFullscreen } from "../../hooks/useFullscreen";
 import { useStageHotkeys } from "../../hooks/useStageHotkeys";
@@ -112,11 +113,11 @@ export default function CameraCard({
           )}
         />
 
-        <div className="absolute top-3 left-3">
+        <div className="absolute right-3 bottom-3">
           <DepthChip />
         </div>
 
-        <div className="absolute bottom-3 left-3">
+        <div className="absolute top-3 left-3">
           {status === "live" && !paused && (
             <span className={OVERLAY_CHIP}>
               <span aria-hidden="true" className="size-2 rounded-full bg-bad" />
@@ -204,17 +205,30 @@ function StatusOverlay({ status, configured }: StatusOverlayProps) {
     );
   }
 
+  // 연결 중·실패는 스스로 다시 붙으므로 글자 대신 스피너를 돌린다. 상태는 카드 배지가 글자로 알린다.
+  if (configured && (status === "connecting" || status === "failed")) {
+    return (
+      <div className="absolute inset-0 grid place-items-center">
+        <Spinner
+          label={
+            status === "connecting"
+              ? "영상 연결 중"
+              : "영상을 받을 수 없어 다시 연결하는 중"
+          }
+          className="size-10 text-white/80"
+        />
+      </div>
+    );
+  }
+
+  // 설정·브라우저 문제는 기다려도 풀리지 않으므로 이유를 글자로 보여 준다.
   let message: string;
   let detail: string | null = null;
   if (!configured) {
     message = "영상 서버 주소가 설정되지 않았습니다.";
     detail = "VITE_MEDIA_BASE_URL을 확인해 주세요.";
-  } else if (status === "unsupported") {
-    message = "이 브라우저에서는 실시간 영상을 재생할 수 없습니다.";
-  } else if (status === "connecting") {
-    message = "영상 연결 중…";
   } else {
-    message = "영상을 받을 수 없습니다.";
+    message = "이 브라우저에서는 실시간 영상을 재생할 수 없습니다.";
   }
 
   return (

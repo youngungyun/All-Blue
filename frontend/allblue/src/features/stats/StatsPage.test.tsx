@@ -150,6 +150,46 @@ describe("StatsPage", () => {
     expect(queries[0]?.get("to")).toBe("2026-10-19T23:59:59.999+09:00");
   });
 
+  it("히트맵 기간을 30일로 바꾸면 30일로 다시 받고 요일별로 합쳐 보여 준다", async () => {
+    // given
+    const user = userEvent.setup();
+    const ranges: (string | null)[] = [];
+    const nine = (count: number) =>
+      Array.from({ length: 24 }, (_, hour) => (hour === 9 ? count : 0));
+    server.use(
+      http.get(`${BASE}/api/collections/heatmap`, ({ request }) => {
+        const range = new URL(request.url).searchParams.get("range");
+        ranges.push(range);
+        // 10-19와 10-26은 월요일이다.
+        return HttpResponse.json(
+          range === "30d"
+            ? {
+                range: "30d",
+                rows: [
+                  { date: "2026-10-19", counts: nine(3) },
+                  { date: "2026-10-26", counts: nine(2) },
+                ],
+              }
+            : { range: "7d", rows: [{ date: "2026-10-19", counts: nine(3) }] },
+        );
+      }),
+    );
+    renderWithProviders(<StatsPage />, { route: "/" });
+    await screen.findByTitle("10-19 9시 · 3건");
+
+    // when
+    await user.click(
+      within(screen.getByRole("radiogroup", { name: "히트맵 기간" })).getByRole(
+        "radio",
+        { name: "30일" },
+      ),
+    );
+
+    // then
+    expect(await screen.findByTitle("월요일 9시 · 5건")).toBeDefined();
+    expect(ranges).toEqual(["7d", "30d"]);
+  });
+
   it("URL의 collection으로 상세를 바로 열고 수거 이미지를 보여 준다", async () => {
     // given
     // when

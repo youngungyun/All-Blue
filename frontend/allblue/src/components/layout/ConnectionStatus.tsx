@@ -3,6 +3,7 @@ import { ROBOT_CONNECTION_VIEW, SERVER_LINK_VIEW } from "../../lib/labels";
 import type { StatusView } from "../../lib/labels";
 import { SERVER_DELAYED_MS, SERVER_LOST_MS } from "../../realtime/stream";
 import { useConnectionStore } from "../../stores/connectionStore";
+import Spinner from "../Spinner";
 import StatusBadge from "../StatusBadge";
 import InfoTooltip from "../ui/InfoTooltip";
 
@@ -31,12 +32,12 @@ const SERVER_CRITERIA: StatusCriterion[] = [
     view: SERVER_LINK_VIEW.disconnected,
     condition: `${SERVER_LOST_MS / 1000}초 넘게 응답이 없음`,
   },
-  { view: SERVER_LINK_VIEW.connecting, condition: "연결하는 중" },
 ];
 
 /**
  * 헤더의 로봇 연결 · 서버 연결 배지. 이름-값 쌍이라 `dl`로 둔다.
- * 로봇 연결은 응답 전·실패 시 "알 수 없음"으로 둔다. 헤더가 좁아 오류 문구 대신 배지로만 보여 준다.
+ * 첫 응답(로봇)·첫 이벤트(서버)를 기다리는 동안은 배지 대신 스피너를 돌린다.
+ * 로봇 연결은 요청이 실패하면 "알 수 없음"으로 둔다. 헤더가 좁아 오류 문구 대신 배지로만 보여 준다.
  * 끊김 알림은 `ServerAlertBanner`가 `alert`로 하므로 배지에는 live region을 두지 않는다.
  */
 export default function ConnectionStatus() {
@@ -54,10 +55,14 @@ export default function ConnectionStatus() {
           </InfoTooltip>
         </dt>
         <dd className="flex items-center">
-          <StatusBadge
-            {...ROBOT_CONNECTION_VIEW[robot]}
-            beating={robot === "normal"}
-          />
+          {latest.isPending ? (
+            <Spinner label="확인 중" className="size-4" />
+          ) : (
+            <StatusBadge
+              {...ROBOT_CONNECTION_VIEW[robot]}
+              beating={robot === "normal"}
+            />
+          )}
         </dd>
       </div>
       <div className="flex min-h-(--layout-control-height) min-w-0 items-center justify-between gap-1.5 rounded-control border border-border px-2 py-1 tablet:justify-start tablet:gap-2 tablet:px-3">
@@ -68,10 +73,14 @@ export default function ConnectionStatus() {
           </InfoTooltip>
         </dt>
         <dd className="flex items-center">
-          <StatusBadge
-            {...SERVER_LINK_VIEW[server]}
-            beating={server === "normal"}
-          />
+          {server === "connecting" ? (
+            <Spinner label="연결 중" className="size-4" />
+          ) : (
+            <StatusBadge
+              {...SERVER_LINK_VIEW[server]}
+              beating={server === "normal"}
+            />
+          )}
         </dd>
       </div>
     </dl>

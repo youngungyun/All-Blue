@@ -24,7 +24,7 @@ describe("AdminPage", () => {
     expect(metric("가동률")).toBe("96.7%");
     expect(metric("끊김 횟수")).toBe("1회");
     expect(metric("평균 / 최대 끊김 시간")).toBe("43분/43분");
-    expect(metric("마지막 끊김")).toContain("10-19 00:13:03");
+    expect(metric("마지막 끊김")).toContain("10-19 05:13:03");
   });
 
   it("지금 끊겨 있으면 끊김 중 배지를, 기록이 없으면 -를 보여 준다", async () => {
@@ -69,12 +69,12 @@ describe("AdminPage", () => {
         Array.from(row.querySelectorAll("td"), (cell) => cell.textContent),
       );
     expect(rows).toEqual([
-      ["정상", "9시간 35분", "10-19 00:56:15 ~ 진행 중"],
-      ["끊김", "43분", "10-19 00:13:03 ~ 10-19 00:56:15"],
-      ["정상", "13시간 41분", "10-18 10:32:00 ~ 10-19 00:13:03"],
+      ["정상", "4시간 35분", "10-19 05:56:15 ~ 진행 중"],
+      ["끊김", "43분", "10-19 05:13:03 ~ 10-19 05:56:15"],
+      ["정상", "41분", "10-19 04:32:00 ~ 10-19 05:13:03"],
     ]);
     expect(
-      screen.getByTitle("끊김 · 10-19 00:13:03 ~ 10-19 00:56:15"),
+      screen.getByTitle("끊김 · 10-19 05:13:03 ~ 10-19 05:56:15"),
     ).toBeDefined();
   });
 
@@ -83,7 +83,7 @@ describe("AdminPage", () => {
     server.use(
       http.get(`${BASE}/api/connections/timeline`, () =>
         HttpResponse.json({
-          window_start: "2026-10-18T10:32:00.000+09:00",
+          window_start: "2026-10-19T04:32:00.000+09:00",
           window_end: "2026-10-19T10:32:00.000+09:00",
           segments: [],
         }),
@@ -95,7 +95,7 @@ describe("AdminPage", () => {
 
     // then
     expect(
-      await screen.findByText("최근 24시간 동안 연결 기록이 없습니다."),
+      await screen.findByText("최근 6시간 동안 연결 기록이 없습니다."),
     ).toBeDefined();
   });
 
