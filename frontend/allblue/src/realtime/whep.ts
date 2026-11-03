@@ -74,18 +74,26 @@ const defaultCreatePeerConnection = (): PeerConnectionLike | null =>
     ? null
     : new RTCPeerConnection({ bundlePolicy: "max-bundle" });
 
+/** 스트림 경로 기본값. 운영 로봇 카메라가 송출하는 경로다. */
+export const DEFAULT_STREAM_PATH = "robot-cam";
+
 /**
- * 로봇 카메라 WHEP 주소. `VITE_MEDIA_BASE_URL` 뒤에 스트림 경로 `robot-cam`을 붙인다.
+ * 로봇 카메라 WHEP 주소. `VITE_MEDIA_BASE_URL` 뒤에 스트림 경로(`VITE_MEDIA_STREAM_PATH`, 기본 `robot-cam`)를 붙인다.
+ * 같은 미디어 서버를 쓰는 dev 대시보드는 `robot-cam-dev`처럼 다른 경로를 본다.
  *
- * @returns 환경 변수가 없으면 null
+ * @param baseUrl 미디어 서버 주소
+ * @param streamPath 스트림 경로. 비어 있으면 기본값
+ * @returns 미디어 서버 주소가 없으면 null
  */
 export function robotCamWhepUrl(
   baseUrl: string | undefined = import.meta.env.VITE_MEDIA_BASE_URL,
+  streamPath: string | undefined = import.meta.env.VITE_MEDIA_STREAM_PATH,
 ): string | null {
   if (!baseUrl) {
     return null;
   }
-  return `${baseUrl.replace(/\/+$/, "")}/robot-cam/whep`;
+  const path = streamPath?.replace(/^\/+|\/+$/g, "") || DEFAULT_STREAM_PATH;
+  return `${baseUrl.replace(/\/+$/, "")}/${path}/whep`;
 }
 
 /**

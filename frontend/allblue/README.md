@@ -43,14 +43,16 @@ pnpm preview   # 빌드 결과를 로컬에서 확인
 `VITE_` 접두사가 붙은 변수만 클라이언트 코드(`import.meta.env`)에서 읽을 수 있습니다.
 이 값들은 빌드 결과물에 그대로 포함되므로, 비밀 값(토큰, 비밀번호 등)은 넣지 않습니다.
 
-| 변수                  | 설명                                                | 로컬 기본값             |
-| --------------------- | --------------------------------------------------- | ----------------------- |
-| `VITE_API_BASE_URL`   | 백엔드 API 주소 (REST `/api/**`, SSE `/api/stream`) | 빈 값                   |
-| `VITE_MEDIA_BASE_URL` | 카메라 영상 미디어 서버 주소 (WebRTC/WHEP)          | `http://localhost:8889` |
+| 변수                     | 설명                                                | 로컬 기본값             |
+| ------------------------ | --------------------------------------------------- | ----------------------- |
+| `VITE_API_BASE_URL`      | 백엔드 API 주소 (REST `/api/**`, SSE `/api/stream`) | 빈 값                   |
+| `VITE_MEDIA_BASE_URL`    | 카메라 영상 미디어 서버 주소 (WebRTC/WHEP)          | `http://localhost:8889` |
+| `VITE_MEDIA_STREAM_PATH` | 미디어 서버에서 볼 스트림 경로                      | 빈 값(`robot-cam`)      |
 
 - 서버(develop, main)의 값은 Jenkins Credentials의 Secret file로 주입하며 빌드할 때 `.env.production.local`로 복사됩니다.
   - `VITE_API_BASE_URL`은 비워 둡니다. nginx가 같은 주소의 `/api`를 백엔드로 넘깁니다.
   - `VITE_MEDIA_BASE_URL`은 `https://all-blue.duckdns.org`입니다. 대시보드가 HTTPS라서 미디어 서버도 HTTPS여야 합니다.
+  - `VITE_MEDIA_STREAM_PATH`는 main이 `robot-cam`(로봇 카메라, 비워 둬도 됨), develop이 `robot-cam-dev`입니다. 같은 미디어 서버에서 경로로 나눕니다.
 - 로컬에서도 `VITE_API_BASE_URL`은 비워 둡니다. `pnpm dev`가 `/api` 요청을 `http://localhost:8080`(백엔드)으로 넘깁니다(`vite.config.ts`의 `server.proxy`). 주소를 직접 넣으면 브라우저가 CORS로 막습니다.
 - 로컬 값은 `.env.local`에 둡니다. `.env`, `.env.*`는 gitignore 대상이고, `.env.example`만 커밋합니다.
 - 변수를 추가하면 `.env.example`과 이 표를 함께 갱신하세요.
