@@ -1,0 +1,17 @@
+# develop server. Used together with prod (SPRING_PROFILES_ACTIVE=prod,dev), so every value
+# still comes from the environment as in prod; this file only overrides what differs.
+
+server:
+  # Behind nginx: build URLs (e.g. Swagger "servers") from X-Forwarded-* headers
+  forward-headers-strategy: framework
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.ssafy: debug

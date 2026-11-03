@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="description"
+      content="성게와 불가사리 수집 로봇 프로젝트 'All Blue'의 대시보드입니다."
+    />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>All Blue</title>
+    <script>
+      // 사용자가 라이트/다크를 직접 골랐으면 첫 화면 전에 적용한다. 시스템 설정은 CSS가 처리한다.
+      // 저장 키는 src/stores/themeStore.ts의 THEME_STORAGE_KEY와 같아야 한다.
+      (() => {
+        try {
+          const preference = localStorage.getItem("allblue-theme");
+          if (preference === "light" || preference === "dark") {
+            document.documentElement.dataset.theme = preference;
+          }
+        } catch {
+          // 저장소를 쓸 수 없으면 시스템 설정을 따른다.
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

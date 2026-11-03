@@ -1,0 +1,57 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./gradlew *)",
+      "Bash(./gradlew.bat *)",
+      "Read(./.claude/workspace/**)",
+      "Edit(./.claude/workspace/**)",
+      "Bash(date *)"
+    ],
+    "ask": [
+      "Edit(./build.gradle)",
+      "Edit(./settings.gradle)",
+      "Edit(./gradle/**)",
+      "Edit(./config/**)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Edit(./.env)",
+      "Read(./.env.local)",
+      "Edit(./.env.local)",
+      "Read(./.env.prod*)",
+      "Edit(./.env.prod*)",
+      "Bash(git push)",
+      "Bash(git push *)",
+      "Bash(docker compose down -v)",
+      "Bash(docker compose down -v *)",
+      "Bash(docker compose down --volumes)",
+      "Bash(docker compose down --volumes *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-flyway-migrations.mjs\"",
+            "timeout": 10,
+            "statusMessage": "Flyway 마이그레이션 보호 검사"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-shell-commands.mjs\"",
+            "timeout": 10,
+            "statusMessage": "셸 명령 가드레일 검사"
+          }
+        ]
+      }
+    ]
+  }
+}

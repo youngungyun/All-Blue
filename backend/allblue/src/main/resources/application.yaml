@@ -1,0 +1,70 @@
+server:
+  port: 8080
+  shutdown: graceful
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+  application:
+    name: allblue
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    time-zone: Asia/Seoul
+  threads:
+    virtual:
+      enabled: true
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  docker:
+    compose:
+      enabled: false
+  mvc:
+    async:
+      # CSV 내보내기가 끝날 때까지 기다리는 시간
+      request-timeout: 5m
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+app:
+  mqtt:
+    keep-alive: 30s
+    session-expiry-interval: 1d
+    qos: 1
+    connection:
+      delayed-threshold: 3s
+      disconnected-threshold: 6s
+      check-interval: 500ms
+  s3:
+    presigned-url-ttl: 20m
+  robot:
+    state:
+      retention: 1d
+      cleanup-interval: 10m
+  stream:
+    timeout: 30m # 연결 하나의 최대 유지 시간. 끝나면 브라우저가 retry 뒤 다시 연결한다.
+    reconnect-time: 3s
+    ping-interval: 2s
+    queue-capacity: 1000

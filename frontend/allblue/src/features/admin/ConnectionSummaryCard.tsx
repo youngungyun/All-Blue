@@ -1,0 +1,169 @@
+import type { ReactNode } from "react";
+import { useConnectionSummary } from "../../api/connections";
+import type { ConnectionSummaryResponse } from "../../api/connections";
+import Card from "../../components/Card";
+import ErrorState from "../../components/ErrorState";
+import LoadingState from "../../components/LoadingState";
+import Skeleton from "../../components/Skeleton";
+import RollingNumber from "../../components/RollingNumber";
+import StatusBadge from "../../components/StatusBadge";
+import { useNow } from "../../hooks/useNow";
+import { cn } from "../../lib/cn";
+import { formatDuration } from "../../lib/format";
+import { formatKstMonthDayTime } from "../../lib/time";
+
+/**
+ * 최근 6시간 연결 상태 요약 지표 4개. Figma 관리자 "연결 상태 요약"(67:2484)
+ * SSE `connection` 이벤트가 오면 쿼리가 무효화되어 다시 받고, 바뀐 숫자는 위로 올라가며 바뀐다(`RollingNumber`).
+ */
+export default function ConnectionSummaryCard() {
+  const summary = useConnectionSummary();
+
+  return (
+    <Card
+      title="연결 상태 요약"
+      actions={<span className="text-caption text-fg-muted">최근 6시간</span>}
+    >
+      {summary.isPending ? (
+        <LoadingState
+          skeleton={
+            <div className="grid grid-cols-2 gap-3 desktop:grid-cols-4">
+              {Array.from({ length: 4 }, (_, index) => (
+                <Skeleton key={index} className="h-24 rounded-card" />
+              ))}
+            </div>
+          }
+        />
+      ) : summary.isError ? (
+        <ErrorState
+          error={summary.error}
+          onRetry={() => void summary.refetch()}
+          retrying={summary.isFetching}
+        />
+      ) : (
+        <SummaryMetrics summary={summary.data} />
+      )}
+    </Card>
+  );
+}
+
+function SummaryMetrics({ summary }: { summary: ConnectionSummaryResponse }) {
+  const uptime =
+    summary.uptime_ratio === null
+      ? "-"
+      : (summary.uptime_ratio * 100).toFixed(1);
+
+  return (
+    <dl className="grid grid-cols-2 gap-3 desktop:grid-cols-4">
+      <Metric label="가동률">
+        <Value>
+          <RollingNumber value={uptime} />
+        </Value>
+        {summary.uptime_ratio !== null && <Unit>%</Unit>}
+      </Metric>
+      <Metric label="끊김 횟수">
+        <Value>
+          <RollingNumber value={summary.disconnect_count} />
+        </Value>
+        <Unit>회</Unit>
+      </Metric>
+      <Metric label="평균 / 최대 끊김 시간" wide>
+        {summary.disconnect_count === 0 ? (
+          <Value>-</Value>
+        ) : (
+          <>
+            <Value>
+              <RollingNumber
+                value={formatDuration(summary.avg_disconnect_ms)}
+              />
+            </Value>
+            <Unit>/</Unit>
+            <Value>
+              <RollingNumber
+                value={formatDuration(summary.max_disconnect_ms)}
+              />
+            </Value>
+          </>
+        )}
+      </Metric>
+      <Metric label="마지막 끊김" wide>
+        <LastDisconnect last={summary.last_disconnect} />
+      </Metric>
+    </dl>
+  );
+}
+
+function Metric({
+  label,
+  wide = false,
+  children,
+}: {
+  label: string;
+  /** 모바일(2열)에서 한 줄을 다 쓴다. 값이 길어 반 칸에서는 줄이 바뀐다. */
+  wide?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex min-w-0 flex-col gap-2 rounded-card border border-border p-3 tablet:p-4",
+        wide && "col-span-2 desktop:col-span-1",
+      )}
+    >
+      <dt className="text-label text-fg-muted">{label}</dt>
+      <dd className="flex flex-wrap items-baseline gap-x-1">{children}</dd>
+    </div>
+  );
+}
+
+function Value({ children }: { children: ReactNode }) {
+  return (
+    <span className="text-heading font-bold text-fg tabular-nums tablet:text-kpi">
+      {children}
+    </span>
+  );
+}
+
+function Unit({ children }: { children: ReactNode }) {
+  return (
+    <span className="text-label text-fg-muted tablet:text-body">
+      {children}
+    </span>
+  );
+}
+
+/** 마지막 끊김 시각과 지난 시간. 지금도 끊겨 있으면 배지로 알린다. */
+function LastDisconnect({
+  last,
+}: {
+  last: ConnectionSummaryResponse["last_disconnect"];
+}) {
+  // 1분 단위 표시라 30초마다 다시 그리면 충분하다.
+  const now = useNow(30_000);
+
+  if (last === null) {
+    return (
+      <span className="text-title font-bold text-fg-muted tablet:text-heading">
+        없음
+      </span>
+    );
+  }
+  const elapsed = now.getTime() - Date.parse(last.started_at);
+  return (
+    <span className="flex min-w-0 flex-col gap-1">
+      <span className="text-title font-bold text-fg tabular-nums tablet:text-heading">
+        {formatKstMonthDayTime(last.started_at)}
+      </span>
+      <span className="flex flex-wrap items-center gap-2 text-label text-fg-muted">
+        {last.ongoing ? (
+          <>
+            <StatusBadge tone="bad" label="끊김 중" beating />
+            {formatDuration(elapsed)}째
+          </>
+        ) : (
+          `${formatDuration(elapsed)} 전`
+        )}
+      </span>
+    </span>
+  );
+}
