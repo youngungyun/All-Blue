@@ -6,7 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 
 @Builder
-@Schema(description = "24시간 내의 연결 상태 요약")
+@Schema(description = "6시간 내의 연결 상태 요약")
 public record ConnectionSummaryResponse(
 	@Schema(description = "가동률 (0~1)", nullable = true)
 	Double uptimeRatio,

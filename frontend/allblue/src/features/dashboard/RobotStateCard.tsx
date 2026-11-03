@@ -1,6 +1,8 @@
 import type { RcCommand, RobotState } from "../../api/robots";
 import Card from "../../components/Card";
 import LoadingState from "../../components/LoadingState";
+import Skeleton from "../../components/Skeleton";
+import Spinner from "../../components/Spinner";
 import { useNow } from "../../hooks/useNow";
 import { quaternionToEuler } from "../../lib/attitude";
 import { cn } from "../../lib/cn";
@@ -29,7 +31,28 @@ export default function RobotStateCard({ className }: RobotStateCardProps) {
       actions={latest && <MeasuredAgo ts={latest.ts} />}
     >
       {latest === null ? (
-        <LoadingState label="로봇 상태를 기다리는 중…" />
+        <LoadingState
+          label="로봇 상태를 기다리는 중…"
+          className="flex-1"
+          overlaySpinner={false}
+          skeleton={
+            <div className="flex flex-col gap-3">
+              {/* 스피너는 화면 크기와 상관없이 자세 뷰어 자리 가운데에 둔다. */}
+              <div className="relative">
+                <Skeleton className="h-52 rounded-card" />
+                <div className="absolute inset-0 grid place-items-center">
+                  <Spinner />
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {Array.from({ length: 3 }, (_, index) => (
+                  <Skeleton key={index} className="h-14" />
+                ))}
+              </div>
+              <Skeleton className="h-8" />
+            </div>
+          }
+        />
       ) : (
         <RobotStateBody state={latest} />
       )}

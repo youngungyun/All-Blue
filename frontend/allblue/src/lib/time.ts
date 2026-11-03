@@ -1,5 +1,5 @@
 import { TZDate } from "@date-fns/tz";
-import { format, isValid } from "date-fns";
+import { addDays, format, isValid } from "date-fns";
 import { ko } from "date-fns/locale";
 
 /** 표시 시간대. 서버 시각은 오프셋이 있어 브라우저 시간대와 상관없이 KST로 바꿔 표시한다. */
@@ -101,6 +101,15 @@ export function kstDayBounds(date: string): { start: string; end: string } {
 }
 
 /**
+ * KST 기준 오늘에서 `days`일 전 날짜(`"yyyy-MM-dd"`). 0이면 오늘이다. 빠른 기간 버튼에 쓴다.
+ *
+ * @param now 기준 시각. 기본값은 지금
+ */
+export function kstDateDaysAgo(days: number, now: Date = new Date()): string {
+  return format(addDays(new TZDate(now, KST), -days), "yyyy-MM-dd");
+}
+
+/**
  * KST 날짜(`"yyyy-MM-dd"`)를 그날 KST 자정의 `Date`로 바꾼다. 날짜 선택기에 넘길 때 쓴다.
  *
  * @returns 형식이 틀리면 undefined
@@ -125,16 +134,6 @@ export function formatKstMonthDayTime(iso: string): string {
 }
 
 /**
- * ISO 8601 시각을 KST 기준 `"MM-dd HH:mm"`로 표시한다. 타임라인 시간 축에 쓴다.
- *
- * @returns 해석할 수 없으면 `"-"`
- */
-export function formatKstMonthDayMinute(iso: string): string {
-  const date = new TZDate(iso, KST);
-  return isValid(date) ? format(date, "MM-dd HH:mm") : "-";
-}
-
-/**
  * 에포크 밀리초를 KST 기준 `"HH:mm:ss"`로 표시한다. 리플레이 재생 위치에 쓴다.
  */
 export function formatKstTimeOfMs(ms: number): string {
@@ -146,4 +145,14 @@ export function formatKstTimeOfMs(ms: number): string {
  */
 export function formatKstHourMinuteOfMs(ms: number): string {
   return format(new TZDate(ms, KST), "HH:mm");
+}
+
+/**
+ * KST 기준 오늘 자정의 `Date`. 날짜 선택기에서 오늘 이후를 막을 때 쓴다.
+ *
+ * @param now 기준 시각. 기본값은 지금
+ */
+export function kstToday(now: Date = new Date()): Date {
+  // 오늘 날짜는 항상 올바른 형식이라 undefined가 나오지 않는다.
+  return kstDateToDate(formatKstDate(now)) ?? now;
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   collectionRecordPath,
+  NOTIFICATION_MUTED_STORAGE_KEY,
   selectUnreadCount,
   useNotificationStore,
 } from "./notificationStore";
@@ -64,6 +65,23 @@ describe("useNotificationStore", () => {
     // then
     expect(items).toHaveLength(50);
     expect(items.at(-1)?.id).toBe(2);
+  });
+});
+
+describe("useNotificationStore 알림 끄기", () => {
+  it("알림 끄기 설정을 저장해 새로고침해도 유지한다", () => {
+    // given
+    const { setMuted } = useNotificationStore.getState();
+
+    // when
+    setMuted(true);
+    const saved = localStorage.getItem(NOTIFICATION_MUTED_STORAGE_KEY);
+    setMuted(false);
+
+    // then
+    expect(saved).toBe("true");
+    expect(localStorage.getItem(NOTIFICATION_MUTED_STORAGE_KEY)).toBe("false");
+    expect(useNotificationStore.getState().muted).toBe(false);
   });
 });
 

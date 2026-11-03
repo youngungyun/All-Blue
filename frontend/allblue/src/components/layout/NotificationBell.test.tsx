@@ -115,4 +115,27 @@ describe("NotificationBell", () => {
     expect(screen.getByRole("button", { name: "알림" })).toBeDefined();
     expect(screen.queryByText(/확인 안 함/)).toBeNull();
   });
+
+  it("알림 끄기를 누르면 꺼진 벨로 바뀌고, 다시 누르면 켜진다", async () => {
+    // given
+    const user = userEvent.setup();
+    renderBell();
+    await user.click(screen.getByRole("button", { name: "알림" }));
+
+    // when
+    await user.click(await screen.findByRole("button", { name: "알림 끄기" }));
+    const off = {
+      muted: useNotificationStore.getState().muted,
+      trigger: screen.queryByRole("button", { name: "알림, 꺼짐" }) !== null,
+      notice:
+        screen.queryByText("알림이 꺼져 있어 새 수거를 알리지 않습니다.") !==
+        null,
+    };
+    await user.click(screen.getByRole("button", { name: "알림 켜기" }));
+
+    // then
+    expect(off).toEqual({ muted: true, trigger: true, notice: true });
+    expect(useNotificationStore.getState().muted).toBe(false);
+    expect(screen.getByRole("button", { name: "알림" })).toBeDefined();
+  });
 });

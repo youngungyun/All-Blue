@@ -118,3 +118,19 @@ export function quaternionToCssMatrix(quaternion: Quaternion): string {
   ];
   return `matrix3d(${values.map((value) => Number(value.toFixed(6))).join(", ")})`;
 }
+
+/**
+ * 로봇 자세 쿼터니언을 three.js 좌표계의 쿼터니언 성분 `[x, y, z, w]`로 바꾼다. `Quaternion.set(...)`에 그대로 넣는다.
+ *
+ * 로봇(IMU)은 x 전방·y 왼쪽·z 위, three.js 로봇 모델(`public/models/robot.glb`, Blender에서 Y-up으로 내보냄)은
+ * x 전방·y 위·z 오른쪽이다. 축 바꿈 R(x→x, y→-z, z→y)이 회전이라 벡터 성분만 같은 규칙으로 옮기면 된다.
+ *
+ * @example
+ * model.quaternion.set(...robotToThreeQuaternion(q));
+ */
+export function robotToThreeQuaternion(
+  quaternion: Quaternion,
+): [number, number, number, number] {
+  const { w, x, y, z } = normalize(quaternion);
+  return [x, z, -y, w];
+}

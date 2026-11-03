@@ -17,14 +17,14 @@ public interface ConnectionEventRepository extends JpaRepository<ConnectionEvent
 	Optional<ConnectionEvent> findTop1ByOrderByChangedAtDescIdDesc();
 
 	/**
-	 * 24시간 내의 연결 상태 연결 이벤트들을 시간 오름차순, ID 오름차순으로 구함
-	 * @param from 24시간 전
+	 * 6시간 내의 연결 상태 연결 이벤트들을 시간 오름차순, ID 오름차순으로 구함
+	 * @param from 6시간 전
 	 */
 	List<ConnectionEvent> findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(Instant from);
 
 	/**
-	 * 24시간 밖 가장 직전의 연결 상태를 응답한다.
-	 * @param from 24시간 전
+	 * 6시간 밖 가장 직전의 연결 상태를 응답한다.
+	 * @param from 6시간 전
 	 */
 	Optional<ConnectionEvent> findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(Instant from);
 }

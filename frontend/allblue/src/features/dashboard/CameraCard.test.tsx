@@ -96,7 +96,7 @@ describe("CameraCard", () => {
     Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
   });
 
-  it("연결하는 동안 연결 중 배지와 문구를 보여 준다", async () => {
+  it("연결하는 동안 연결 중 배지와 스피너를 보여 준다", async () => {
     // given
     mediaServer();
 
@@ -106,7 +106,7 @@ describe("CameraCard", () => {
 
     // then
     expect(badge()).toBe("연결 중");
-    expect(screen.getByText("영상 연결 중…")).toBeDefined();
+    expect(screen.getByRole("img", { name: "영상 연결 중" })).toBeDefined();
   });
 
   it("프레임이 들어오면 정상 배지와 LIVE, 현재 수심을 보여 준다", async () => {
@@ -131,7 +131,7 @@ describe("CameraCard", () => {
     expect(badge()).toBe("정상");
     expect(screen.getByText("LIVE")).toBeDefined();
     expect(screen.getByText("수심 12.4 m")).toBeDefined();
-    expect(screen.queryByText("영상 연결 중…")).toBeNull();
+    expect(screen.queryByRole("img", { name: "영상 연결 중" })).toBeNull();
   });
 
   it("새 프레임이 끊기면 영상 정지 배지와 마지막 화면 안내를 보여 준다", async () => {
@@ -164,13 +164,16 @@ describe("CameraCard", () => {
     // when
     const failed = {
       badge: badge(),
-      message: screen.queryByText("영상을 받을 수 없습니다.") !== null,
+      spinner:
+        screen.queryByRole("img", {
+          name: "영상을 받을 수 없어 다시 연결하는 중",
+        }) !== null,
       buttons: screen.queryAllByRole("button").length,
     };
     await advance(2_000);
 
     // then
-    expect(failed).toEqual({ badge: "끊김", message: true, buttons: 0 });
+    expect(failed).toEqual({ badge: "끊김", spinner: true, buttons: 0 });
     expect(peers).toHaveLength(2);
   });
 

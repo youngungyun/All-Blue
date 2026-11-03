@@ -16,6 +16,7 @@ import type {
 import Card from "../../components/Card";
 import ErrorState from "../../components/ErrorState";
 import LoadingState from "../../components/LoadingState";
+import Skeleton from "../../components/Skeleton";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import { formatCount } from "../../lib/format";
 import { formatMonthDay } from "../../lib/time";
@@ -76,7 +77,7 @@ export default function CollectionTrendCard({
       }
     >
       {trend.isPending ? (
-        <LoadingState />
+        <LoadingState skeleton={<Skeleton className="h-64 rounded-card" />} />
       ) : trend.isError ? (
         <ErrorState
           error={trend.error}
@@ -142,12 +143,13 @@ function TrendChart({ trend }: { trend: CollectionTrendResponse }) {
                 key={series.key}
                 dataKey={series.key}
                 name={series.name}
-                type="monotone"
+                // 꺾은선 그래프: 날짜별 값을 점으로 찍고 직선으로 잇는다.
+                type="linear"
                 stroke={series.color}
                 strokeWidth={2}
                 strokeDasharray={series.dash}
-                dot={false}
-                activeDot={{ r: 4 }}
+                dot={{ r: 3, strokeWidth: 0, fill: series.color }}
+                activeDot={{ r: 5 }}
                 isAnimationActive={false}
               />
             ))}

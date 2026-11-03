@@ -3,6 +3,7 @@ import type { CollectionSummaryResponse } from "../../api/collections";
 import Card from "../../components/Card";
 import ErrorState from "../../components/ErrorState";
 import LoadingState from "../../components/LoadingState";
+import Skeleton from "../../components/Skeleton";
 import RollingNumber from "../../components/RollingNumber";
 import { cn } from "../../lib/cn";
 import { SPECIES_LABEL } from "../../lib/labels";
@@ -25,7 +26,15 @@ export default function CollectionSummaryCard({
   return (
     <Card title="수거 요약" className={className}>
       {summary.isPending ? (
-        <LoadingState />
+        <LoadingState
+          skeleton={
+            <div className="flex flex-col gap-3">
+              {Array.from({ length: 4 }, (_, index) => (
+                <Skeleton key={index} className="h-10" />
+              ))}
+            </div>
+          }
+        />
       ) : summary.isError ? (
         <ErrorState
           error={summary.error}

@@ -31,6 +31,10 @@ spring:
   docker:
     compose:
       enabled: false
+  mvc:
+    async:
+      # CSV 내보내기가 끝날 때까지 기다리는 시간
+      request-timeout: 5m
 
 management:
   endpoints:

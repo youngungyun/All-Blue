@@ -27,6 +27,8 @@ export default function StatsPage() {
         onRangeChange={(range) => void setFilters({ range })}
       />
       <CollectionHeatmapCard
+        range={filters.heatmapRange}
+        onRangeChange={(heatmapRange) => void setFilters({ heatmapRange })}
         species={filters.heatmapSpecies}
         onSpeciesChange={(heatmapSpecies) =>
           void setFilters({ heatmapSpecies })

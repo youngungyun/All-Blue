@@ -8,6 +8,7 @@ import Card from "../../components/Card";
 import EmptyState from "../../components/EmptyState";
 import ErrorState from "../../components/ErrorState";
 import LoadingState from "../../components/LoadingState";
+import Skeleton from "../../components/Skeleton";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import { useNow } from "../../hooks/useNow";
 import { useStageHotkeys } from "../../hooks/useStageHotkeys";
@@ -71,7 +72,15 @@ export default function RobotReplayCard() {
       }
     >
       {replay.isPending ? (
-        <LoadingState />
+        <LoadingState
+          skeleton={
+            <div className="flex flex-col gap-4">
+              <Skeleton className="h-72 rounded-card desktop:h-96" />
+              <Skeleton className="h-11" />
+              <Skeleton className="h-5" />
+            </div>
+          }
+        />
       ) : replay.isError ? (
         <ErrorState
           error={replay.error}

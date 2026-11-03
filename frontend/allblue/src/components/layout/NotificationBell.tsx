@@ -1,4 +1,4 @@
-import { Bell } from "lucide-react";
+import { Bell, BellOff } from "lucide-react";
 import { Popover } from "radix-ui";
 import { Link } from "react-router";
 import { cn } from "../../lib/cn";
@@ -16,22 +16,30 @@ import {
  * - 알림을 누르면 그 수거 기록으로 가고 확인한 것으로 바뀐다(읽지 않은 수에서 빠짐).
  * - 확인하지 않은 알림은 강조색 배경과 점, 확인한 알림은 흐린 글자로 구분한다.
  * - "전부 확인"은 모든 알림을 확인한 것으로 바꾼다.
+ * - "알림 끄기"를 누르면 벨이 꺼진 벨로 바뀌고, 새 수거가 와도 토스트와 목록에 넣지 않는다. 이미 받은 알림은 남는다.
  */
 export default function NotificationBell() {
   const items = useNotificationStore((state) => state.items);
   const unread = useNotificationStore(selectUnreadCount);
   const markRead = useNotificationStore((state) => state.markRead);
   const markAllRead = useNotificationStore((state) => state.markAllRead);
+  const muted = useNotificationStore((state) => state.muted);
+  const setMuted = useNotificationStore((state) => state.setMuted);
+  const BellIcon = muted ? BellOff : Bell;
 
   return (
     <Popover.Root>
       <Popover.Trigger
-        aria-label={
-          unread > 0 ? `알림, 확인하지 않은 알림 ${unread}개` : "알림"
-        }
+        aria-label={[
+          "알림",
+          muted && "꺼짐",
+          unread > 0 && `확인하지 않은 알림 ${unread}개`,
+        ]
+          .filter(Boolean)
+          .join(", ")}
         className="relative grid size-(--layout-control-height) shrink-0 place-items-center rounded-control border border-border text-fg-muted transition-colors duration-150 hover:text-fg"
       >
-        <Bell className="size-5" aria-hidden="true" />
+        <BellIcon className="size-5" aria-hidden="true" />
         {unread > 0 && (
           <span
             aria-hidden="true"
@@ -50,15 +58,34 @@ export default function NotificationBell() {
         >
           <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
             <h2 className="text-title font-bold text-fg">알림</h2>
-            <button
-              type="button"
-              onClick={markAllRead}
-              disabled={unread === 0}
-              className="rounded-control px-2 py-1 text-label font-bold text-accent transition-colors duration-150 hover:bg-accent-subtle disabled:text-fg-disabled disabled:hover:bg-transparent"
-            >
-              전부 확인
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setMuted(!muted)}
+                className="inline-flex items-center gap-1 rounded-control px-2 py-1 text-label font-bold text-fg-muted transition-colors duration-150 hover:bg-surface-muted hover:text-fg"
+              >
+                {muted ? (
+                  <Bell className="size-4" aria-hidden="true" />
+                ) : (
+                  <BellOff className="size-4" aria-hidden="true" />
+                )}
+                {muted ? "알림 켜기" : "알림 끄기"}
+              </button>
+              <button
+                type="button"
+                onClick={markAllRead}
+                disabled={unread === 0}
+                className="rounded-control px-2 py-1 text-label font-bold text-accent transition-colors duration-150 hover:bg-accent-subtle disabled:text-fg-disabled disabled:hover:bg-transparent"
+              >
+                전부 확인
+              </button>
+            </div>
           </div>
+          {muted && (
+            <p className="border-b border-border bg-surface-muted px-4 py-2 text-label text-fg-muted">
+              알림이 꺼져 있어 새 수거를 알리지 않습니다.
+            </p>
+          )}
           {items.length === 0 ? (
             <p className="px-4 py-8 text-center text-body text-fg-muted">
               새 알림이 없습니다.

@@ -152,7 +152,12 @@ export function openStream({
     });
     listen("collection", parseCollectionEvent, (event) => {
       void queryClient.invalidateQueries({ queryKey: collectionKeys.all });
-      useNotificationStore.getState().add({
+      const notifications = useNotificationStore.getState();
+      // 알림을 꺼도 화면 숫자·목록은 갱신하고, 토스트와 알림 목록만 건너뛴다.
+      if (notifications.muted) {
+        return;
+      }
+      notifications.add({
         id: event.id,
         species: event.species,
         collectedAt: event.collected_at,

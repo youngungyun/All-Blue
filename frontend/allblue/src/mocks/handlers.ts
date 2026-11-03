@@ -21,29 +21,29 @@ const connectionSummary = {
   avg_disconnect_ms: 2_580_000,
   max_disconnect_ms: 2_580_000,
   last_disconnect: {
-    started_at: "2026-10-19T00:13:03.000+09:00",
+    started_at: "2026-10-19T05:13:03.000+09:00",
     ongoing: false,
   },
 };
 
-/** `GET /api/connections/timeline` 백엔드 실제 응답 형태. 상태는 대문자로 온다. */
+/** `GET /api/connections/timeline` 백엔드 실제 응답 형태(최근 6시간). 상태는 대문자로 온다. */
 const connectionTimeline = {
-  window_start: "2026-10-18T10:32:00.000+09:00",
+  window_start: "2026-10-19T04:32:00.000+09:00",
   window_end: "2026-10-19T10:32:00.000+09:00",
   segments: [
     {
       state: "NORMAL",
-      start: "2026-10-18T10:32:00.000+09:00",
-      end: "2026-10-19T00:13:03.000+09:00",
+      start: "2026-10-19T04:32:00.000+09:00",
+      end: "2026-10-19T05:13:03.000+09:00",
     },
     {
       state: "DISCONNECTED",
-      start: "2026-10-19T00:13:03.000+09:00",
-      end: "2026-10-19T00:56:15.000+09:00",
+      start: "2026-10-19T05:13:03.000+09:00",
+      end: "2026-10-19T05:56:15.000+09:00",
     },
     {
       state: "NORMAL",
-      start: "2026-10-19T00:56:15.000+09:00",
+      start: "2026-10-19T05:56:15.000+09:00",
       end: null,
     },
   ],

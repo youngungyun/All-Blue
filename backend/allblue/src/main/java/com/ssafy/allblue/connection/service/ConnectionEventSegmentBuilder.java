@@ -14,7 +14,7 @@ import com.ssafy.allblue.connection.entity.ConnectionEvent.State;
 public class ConnectionEventSegmentBuilder {
 
 	/**
-	 * 이벤트 목록과 24시간 직전 이벤트를 통해 세그먼트 리스트를 만든다.
+	 * 이벤트 목록과 6시간 직전 이벤트를 통해 세그먼트 리스트를 만든다.
 	 */
 	public List<ConnectionEventSegment> build(
 		List<ConnectionEvent> eventList,

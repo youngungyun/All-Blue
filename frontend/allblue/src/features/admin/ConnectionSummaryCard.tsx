@@ -4,15 +4,17 @@ import type { ConnectionSummaryResponse } from "../../api/connections";
 import Card from "../../components/Card";
 import ErrorState from "../../components/ErrorState";
 import LoadingState from "../../components/LoadingState";
+import Skeleton from "../../components/Skeleton";
+import RollingNumber from "../../components/RollingNumber";
 import StatusBadge from "../../components/StatusBadge";
 import { useNow } from "../../hooks/useNow";
 import { cn } from "../../lib/cn";
-import { formatCount, formatDuration } from "../../lib/format";
+import { formatDuration } from "../../lib/format";
 import { formatKstMonthDayTime } from "../../lib/time";
 
 /**
- * 최근 24시간 연결 상태 요약 지표 4개. Figma 관리자 "연결 상태 요약"(67:2484)
- * SSE `connection` 이벤트가 오면 쿼리가 무효화되어 다시 받는다.
+ * 최근 6시간 연결 상태 요약 지표 4개. Figma 관리자 "연결 상태 요약"(67:2484)
+ * SSE `connection` 이벤트가 오면 쿼리가 무효화되어 다시 받고, 바뀐 숫자는 위로 올라가며 바뀐다(`RollingNumber`).
  */
 export default function ConnectionSummaryCard() {
   const summary = useConnectionSummary();
@@ -20,10 +22,18 @@ export default function ConnectionSummaryCard() {
   return (
     <Card
       title="연결 상태 요약"
-      actions={<span className="text-caption text-fg-muted">최근 24시간</span>}
+      actions={<span className="text-caption text-fg-muted">최근 6시간</span>}
     >
       {summary.isPending ? (
-        <LoadingState />
+        <LoadingState
+          skeleton={
+            <div className="grid grid-cols-2 gap-3 desktop:grid-cols-4">
+              {Array.from({ length: 4 }, (_, index) => (
+                <Skeleton key={index} className="h-24 rounded-card" />
+              ))}
+            </div>
+          }
+        />
       ) : summary.isError ? (
         <ErrorState
           error={summary.error}
@@ -46,11 +56,15 @@ function SummaryMetrics({ summary }: { summary: ConnectionSummaryResponse }) {
   return (
     <dl className="grid grid-cols-2 gap-3 desktop:grid-cols-4">
       <Metric label="가동률">
-        <Value>{uptime}</Value>
+        <Value>
+          <RollingNumber value={uptime} />
+        </Value>
         {summary.uptime_ratio !== null && <Unit>%</Unit>}
       </Metric>
       <Metric label="끊김 횟수">
-        <Value>{formatCount(summary.disconnect_count)}</Value>
+        <Value>
+          <RollingNumber value={summary.disconnect_count} />
+        </Value>
         <Unit>회</Unit>
       </Metric>
       <Metric label="평균 / 최대 끊김 시간" wide>
@@ -58,9 +72,17 @@ function SummaryMetrics({ summary }: { summary: ConnectionSummaryResponse }) {
           <Value>-</Value>
         ) : (
           <>
-            <Value>{formatDuration(summary.avg_disconnect_ms)}</Value>
+            <Value>
+              <RollingNumber
+                value={formatDuration(summary.avg_disconnect_ms)}
+              />
+            </Value>
             <Unit>/</Unit>
-            <Value>{formatDuration(summary.max_disconnect_ms)}</Value>
+            <Value>
+              <RollingNumber
+                value={formatDuration(summary.max_disconnect_ms)}
+              />
+            </Value>
           </>
         )}
       </Metric>

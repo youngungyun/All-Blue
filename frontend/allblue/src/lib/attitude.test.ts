@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  robotToThreeQuaternion,
   quaternionToCssMatrix,
   quaternionToEuler,
   screenRotation,
@@ -125,5 +126,41 @@ describe("quaternionToCssMatrix", () => {
     expect(matrix).toBe(
       "matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)",
     );
+  });
+});
+
+describe("robotToThreeQuaternion", () => {
+  it("로봇 z(위) 회전은 three.js y 회전으로, y(왼쪽) 회전은 three.js -z 회전으로 옮긴다", () => {
+    // given
+    const half = Math.SQRT1_2;
+    const yawLeft90 = { w: half, x: 0, y: 0, z: half };
+    const pitch90 = { w: half, x: 0, y: half, z: 0 };
+
+    // when
+    const yaw = robotToThreeQuaternion(yawLeft90);
+    const pitch = robotToThreeQuaternion(pitch90);
+
+    // then
+    expect(yaw.map((value) => Number(value.toFixed(6)))).toEqual([
+      0,
+      Number(half.toFixed(6)),
+      0,
+      Number(half.toFixed(6)),
+    ]);
+    expect(pitch.map((value) => Number(value.toFixed(6)))).toEqual([
+      0,
+      0,
+      -Number(half.toFixed(6)),
+      Number(half.toFixed(6)),
+    ]);
+  });
+
+  it("길이가 1이 아니어도 정규화하고, 회전 없음은 그대로 둔다", () => {
+    // given
+    // when
+    // then
+    expect(robotToThreeQuaternion({ w: 2, x: 0, y: 0, z: 0 })).toEqual([
+      0, 0, -0, 1,
+    ]);
   });
 });
