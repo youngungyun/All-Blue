@@ -334,10 +334,20 @@ describe("robotCamWhepUrl", () => {
     // given
     // when
     // then
-    expect(robotCamWhepUrl("https://all-blue.duckdns.org/")).toBe(
+    expect(robotCamWhepUrl("https://all-blue.duckdns.org/", "")).toBe(
       "https://all-blue.duckdns.org/robot-cam/whep",
     );
-    expect(robotCamWhepUrl("http://localhost:8889")).toBe(WHEP_URL);
+    expect(robotCamWhepUrl("http://localhost:8889", "")).toBe(WHEP_URL);
+  });
+
+  it("스트림 경로를 주면 그 경로를 쓰고, 앞뒤 /는 지운다", () => {
+    // given
+    // when
+    // then
+    expect(
+      robotCamWhepUrl("https://all-blue.duckdns.org", "/robot-cam-dev/"),
+    ).toBe("https://all-blue.duckdns.org/robot-cam-dev/whep");
+    expect(robotCamWhepUrl("http://localhost:8889", "")).toBe(WHEP_URL);
   });
 
   it("주소가 없으면 null을 돌려준다", () => {
