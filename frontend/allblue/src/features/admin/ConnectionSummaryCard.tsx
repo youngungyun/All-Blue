@@ -4,6 +4,7 @@ import type { ConnectionSummaryResponse } from "../../api/connections";
 import Card from "../../components/Card";
 import ErrorState from "../../components/ErrorState";
 import LoadingState from "../../components/LoadingState";
+import Skeleton from "../../components/Skeleton";
 import RollingNumber from "../../components/RollingNumber";
 import StatusBadge from "../../components/StatusBadge";
 import { useNow } from "../../hooks/useNow";
@@ -24,7 +25,15 @@ export default function ConnectionSummaryCard() {
       actions={<span className="text-caption text-fg-muted">최근 6시간</span>}
     >
       {summary.isPending ? (
-        <LoadingState />
+        <LoadingState
+          skeleton={
+            <div className="grid grid-cols-2 gap-3 desktop:grid-cols-4">
+              {Array.from({ length: 4 }, (_, index) => (
+                <Skeleton key={index} className="h-24 rounded-card" />
+              ))}
+            </div>
+          }
+        />
       ) : summary.isError ? (
         <ErrorState
           error={summary.error}

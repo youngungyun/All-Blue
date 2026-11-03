@@ -11,6 +11,8 @@ type DateRangePickerProps = {
   label: string;
   value: DateRange | undefined;
   onChange: (range: DateRange | undefined) => void;
+  /** 고를 수 있는 마지막 날. 이후 날짜는 고를 수 없고, 다음 달로도 넘어가지 않는다. */
+  maxDate?: Date;
 };
 
 /** 기간 글자. 끝 날짜가 없으면 시작 날짜만 보여 준다. */
@@ -31,6 +33,7 @@ export default function DateRangePicker({
   label,
   value,
   onChange,
+  maxDate,
 }: DateRangePickerProps) {
   const text = rangeText(value);
 
@@ -62,6 +65,8 @@ export default function DateRangePicker({
             onSelect={onChange}
             timeZone={KST}
             locale={ko}
+            disabled={maxDate ? { after: maxDate } : undefined}
+            endMonth={maxDate}
             showOutsideDays
             components={{
               Chevron: ({ orientation }) =>
@@ -79,9 +84,9 @@ export default function DateRangePicker({
               caption_label: "text-body font-bold",
               nav: "absolute top-3 right-3 flex items-center gap-1",
               button_previous:
-                "grid size-8 cursor-pointer place-items-center rounded-control text-fg-muted transition-colors duration-150 hover:bg-surface-muted hover:text-fg disabled:opacity-40",
+                "grid size-8 cursor-pointer place-items-center rounded-control text-fg-muted transition-colors duration-150 hover:bg-surface-muted hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent",
               button_next:
-                "grid size-8 cursor-pointer place-items-center rounded-control text-fg-muted transition-colors duration-150 hover:bg-surface-muted hover:text-fg disabled:opacity-40",
+                "grid size-8 cursor-pointer place-items-center rounded-control text-fg-muted transition-colors duration-150 hover:bg-surface-muted hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent",
               month_grid: "border-collapse",
               weekdays: "flex",
               weekday: "w-9 pb-1 text-caption font-normal text-fg-muted",
@@ -91,7 +96,8 @@ export default function DateRangePicker({
                 "size-9 cursor-pointer rounded-control tabular-nums transition-colors duration-150 hover:bg-surface-muted group-aria-selected:hover:bg-transparent",
               today: "font-bold text-accent",
               outside: "text-fg-disabled",
-              disabled: "text-fg-disabled",
+              disabled:
+                "text-fg-disabled [&>button]:cursor-not-allowed [&>button]:hover:bg-transparent",
               selected: "bg-accent-subtle",
               range_start:
                 "rounded-l-control [&>button]:bg-inverse [&>button]:text-inverse-fg",

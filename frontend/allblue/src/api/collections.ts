@@ -1,5 +1,9 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { apiGet } from "./client";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
+import { apiGet, apiUrl } from "./client";
 
 /**
  * 수거 종.
@@ -158,6 +162,30 @@ export function fetchCollectionSummary(
 }
 
 /**
+ * 목록 조회와 CSV 내보내기가 같이 쓰는 조건 쿼리. 없는 조건은 넣지 않는다.
+ * 백엔드 enum(SortOrder, Species)은 대문자만 받는다. 명세는 소문자다.
+ */
+function collectionFilterQuery(params: CollectionListParams): URLSearchParams {
+  const query = new URLSearchParams({ order: params.order.toUpperCase() });
+  if (params.from) query.set("from", params.from);
+  if (params.to) query.set("to", params.to);
+  if (params.species) query.set("species", params.species.toUpperCase());
+  return query;
+}
+
+/**
+ * 조건에 맞는 수거 기록 전체를 CSV로 내려받는 주소. JSON 클라이언트를 거치지 않고 다운로드 링크로 쓴다.
+ * 백엔드가 `Content-Disposition: attachment`로 파일 이름(`collections-yyyyMMdd-HHmmss.csv`)을 정한다.
+ *
+ * @see docs/communication_spec.md "3-6. 수거 기록 CSV 내보내기"
+ */
+export function collectionExportUrl(params: CollectionListParams): string {
+  return apiUrl(
+    `/api/collections/export?${collectionFilterQuery(params).toString()}`,
+  );
+}
+
+/**
  * 수거 기록 한 페이지를 가져온다.
  *
  * @param cursor 이전 페이지의 `next_cursor`. null이면 첫 페이지
@@ -168,14 +196,8 @@ export async function fetchCollections(
   cursor: string | null,
   signal?: AbortSignal,
 ): Promise<CollectionListResponse> {
-  // 백엔드 enum(SortOrder, Species)은 대문자만 받는다. 명세는 소문자다.
-  const query = new URLSearchParams({
-    order: params.order.toUpperCase(),
-    limit: String(COLLECTION_PAGE_SIZE),
-  });
-  if (params.from) query.set("from", params.from);
-  if (params.to) query.set("to", params.to);
-  if (params.species) query.set("species", params.species.toUpperCase());
+  const query = collectionFilterQuery(params);
+  query.set("limit", String(COLLECTION_PAGE_SIZE));
   if (cursor) query.set("cursor", cursor);
   const page = await apiGet<CollectionListResponse>(
     `/api/collections?${query.toString()}`,
@@ -251,6 +273,8 @@ export function useCollections(params: CollectionListParams) {
       fetchCollections(params, pageParam, signal),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.next_cursor,
+    // 조건이 바뀌면 새 결과가 올 때까지 이전 결과를 보여 준다. 표가 로딩으로 바뀌며 높이가 줄어 화면이 튀지 않게 한다.
+    placeholderData: keepPreviousData,
   });
 }
 

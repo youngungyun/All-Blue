@@ -16,6 +16,7 @@ import type {
 import Card from "../../components/Card";
 import ErrorState from "../../components/ErrorState";
 import LoadingState from "../../components/LoadingState";
+import Skeleton from "../../components/Skeleton";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import { formatCount } from "../../lib/format";
 import { formatMonthDay } from "../../lib/time";
@@ -76,7 +77,7 @@ export default function CollectionTrendCard({
       }
     >
       {trend.isPending ? (
-        <LoadingState />
+        <LoadingState skeleton={<Skeleton className="h-64 rounded-card" />} />
       ) : trend.isError ? (
         <ErrorState
           error={trend.error}

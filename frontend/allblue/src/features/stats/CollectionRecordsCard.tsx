@@ -1,11 +1,13 @@
-import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, RotateCcw } from "lucide-react";
+import { Tooltip } from "radix-ui";
 import { useState } from "react";
-import { useCollections } from "../../api/collections";
+import { collectionExportUrl, useCollections } from "../../api/collections";
 import type { Collection, CollectionListParams } from "../../api/collections";
 import Card from "../../components/Card";
 import EmptyState from "../../components/EmptyState";
 import ErrorState from "../../components/ErrorState";
 import LoadingState from "../../components/LoadingState";
+import Skeleton from "../../components/Skeleton";
 import DateRangePicker from "../../components/ui/DateRangePicker";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import { cn } from "../../lib/cn";
@@ -15,6 +17,8 @@ import {
   formatKstDate,
   formatKstSeconds,
   kstDateToDate,
+  kstToday,
+  kstDateDaysAgo,
   kstDayBounds,
 } from "../../lib/time";
 import { useConnectionStore } from "../../stores/connectionStore";
@@ -37,10 +41,18 @@ type CollectionRecordsCardProps = {
   className?: string;
 };
 
+/** 빠른 기간 버튼. `days`일 전부터 오늘까지(오늘 포함) */
+const QUICK_RANGES = [
+  { label: "오늘", days: 0 },
+  { label: "1주", days: 6 },
+  { label: "1달", days: 29 },
+] as const;
+
 /**
  * 수거 기록 표. Figma 통계 "해양생물 수거 기록"(67:7559)
  *
  * - 조건(기간, 종, 정렬)은 URL에 남고, 바뀌면 첫 페이지부터 다시 받는다.
+ * - "오늘·1주·1달"은 오늘(KST)까지의 기간을 한 번에 고른다.
  * - 이전/다음은 커서 페이지를 앞뒤로 오간다. 이미 받은 페이지는 다시 부르지 않는다.
  * - 새 수거는 SSE가 쿼리를 무효화해 다시 받고, 헤더 알림에서 아직 확인하지 않은 기록에는 "신규"를 붙인다.
  */
@@ -57,6 +69,7 @@ export default function CollectionRecordsCard({
     from: filters.from ? kstDayBounds(filters.from).start : undefined,
     to: filters.to ? kstDayBounds(filters.to).end : undefined,
   };
+  const today = kstDateDaysAgo(0);
   const paramsKey = JSON.stringify(params);
   // 조건이 바뀌면 첫 페이지로 돌아간다(렌더 중에 맞춘다).
   const [paging, setPaging] = useState({ key: paramsKey, index: 0 });
@@ -95,6 +108,8 @@ export default function CollectionRecordsCard({
       <div className="flex flex-wrap items-end gap-3">
         <DateRangePicker
           label="기간"
+          // 미래의 수거 기록은 없으므로 오늘(KST)까지만 고르게 한다.
+          maxDate={kstToday()}
           value={
             filters.from
               ? {
@@ -110,6 +125,27 @@ export default function CollectionRecordsCard({
             })
           }
         />
+        <div
+          role="group"
+          aria-label="빠른 기간"
+          className="inline-flex h-(--layout-control-height) items-center gap-1 rounded-control border border-border p-1"
+        >
+          {QUICK_RANGES.map((range) => {
+            const from = kstDateDaysAgo(range.days);
+            const active = filters.from === from && filters.to === today;
+            return (
+              <button
+                key={range.label}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onFiltersChange({ from, to: today })}
+                className="h-full cursor-pointer rounded-control px-3 text-label whitespace-nowrap text-fg-muted transition-colors duration-150 hover:text-fg aria-pressed:bg-inverse aria-pressed:font-bold aria-pressed:text-inverse-fg"
+              >
+                {range.label}
+              </button>
+            );
+          })}
+        </div>
         <SegmentedControl
           label="종류"
           value={filters.species}
@@ -137,10 +173,22 @@ export default function CollectionRecordsCard({
           <RotateCcw className="size-4" aria-hidden="true" />
           초기화
         </button>
+        <ExportLink
+          href={collectionExportUrl(params)}
+          empty={records.data?.pages[0]?.items.length === 0}
+        />
       </div>
 
       {records.isPending ? (
-        <LoadingState />
+        <LoadingState
+          skeleton={
+            <div className="flex flex-col gap-2">
+              {Array.from({ length: 5 }, (_, index) => (
+                <Skeleton key={index} className="h-11" />
+              ))}
+            </div>
+          }
+        />
       ) : records.isError ? (
         <ErrorState
           error={records.error}
@@ -150,7 +198,16 @@ export default function CollectionRecordsCard({
       ) : !page || page.items.length === 0 ? (
         <EmptyState message="조건에 맞는 수거 기록이 없습니다." />
       ) : (
-        <RecordsTable items={page.items} onOpen={onOpen} />
+        // 조건을 바꾼 직후에는 새 결과가 올 때까지 이전 행을 흐리게 남겨 둔다(높이가 그대로라 화면이 튀지 않음).
+        <div
+          aria-busy={records.isPlaceholderData}
+          className={cn(
+            "transition-opacity duration-150",
+            records.isPlaceholderData && "opacity-50",
+          )}
+        >
+          <RecordsTable items={page.items} onOpen={onOpen} />
+        </div>
       )}
 
       <nav
@@ -255,5 +312,64 @@ function RecordsTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+const EXPORT_CLASS =
+  "inline-flex h-(--layout-control-height) items-center gap-2 rounded-control border border-border px-3 text-body tablet:ml-auto";
+
+/**
+ * 지금 고른 조건(기간·종·정렬)으로 전체 기록을 내려받는 링크. 페이지와 상관없다.
+ * 조건에 맞는 기록이 없으면 비활성으로 두고, 마우스를 올리거나 포커스하면 이유를 툴팁으로 알린다.
+ * 비활성 버튼(`disabled`)은 마우스 이벤트를 받지 않아 툴팁이 열리지 않으므로, 포커스할 수 있는 `aria-disabled` 요소로 둔다.
+ */
+function ExportLink({ href, empty }: { href: string; empty: boolean }) {
+  const content = (
+    <>
+      <Download className="size-4" aria-hidden="true" />
+      CSV 내보내기
+    </>
+  );
+
+  if (!empty) {
+    return (
+      <a
+        href={href}
+        download
+        className={cn(
+          EXPORT_CLASS,
+          "text-fg-muted transition-colors duration-150 hover:text-fg",
+        )}
+      >
+        {content}
+      </a>
+    );
+  }
+
+  return (
+    <Tooltip.Provider delayDuration={200}>
+      <Tooltip.Root>
+        <Tooltip.Trigger asChild>
+          <span
+            role="link"
+            aria-disabled="true"
+            tabIndex={0}
+            className={cn(EXPORT_CLASS, "cursor-not-allowed text-fg-disabled")}
+          >
+            {content}
+          </span>
+        </Tooltip.Trigger>
+        <Tooltip.Portal>
+          <Tooltip.Content
+            side="bottom"
+            sideOffset={6}
+            collisionPadding={16}
+            className="z-50 rounded-popover border border-border bg-surface px-3 py-2 text-label text-fg shadow-popover data-[state=closed]:animate-fade-out data-[state=delayed-open]:animate-fade-in data-[state=instant-open]:animate-fade-in"
+          >
+            내보낼 기록이 없습니다.
+          </Tooltip.Content>
+        </Tooltip.Portal>
+      </Tooltip.Root>
+    </Tooltip.Provider>
   );
 }

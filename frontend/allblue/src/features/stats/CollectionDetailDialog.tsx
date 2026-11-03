@@ -4,6 +4,7 @@ import { useCollectionDetail } from "../../api/collections";
 import type { CollectionDetail } from "../../api/collections";
 import ErrorState from "../../components/ErrorState";
 import LoadingState from "../../components/LoadingState";
+import Skeleton from "../../components/Skeleton";
 import { formatDepth } from "../../lib/format";
 import { SPECIES_LABEL } from "../../lib/labels";
 import { formatKstSeconds } from "../../lib/time";
@@ -51,7 +52,16 @@ export default function CollectionDetailDialog({
             </Dialog.Close>
           </div>
           {detail.isPending ? (
-            <LoadingState />
+            <LoadingState
+              skeleton={
+                <div className="flex flex-col gap-4">
+                  <Skeleton className="aspect-video rounded-card" />
+                  {Array.from({ length: 4 }, (_, index) => (
+                    <Skeleton key={index} className="h-5" />
+                  ))}
+                </div>
+              }
+            />
           ) : detail.isError ? (
             <ErrorState
               error={detail.error}

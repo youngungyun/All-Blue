@@ -11,7 +11,9 @@ import {
   formatKstTimeOfMs,
   formatMonthDay,
   kstDateToDate,
+  kstDateDaysAgo,
   kstDayBounds,
+  kstToday,
 } from "./time";
 
 describe("formatKstDateTime", () => {
@@ -217,5 +219,30 @@ describe("formatKstTimeOfMs / formatKstHourMinuteOfMs", () => {
     // then
     expect(formatKstTimeOfMs(ms)).toBe("10:07:15");
     expect(formatKstHourMinuteOfMs(ms)).toBe("10:07");
+  });
+});
+
+describe("kstToday", () => {
+  it("UTC로는 전날이어도 KST 날짜의 자정을 돌려준다", () => {
+    // given
+    const now = new Date("2026-10-18T16:30:00.000Z"); // KST 10-19 01:30
+
+    // when
+    const today = kstToday(now);
+
+    // then
+    expect(today.toISOString()).toBe("2026-10-18T15:00:00.000Z");
+  });
+});
+
+describe("kstDateDaysAgo", () => {
+  it("KST 기준 며칠 전 날짜를 만든다", () => {
+    // given
+    const now = new Date("2026-10-31T16:30:00.000Z"); // KST 11-01 01:30
+
+    // when
+    // then
+    expect(kstDateDaysAgo(0, now)).toBe("2026-11-01");
+    expect(kstDateDaysAgo(29, now)).toBe("2026-10-03");
   });
 });

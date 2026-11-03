@@ -357,7 +357,6 @@
   --layout-control-height: 2.25rem; /* 36px · 입력 필드, 버튼, 헤더 칩 */
   --layout-nav-item-height: 2.75rem; /* 44px · 사이드바 메뉴 */
   --layout-row-height: 2.5rem; /* 40px · 수거 기록 · 연결 이력 행 */
-  --layout-heat-cell: 0.75rem; /* 12px · 히트맵 칸 (모바일) */
   --layout-modal-width: 35rem; /* 560px */
 }
 
@@ -366,7 +365,6 @@
   :root {
     --layout-page-padding: 1.5rem; /* 24px */
     --layout-drawer: 20rem; /* 320px · 태블릿 메뉴 서랍 */
-    --layout-heat-cell: 1.5rem; /* 24px */
   }
 }
 

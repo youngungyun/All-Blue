@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
 import { server } from "../../mocks/server";
 import { renderWithProviders } from "../../test/render";
+import { kstDateDaysAgo } from "../../lib/time";
 import StatsPage from "./StatsPage";
 
 const BASE = import.meta.env.VITE_API_BASE_URL;
@@ -186,8 +187,130 @@ describe("StatsPage", () => {
     );
 
     // then
-    expect(await screen.findByTitle("월요일 9시 · 5건")).toBeDefined();
+    expect(
+      await screen.findByTitle("월요일 9시 · 5건 (최근 30일 합계)"),
+    ).toBeDefined();
     expect(ranges).toEqual(["7d", "30d"]);
+  });
+
+  it("CSV 내보내기 링크는 지금 고른 조건으로 내려받는다", async () => {
+    // given
+    // when
+    renderWithProviders(<StatsPage />, {
+      route: "/?from=2026-10-13&to=2026-10-19&species=sea_urchin&order=asc",
+    });
+
+    // then
+    const link = await screen.findByRole("link", { name: "CSV 내보내기" });
+    const url = new URL(link.getAttribute("href") ?? "", "http://localhost");
+    expect(url.pathname).toBe("/api/collections/export");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      order: "ASC",
+      species: "SEA_URCHIN",
+      from: "2026-10-13T00:00:00.000+09:00",
+      to: "2026-10-19T23:59:59.999+09:00",
+    });
+  });
+
+  it("조건에 맞는 기록이 없으면 CSV 내보내기를 막고 이유를 툴팁으로 알린다", async () => {
+    // given
+    const user = userEvent.setup();
+    server.use(
+      http.get(`${BASE}/api/collections`, () =>
+        HttpResponse.json({ items: [], next_cursor: null }),
+      ),
+    );
+    renderWithProviders(<StatsPage />, { route: "/" });
+    await screen.findByText("조건에 맞는 수거 기록이 없습니다.");
+    const link = screen.getByRole("link", { name: "CSV 내보내기" });
+
+    // when
+    await user.hover(link);
+
+    // then
+    expect(link.getAttribute("aria-disabled")).toBe("true");
+    expect(link.hasAttribute("href")).toBe(false);
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      "내보낼 기록이 없습니다.",
+    );
+  });
+
+  it("조건을 바꾸면 새 결과가 올 때까지 이전 행을 그대로 보여 준다", async () => {
+    // given
+    const user = userEvent.setup();
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get(`${BASE}/api/collections`, async ({ request }) => {
+        if (new URL(request.url).searchParams.has("from")) {
+          await gate;
+          return HttpResponse.json({ items: [], next_cursor: null });
+        }
+        return HttpResponse.json({
+          items: [
+            {
+              id: 1,
+              event_id: "e1",
+              collected_at: "2026-10-19T10:00:00.000+09:00",
+              species: "STARFISH",
+              depth_m: 1,
+            },
+          ],
+          next_cursor: null,
+        });
+      }),
+    );
+    renderWithProviders(<StatsPage />, { route: "/" });
+    await screen.findByText("2026-10-19 10:00:00");
+
+    // when
+    await user.click(
+      within(screen.getByRole("group", { name: "빠른 기간" })).getByRole(
+        "button",
+        { name: "오늘" },
+      ),
+    );
+    const whileLoading = {
+      oldRow: screen.queryByText("2026-10-19 10:00:00") !== null,
+      skeleton: screen.queryByText("불러오는 중...") !== null,
+    };
+    release();
+
+    // then
+    expect(whileLoading).toEqual({ oldRow: true, skeleton: false });
+    expect(
+      await screen.findByText("조건에 맞는 수거 기록이 없습니다."),
+    ).toBeDefined();
+  });
+
+  it("빠른 기간 버튼은 오늘(KST)까지의 기간을 고르고 누른 버튼을 표시한다", async () => {
+    // given
+    const user = userEvent.setup();
+    renderWithProviders(<StatsPage />, { route: "/" });
+    const quick = await screen.findByRole("group", { name: "빠른 기간" });
+
+    // when
+    await user.click(within(quick).getByRole("button", { name: "1주" }));
+
+    // then
+    const today = kstDateDaysAgo(0);
+    expect(
+      screen.getByRole("button", {
+        name: `기간 ${kstDateDaysAgo(6)} ~ ${today}`,
+      }),
+    ).toBeDefined();
+    expect(
+      within(quick)
+        .getByRole("button", { name: "1주" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      within(quick)
+        .getByRole("button", { name: "오늘" })
+        .getAttribute("aria-pressed"),
+    ).toBe("false");
   });
 
   it("URL의 collection으로 상세를 바로 열고 수거 이미지를 보여 준다", async () => {

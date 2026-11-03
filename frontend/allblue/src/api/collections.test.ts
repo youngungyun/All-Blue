@@ -1,7 +1,11 @@
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
 import { server } from "../mocks/server";
-import { fetchCollections, toSpecies } from "./collections";
+import {
+  collectionExportUrl,
+  fetchCollections,
+  toSpecies,
+} from "./collections";
 
 const LIST_URL = `${import.meta.env.VITE_API_BASE_URL}/api/collections`;
 
@@ -61,5 +65,41 @@ describe("fetchCollections", () => {
       "starfish",
       "sea_urchin",
     ]);
+  });
+});
+
+describe("collectionExportUrl", () => {
+  it("목록과 같은 조건을 대문자 enum으로 붙이고, 개수와 커서는 넣지 않는다", () => {
+    // given
+    const params = {
+      order: "asc" as const,
+      species: "starfish" as const,
+      from: "2026-10-13T00:00:00.000+09:00",
+      to: "2026-10-19T23:59:59.999+09:00",
+    };
+
+    // when
+    const url = new URL(collectionExportUrl(params), "http://localhost");
+
+    // then
+    expect(url.pathname).toBe("/api/collections/export");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      order: "ASC",
+      species: "STARFISH",
+      from: "2026-10-13T00:00:00.000+09:00",
+      to: "2026-10-19T23:59:59.999+09:00",
+    });
+  });
+
+  it("조건이 없으면 정렬만 붙인다", () => {
+    // given
+    // when
+    const url = new URL(
+      collectionExportUrl({ order: "desc" }),
+      "http://localhost",
+    );
+
+    // then
+    expect(url.search).toBe("?order=DESC");
   });
 });

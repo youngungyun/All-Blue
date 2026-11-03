@@ -8,6 +8,7 @@ import Card from "../../components/Card";
 import EmptyState from "../../components/EmptyState";
 import ErrorState from "../../components/ErrorState";
 import LoadingState from "../../components/LoadingState";
+import Skeleton from "../../components/Skeleton";
 import StatusBadge from "../../components/StatusBadge";
 import { cn } from "../../lib/cn";
 import {
@@ -37,6 +38,11 @@ const LEGEND: ConnectionState[] = [
 /** 시간 축 눈금 수(양 끝 포함). 6시간을 1시간 간격으로 나눈다. */
 const TICK_COUNT = 7;
 
+/** 눈금 위치(%). 눈금은 같은 간격이다. */
+function tickPercent(index: number): number {
+  return (index / (TICK_COUNT - 1)) * 100;
+}
+
 /**
  * 최근 6시간 로봇 연결 상태 타임라인과 변경 이력. Figma 관리자 "연결 상태 타임라인"(67:2484)
  *
@@ -51,7 +57,17 @@ export default function ConnectionTimelineCard() {
       actions={<span className="text-caption text-fg-muted">최근 6시간</span>}
     >
       {timeline.isPending ? (
-        <LoadingState />
+        <LoadingState
+          skeleton={
+            <div className="flex flex-col gap-3">
+              <Skeleton className="h-6 rounded-none" />
+              <Skeleton className="h-4 w-full" />
+              {Array.from({ length: 4 }, (_, index) => (
+                <Skeleton key={index} className="h-10" />
+              ))}
+            </div>
+          }
+        />
       ) : timeline.isError ? (
         <ErrorState
           error={timeline.error}
@@ -98,24 +114,46 @@ function TimelineBody({ timeline }: { timeline: ConnectionTimelineResponse }) {
               }}
             />
           ))}
+          {/* 1시간마다 세로 구분선. 양 끝은 막대 가장자리라 그리지 않는다. 색 막대 위에서도 보이게 페이지 배경색으로 긋는다. */}
+          {ticks.slice(1, -1).map((tick, index) => (
+            <span
+              key={tick}
+              className="absolute inset-y-0 w-px -translate-x-1/2 bg-page"
+              style={{ left: `${tickPercent(index + 1)}%` }}
+            />
+          ))}
         </div>
+        {/* 눈금 글자를 구분선과 같은 위치에 둔다. 양 끝 글자는 막대 가장자리에 맞춘다. */}
         <div
           aria-hidden="true"
-          className="flex justify-between text-caption text-fg-muted tabular-nums"
+          className="relative h-4 text-caption text-fg-muted tabular-nums"
         >
-          {ticks.map((tick) => (
-            <span key={tick}>{formatKstHourMinuteOfMs(tick)}</span>
+          {ticks.map((tick, index) => (
+            <span
+              key={tick}
+              className={cn(
+                "absolute top-0 whitespace-nowrap",
+                index === 0
+                  ? "translate-x-0"
+                  : index === ticks.length - 1
+                    ? "-translate-x-full"
+                    : "-translate-x-1/2",
+              )}
+              style={{ left: `${tickPercent(index)}%` }}
+            >
+              {formatKstHourMinuteOfMs(tick)}
+            </span>
           ))}
         </div>
         <ul
           aria-label="범례"
-          className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-fg-muted"
+          className="flex flex-wrap gap-x-4 gap-y-1 text-label text-fg-muted"
         >
           {LEGEND.map((state) => (
             <li key={state} className="inline-flex items-center gap-1.5">
               <span
                 aria-hidden="true"
-                className={cn("size-2.5 rounded-cell", BAR_CLASS[state])}
+                className={cn("size-3 rounded-cell", BAR_CLASS[state])}
               />
               {ROBOT_CONNECTION_VIEW[state].label}
             </li>
