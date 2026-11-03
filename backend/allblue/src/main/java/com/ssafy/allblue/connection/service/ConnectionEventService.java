@@ -28,7 +28,7 @@ import com.ssafy.allblue.connection.repository.ConnectionEventRepository;
 @Service
 public class ConnectionEventService {
 
-	private static final Duration WINDOW = Duration.ofHours(24);
+	private static final Duration WINDOW = Duration.ofHours(6);
 
 	private final ConnectionEventRepository repository;
 	private final ConnectionSummaryCalculator calculator;
@@ -103,7 +103,7 @@ public class ConnectionEventService {
 	}
 
 	/**
-	 * 최근 24시간 내 연결 상태 요약을 응답한다.
+	 * 최근 6시간 내 연결 상태 요약을 응답한다.
 	 */
 	@Transactional(readOnly = true)
 	public ConnectionSummaryResponse getConnectionSummary() {
@@ -114,7 +114,7 @@ public class ConnectionEventService {
 	}
 
 	/**
-	 * 최근 24시간 내 연결 상태 타임라인 정보를 응답한다.
+	 * 최근 6시간 내 연결 상태 타임라인 정보를 응답한다.
 	 */
 	@Transactional(readOnly = true)
 	public ConnectionTimelineResponse getConnectionTimeline() {

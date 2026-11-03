@@ -133,9 +133,9 @@ class ConnectionEventServiceTest {
 	@DisplayName("getConnectionSummary")
 	class GetConnectionSummary {
 
-		static final Duration WINDOW = Duration.ofHours(24);
+		static final Duration WINDOW = Duration.ofHours(6);
 
-		@DisplayName("현재 시각에서 24시간 전을 기준으로 이벤트와 직전 이벤트를 조회한다.")
+		@DisplayName("현재 시각에서 6시간 전을 기준으로 이벤트와 직전 이벤트를 조회한다.")
 		@Test
 		void queriesWithWindowStartedTwentyFourHoursAgo() {
 			// given
@@ -195,9 +195,9 @@ class ConnectionEventServiceTest {
 			var summary = service.getConnectionSummary();
 
 			// then
-			// 24시간(86,400,000ms) 중 60,000ms 끊김
+			// 6시간(21,600,000ms) 중 60,000ms 끊김
 			assertThat(summary.uptimeRatio())
-				.isCloseTo(1.0 - 60_000.0 / 86_400_000.0, within(1e-9));
+				.isCloseTo(1.0 - 60_000.0 / 21_600_000.0, within(1e-9));
 			assertThat(summary.disconnectCount()).isEqualTo(1);
 			assertThat(summary.avgDisconnectMs()).isEqualTo(60_000L);
 			assertThat(summary.maxDisconnectMs()).isEqualTo(60_000L);
@@ -285,9 +285,9 @@ class ConnectionEventServiceTest {
 	@DisplayName("getConnectionTimeline")
 	class GetConnectionTimeline {
 
-		static final Duration WINDOW = Duration.ofHours(24);
+		static final Duration WINDOW = Duration.ofHours(6);
 
-		@DisplayName("윈도우는 현재 시각에서 24시간 전부터 현재 시각까지이다.")
+		@DisplayName("윈도우는 현재 시각에서 6시간 전부터 현재 시각까지이다.")
 		@Test
 		void returnsWindowFromTwentyFourHoursAgoToNow() {
 			// given

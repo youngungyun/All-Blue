@@ -27,13 +27,13 @@ public class ConnectionEventController {
 		return service.getCurrentConnectionWithRobot();
 	}
 
-	@Operation(summary = "최근 24시간 내의 연결 상태 요약")
+	@Operation(summary = "최근 6시간 내의 연결 상태 요약")
 	@GetMapping("/summary")
 	public ConnectionSummaryResponse summary() {
 		return service.getConnectionSummary();
 	}
 
-	@Operation(summary = "최근 24시간 내의 연결 상태 타임라인 정보 응답")
+	@Operation(summary = "최근 6시간 내의 연결 상태 타임라인 정보 응답")
 	@GetMapping("/timeline")
 	public ConnectionTimelineResponse timeline() {
 		return service.getConnectionTimeline();
