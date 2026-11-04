@@ -3,7 +3,7 @@ package com.ssafy.allblue.connection.scheduler;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import com.ssafy.allblue.connection.service.ConnectionEventService;
+import com.ssafy.allblue.connection.service.ConnectionStateMonitor;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,16 +16,16 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class ConnectionStateScheduler {
 
-	private final ConnectionEventService service;
+	private final ConnectionStateMonitor monitor;
 
 	/**
 	 * 예외가 나도 다음 주기에 같은 판정을 다시 시도한다.
-	 * 저장에 실패하면 서비스가 현재 상태를 갱신하지 않기 때문이다.
+	 * 저장에 실패하면 현재 상태를 갱신하지 않기 때문이다.
 	 */
 	@Scheduled(fixedDelayString = "${app.mqtt.connection.check-interval}")
 	public void check() {
 		try {
-			service.evaluateState();
+			monitor.evaluateState();
 		} catch (RuntimeException e) {
 			log.atError().setCause(e).log("Connection State Evaluation Failed");
 		}
