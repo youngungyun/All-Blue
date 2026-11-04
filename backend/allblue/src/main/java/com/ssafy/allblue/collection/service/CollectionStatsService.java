@@ -46,16 +46,8 @@ public class CollectionStatsService {
 			.atStartOfDay(KST).toInstant();
 
 		var row = repository.summarize(todayStart, weekStart);
-		var todaySummary = CollectionSummaryResponse.SpeciesCount.builder()
-			.starfish(row.getTodayStarfish())
-			.seaUrchin(row.getTodaySeaUrchin())
-			.total(row.getTodayStarfish() + row.getTodaySeaUrchin())
-			.build();
-		var thisWeekSummary = CollectionSummaryResponse.SpeciesCount.builder()
-			.starfish(row.getWeekStarfish())
-			.seaUrchin(row.getWeekSeaUrchin())
-			.total(row.getWeekStarfish() + row.getWeekSeaUrchin())
-			.build();
+		var todaySummary = toSpeciesCount(row.getTodayStarfish(), row.getTodaySeaUrchin());
+		var thisWeekSummary = toSpeciesCount(row.getWeekStarfish(), row.getWeekSeaUrchin());
 
 		return new CollectionSummaryResponse(
 			todaySummary, thisWeekSummary
@@ -123,8 +115,7 @@ public class CollectionStatsService {
 	 * Range 기반으로 오늘 기준 시작일을 구한다.
 	 */
 	private LocalDate getStartDate(LocalDate today, Range range) {
-		var startDate = today.minus(range.getValue() - 1, range.getUnit());
-		return startDate;
+		return today.minus(range.getValue() - 1, range.getUnit());
 	}
 
 	private CollectionHeatmapResponse.HeatmapRow toHeatmapRow(LocalDate date, long[] dayCounts, int lastHour) {
@@ -138,5 +129,13 @@ public class CollectionStatsService {
 			}
 		}
 		return new CollectionHeatmapResponse.HeatmapRow(date, cells);
+	}
+
+	private CollectionSummaryResponse.SpeciesCount toSpeciesCount(long starfish, long seaUrchin) {
+		return CollectionSummaryResponse.SpeciesCount.builder()
+			.starfish(starfish)
+			.seaUrchin(seaUrchin)
+			.total(starfish + seaUrchin)
+			.build();
 	}
 }

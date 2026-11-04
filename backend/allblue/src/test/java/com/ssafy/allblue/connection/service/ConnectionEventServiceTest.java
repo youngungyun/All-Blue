@@ -145,7 +145,7 @@ class ConnectionEventServiceTest {
 
 		@DisplayName("현재 시각에서 6시간 전을 기준으로 이벤트와 직전 이벤트를 조회한다.")
 		@Test
-		void queriesWithWindowStartedTwentyFourHoursAgo() {
+		void queriesWithWindowStartedSixHoursAgo() {
 			// given
 			var from = START.minus(WINDOW);
 
@@ -297,7 +297,7 @@ class ConnectionEventServiceTest {
 
 		@DisplayName("윈도우는 현재 시각에서 6시간 전부터 현재 시각까지이다.")
 		@Test
-		void returnsWindowFromTwentyFourHoursAgoToNow() {
+		void returnsWindowFromSixHoursAgoToNow() {
 			// given
 			var from = START.minus(WINDOW);
 			given(repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from))

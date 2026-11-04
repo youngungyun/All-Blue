@@ -15,7 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * 모든 오류를 RFC 9457 표준 ProblemDetails + 오류 종류를 나타내는 code 필드로 응답한다.
- * 5XX대 예외에는 debug 로그와 함께 요청 URI를 남긴다.
+ * 5XX대 예외에는 ERROR 로그와 함께 요청 URI를 남긴다.
  */
 @Slf4j
 @RestControllerAdvice
@@ -37,7 +37,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	/**
 	 * 비즈니스 예외에 대한 처리
-	 * 5XX번대 에러만 debug 로그를 남긴다.
+	 * 5XX번대 에러만 ERROR 로그를 남긴다.
 	 */
 	@ExceptionHandler(BusinessException.class)
 	public ProblemDetail handleBusiness(BusinessException ex, HttpServletRequest request) {
@@ -54,7 +54,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	/**
 	 * 예상하지 못한 예외에 대한 처리
-	 *
 	 */
 	@ExceptionHandler(Exception.class)
 	public ProblemDetail handleUnexpected(Exception ex, HttpServletRequest request) {

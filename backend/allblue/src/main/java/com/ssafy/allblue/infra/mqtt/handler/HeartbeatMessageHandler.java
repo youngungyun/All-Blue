@@ -7,12 +7,10 @@ import com.ssafy.allblue.connection.service.ConnectionStateMonitor;
 import com.ssafy.allblue.infra.mqtt.MqttTopics;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * robot/heartbeat 토픽에 대한 메시지를 처리하는 핸들러
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class HeartbeatMessageHandler implements MqttMessageHandler {

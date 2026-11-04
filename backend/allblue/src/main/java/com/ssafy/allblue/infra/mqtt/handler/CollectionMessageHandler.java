@@ -11,9 +11,7 @@ import com.ssafy.allblue.infra.mqtt.MqttTopics;
 import com.ssafy.allblue.infra.mqtt.dto.CollectionPayload;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class CollectionMessageHandler implements MqttMessageHandler {

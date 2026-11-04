@@ -74,18 +74,20 @@ class RobotImageServiceTest {
 		assertInvalidRequest(image(contentType, JPEG));
 	}
 
-	@DisplayName("이미지를 읽지 못하면 INTERNAL_SERVER_ERROR를 던진다.")
+	@DisplayName("이미지를 읽지 못하면 원인 예외를 담아 INTERNAL_SERVER_ERROR를 던진다.")
 	@Test
 	void failsWhenImageUnreadable() throws IOException {
 		// given
 		var image = mock(MultipartFile.class);
+		var cause = new IOException("broken");
 		given(image.isEmpty()).willReturn(false);
 		given(image.getContentType()).willReturn("image/jpeg");
-		given(image.getInputStream()).willThrow(new IOException("broken"));
+		given(image.getInputStream()).willThrow(cause);
 
 		// when & then
 		assertThatThrownBy(() -> service.upload(EVENT_ID, image))
 			.isInstanceOf(BusinessException.class)
+			.hasCause(cause)
 			.extracting(e -> ((BusinessException)e).getErrorCode())
 			.isEqualTo(ErrorCode.INTERNAL_SERVER_ERROR);
 		then(storage).should(never()).upload(anyString(), any(), anyLong(), anyString());

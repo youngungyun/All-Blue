@@ -11,9 +11,7 @@ import com.ssafy.allblue.infra.mqtt.dto.RobotStatePayload;
 import com.ssafy.allblue.robot.service.RobotStateService;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class RobotStateMessageHandler implements MqttMessageHandler {
