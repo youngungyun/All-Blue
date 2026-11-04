@@ -23,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.ssafy.allblue.collection.service.CollectionService;
 import com.ssafy.allblue.common.domain.Species;
+import com.ssafy.allblue.infra.mqtt.MqttPayloadParser;
 import com.ssafy.allblue.infra.mqtt.MqttTopics;
 
 import jakarta.validation.Validation;
@@ -49,7 +50,8 @@ class CollectionMessageHandlerTest {
 		var mapper = JsonMapper.builder()
 			.propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
 			.build();
-		handler = new CollectionMessageHandler(mapper, VALIDATOR_FACTORY.getValidator(), service);
+		var parser = new MqttPayloadParser(mapper, VALIDATOR_FACTORY.getValidator());
+		handler = new CollectionMessageHandler(parser, service);
 	}
 
 	@AfterAll
@@ -86,6 +88,22 @@ class CollectionMessageHandlerTest {
 		then(service).should().record(EVENT_ID, Instant.ofEpochMilli(TS), Species.SEA_URCHIN, 2.35f);
 	}
 
+	@DisplayName("species는 대소문자를 가리지 않는다.")
+	@ParameterizedTest
+	@ValueSource(strings = {"starfish", "STARFISH", "Starfish"})
+	void recordsSpeciesIgnoringCase(String species) {
+		// given
+		var message = message("""
+			{"event_id": "%s", "ts": %d, "species": "%s"}
+			""".formatted(EVENT_ID, TS, species));
+
+		// when
+		handler.handle(message);
+
+		// then
+		then(service).should().record(EVENT_ID, Instant.ofEpochMilli(TS), Species.STARFISH, null);
+	}
+
 	@DisplayName("depth_m이 null이거나 없어도 저장을 맡긴다.")
 	@ParameterizedTest
 	@ValueSource(strings = {
@@ -106,6 +124,9 @@ class CollectionMessageHandlerTest {
 	@ValueSource(strings = {
 		"not-json",
 		"",
+		"null",
+		"{\"event_id\": \"b7f1c2e0-4a3d-4f8b-9c21-5e6d7a8b9c0d\", \"ts\": 1760833920000, \"species\": 0}",
+		"{\"event_id\": \"b7f1c2e0-4a3d-4f8b-9c21-5e6d7a8b9c0d\", \"ts\": 1760833920000, \"species\": 1}",
 		"{\"ts\": 1760833920000, \"species\": \"starfish\"}",
 		"{\"event_id\": \"b7f1c2e0-4a3d-4f8b-9c21-5e6d7a8b9c0d\", \"species\": \"starfish\"}",
 		"{\"event_id\": \"b7f1c2e0-4a3d-4f8b-9c21-5e6d7a8b9c0d\", \"ts\": 1760833920000}",

@@ -14,7 +14,7 @@ paths:
 ## 엔티티
 
 - 스키마의 기준은 Flyway 마이그레이션입니다. 엔티티는 스키마를 따라가며, 엔티티만 바꾸지 않습니다.
-- `@Setter`를 클래스에 붙이지 않습니다. 상태 변경은 의도를 드러내는 메서드(예: `attachImage(String imageKey)`)로 합니다.
+- `@Setter`를 클래스에 붙이지 않습니다. 상태 변경은 의도를 드러내는 메서드로 합니다.
 - 기본 생성자는 `protected`(`@NoArgsConstructor(access = AccessLevel.PROTECTED)`), 생성은 정적 팩토리나 빌더로 하고 필수 값을 그때 검증합니다.
 - `TIMESTAMPTZ` 컬럼은 `Instant` 또는 `OffsetDateTime`으로 매핑합니다. `LocalDateTime`은 쓰지 않습니다.
 - DB CHECK 제약이 있는 문자열 enum은 `AttributeConverter`로 소문자 snake_case 값과 매핑합니다. `@Enumerated(EnumType.STRING)`은 enum 이름(대문자)이 그대로 저장되므로 CHECK에 걸립니다.

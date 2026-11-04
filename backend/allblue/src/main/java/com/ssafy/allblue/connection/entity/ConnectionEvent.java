@@ -3,6 +3,8 @@ package com.ssafy.allblue.connection.entity;
 import java.time.Instant;
 import java.util.Objects;
 
+import com.ssafy.allblue.common.domain.ConnectionState;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -37,24 +39,17 @@ public class ConnectionEvent {
 
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false)
-	private State state;
+	private ConnectionState state;
 
-	private ConnectionEvent(Instant changedAt, State state) {
+	private ConnectionEvent(Instant changedAt, ConnectionState state) {
 		this.changedAt = changedAt;
 		this.state = state;
 	}
 
-	public static ConnectionEvent of(Instant changedAt, State state) {
+	public static ConnectionEvent of(Instant changedAt, ConnectionState state) {
 		return new ConnectionEvent(
 			Objects.requireNonNull(changedAt),
 			Objects.requireNonNull(state)
 		);
-	}
-
-	public enum State {
-		NORMAL,
-		DELAYED,
-		DISCONNECTED,
-		UNKNOWN
 	}
 }

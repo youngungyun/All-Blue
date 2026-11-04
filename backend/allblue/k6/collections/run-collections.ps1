@@ -1,4 +1,4 @@
-# 수거 기록 API(목록, 요약) 응답 속도 측정 (Windows PowerShell). 시드 데이터를 넣고 k6를 실행한 뒤 리포트를
+# 수거 기록 API(목록, 요약, 추이, 히트맵) 응답 속도 측정 (Windows PowerShell). 시드 데이터를 넣고 k6를 실행한 뒤 리포트를
 # k6/collections/results/에 저장하고, 끝나면 시드한 데이터를 정리한다.
 #
 # 사용법: .\k6\collections\run-collections.ps1 [-Count 10000] [-Iterations 100] [-Label before-index]

@@ -15,14 +15,14 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.ssafy.allblue.connection.service.ConnectionEventService;
+import com.ssafy.allblue.connection.service.ConnectionStateMonitor;
 import com.ssafy.allblue.infra.mqtt.MqttTopics;
 
 @ExtendWith(MockitoExtension.class)
 class HeartbeatMessageHandlerTest {
 
 	@Mock
-	ConnectionEventService service;
+	ConnectionStateMonitor monitor;
 
 	@InjectMocks
 	HeartbeatMessageHandler handler;
@@ -47,9 +47,9 @@ class HeartbeatMessageHandlerTest {
 		assertThat(capacity).isEqualTo(100);
 	}
 
-	@DisplayName("메시지를 받으면 서비스에 하트비트 수신을 알린다.")
+	@DisplayName("메시지를 받으면 모니터에 하트비트 수신을 알린다.")
 	@Test
-	void notifiesServiceOnHeartbeat() {
+	void notifiesMonitorOnHeartbeat() {
 		// given
 		var message = new MqttMessage("{\"ts\":1}".getBytes(StandardCharsets.UTF_8));
 
@@ -57,7 +57,7 @@ class HeartbeatMessageHandlerTest {
 		handler.handle(message);
 
 		// then
-		then(service).should().onHeartbeat();
+		then(monitor).should().onHeartbeat();
 	}
 
 	@DisplayName("페이로드가 비어 있어도 하트비트로 처리한다.")
@@ -70,10 +70,10 @@ class HeartbeatMessageHandlerTest {
 		assertThatCode(() -> handler.handle(message)).doesNotThrowAnyException();
 
 		// then
-		then(service).should().onHeartbeat();
+		then(monitor).should().onHeartbeat();
 	}
 
-	@DisplayName("같은 메시지가 중복으로 와도 매번 서비스에 전달한다.")
+	@DisplayName("같은 메시지가 중복으로 와도 매번 모니터에 전달한다.")
 	@Test
 	void forwardsDuplicateMessages() {
 		// given
@@ -84,6 +84,6 @@ class HeartbeatMessageHandlerTest {
 		handler.handle(message);
 
 		// then
-		then(service).should(times(2)).onHeartbeat();
+		then(monitor).should(times(2)).onHeartbeat();
 	}
 }

@@ -3,13 +3,13 @@ package com.ssafy.allblue.connection.service;
 import java.time.Duration;
 import java.time.Instant;
 
-import com.ssafy.allblue.connection.entity.ConnectionEvent.State;
+import com.ssafy.allblue.common.domain.ConnectionState;
 
 /**
  * 연결 상태 이벤트의 시작과 끝을 저장한 VO
  */
 public record ConnectionEventSegment(
-	State state,
+	ConnectionState state,
 	Instant start,
 	Instant end
 ) {

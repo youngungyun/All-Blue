@@ -3,21 +3,19 @@ package com.ssafy.allblue.infra.mqtt.handler;
 import org.eclipse.paho.mqttv5.common.MqttMessage;
 import org.springframework.stereotype.Component;
 
-import com.ssafy.allblue.connection.service.ConnectionEventService;
+import com.ssafy.allblue.connection.service.ConnectionStateMonitor;
 import com.ssafy.allblue.infra.mqtt.MqttTopics;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * robot/heartbeat 토픽에 대한 메시지를 처리하는 핸들러
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class HeartbeatMessageHandler implements MqttMessageHandler {
 
-	private final ConnectionEventService service;
+	private final ConnectionStateMonitor monitor;
 
 	@Override
 	public String topic() {
@@ -26,7 +24,7 @@ public class HeartbeatMessageHandler implements MqttMessageHandler {
 
 	@Override
 	public void handle(MqttMessage message) {
-		service.onHeartbeat();
+		monitor.onHeartbeat();
 	}
 
 	@Override

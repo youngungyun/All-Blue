@@ -1,4 +1,4 @@
-package com.ssafy.allblue.connection.dto.response;
+package com.ssafy.allblue.common.domain;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 

@@ -12,8 +12,8 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
 
+import com.ssafy.allblue.common.domain.ConnectionState;
 import com.ssafy.allblue.connection.entity.ConnectionEvent;
-import com.ssafy.allblue.connection.entity.ConnectionEvent.State;
 import com.ssafy.allblue.support.container.PostgresContainerConfig;
 
 /**
@@ -30,7 +30,7 @@ class ConnectionEventRepositoryTest {
 	@Autowired
 	ConnectionEventRepository repository;
 
-	ConnectionEvent save(Instant changedAt, State state) {
+	ConnectionEvent save(Instant changedAt, ConnectionState state) {
 		return repository.saveAndFlush(ConnectionEvent.of(changedAt, state));
 	}
 
@@ -52,9 +52,9 @@ class ConnectionEventRepositoryTest {
 		@Test
 		void returnsLatestByChangedAt() {
 			// given
-			save(BASE.plusSeconds(20), State.DELAYED);
-			var latest = save(BASE.plusSeconds(30), State.DISCONNECTED);
-			save(BASE.plusSeconds(10), State.NORMAL);
+			save(BASE.plusSeconds(20), ConnectionState.DELAYED);
+			var latest = save(BASE.plusSeconds(30), ConnectionState.DISCONNECTED);
+			save(BASE.plusSeconds(10), ConnectionState.NORMAL);
 
 			// when
 			var result = repository.findTop1ByOrderByChangedAtDescIdDesc();
@@ -62,15 +62,15 @@ class ConnectionEventRepositoryTest {
 			// then
 			assertThat(result).isPresent();
 			assertThat(result.get().getId()).isEqualTo(latest.getId());
-			assertThat(result.get().getState()).isEqualTo(State.DISCONNECTED);
+			assertThat(result.get().getState()).isEqualTo(ConnectionState.DISCONNECTED);
 		}
 
 		@DisplayName("changedAt이 같으면 id가 가장 큰 이벤트를 반환한다.")
 		@Test
 		void returnsLargestIdWhenChangedAtTies() {
 			// given
-			save(BASE, State.NORMAL);
-			var last = save(BASE, State.DELAYED);
+			save(BASE, ConnectionState.NORMAL);
+			var last = save(BASE, ConnectionState.DELAYED);
 
 			// when
 			var result = repository.findTop1ByOrderByChangedAtDescIdDesc();
@@ -99,9 +99,9 @@ class ConnectionEventRepositoryTest {
 		@Test
 		void includesFromAndExcludesBefore() {
 			// given
-			save(BASE.minusSeconds(1), State.NORMAL);
-			var atFrom = save(BASE, State.DELAYED);
-			var after = save(BASE.plusSeconds(1), State.DISCONNECTED);
+			save(BASE.minusSeconds(1), ConnectionState.NORMAL);
+			var atFrom = save(BASE, ConnectionState.DELAYED);
+			var after = save(BASE.plusSeconds(1), ConnectionState.DISCONNECTED);
 
 			// when
 			var result = repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(BASE);
@@ -116,9 +116,9 @@ class ConnectionEventRepositoryTest {
 		@Test
 		void ordersByChangedAtAscending() {
 			// given
-			var third = save(BASE.plusSeconds(30), State.DISCONNECTED);
-			var first = save(BASE.plusSeconds(10), State.NORMAL);
-			var second = save(BASE.plusSeconds(20), State.DELAYED);
+			var third = save(BASE.plusSeconds(30), ConnectionState.DISCONNECTED);
+			var first = save(BASE.plusSeconds(10), ConnectionState.NORMAL);
+			var second = save(BASE.plusSeconds(20), ConnectionState.DELAYED);
 
 			// when
 			var result = repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(BASE);
@@ -133,9 +133,9 @@ class ConnectionEventRepositoryTest {
 		@Test
 		void ordersByIdAscendingWhenChangedAtTies() {
 			// given
-			var first = save(BASE, State.NORMAL);
-			var second = save(BASE, State.DELAYED);
-			var third = save(BASE, State.DISCONNECTED);
+			var first = save(BASE, ConnectionState.NORMAL);
+			var second = save(BASE, ConnectionState.DELAYED);
+			var third = save(BASE, ConnectionState.DISCONNECTED);
 
 			// when
 			var result = repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(BASE);
@@ -155,8 +155,8 @@ class ConnectionEventRepositoryTest {
 		@Test
 		void returnsEmptyWhenNothingBefore() {
 			// given
-			save(BASE, State.NORMAL);
-			save(BASE.plusSeconds(10), State.DELAYED);
+			save(BASE, ConnectionState.NORMAL);
+			save(BASE.plusSeconds(10), ConnectionState.DELAYED);
 
 			// when
 			var result = repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(BASE);
@@ -169,9 +169,9 @@ class ConnectionEventRepositoryTest {
 		@Test
 		void returnsClosestStrictlyBefore() {
 			// given
-			save(BASE.minusSeconds(60), State.NORMAL);
-			var closest = save(BASE.minusSeconds(5), State.DISCONNECTED);
-			save(BASE, State.DELAYED);
+			save(BASE.minusSeconds(60), ConnectionState.NORMAL);
+			var closest = save(BASE.minusSeconds(5), ConnectionState.DISCONNECTED);
+			save(BASE, ConnectionState.DELAYED);
 
 			// when
 			var result = repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(BASE);
@@ -186,8 +186,8 @@ class ConnectionEventRepositoryTest {
 		void returnsLargestIdWhenChangedAtTies() {
 			// given
 			var tieTime = BASE.minusSeconds(5);
-			save(tieTime, State.NORMAL);
-			var last = save(tieTime, State.DISCONNECTED);
+			save(tieTime, ConnectionState.NORMAL);
+			var last = save(tieTime, ConnectionState.DISCONNECTED);
 
 			// when
 			var result = repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(BASE);

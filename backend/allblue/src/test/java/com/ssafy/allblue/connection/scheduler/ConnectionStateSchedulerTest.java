@@ -12,34 +12,34 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.ssafy.allblue.connection.service.ConnectionEventService;
+import com.ssafy.allblue.connection.service.ConnectionStateMonitor;
 
 @ExtendWith(MockitoExtension.class)
 class ConnectionStateSchedulerTest {
 
 	@Mock
-	ConnectionEventService service;
+	ConnectionStateMonitor monitor;
 
 	@InjectMocks
 	ConnectionStateScheduler scheduler;
 
-	@DisplayName("실행될 때마다 서비스에 연결 상태 판정을 요청한다.")
+	@DisplayName("실행될 때마다 모니터에 연결 상태 판정을 요청한다.")
 	@Test
-	void delegatesToServiceOnEachRun() {
+	void delegatesToMonitorOnEachRun() {
 		// when
 		scheduler.check();
 		scheduler.check();
 
 		// then
-		then(service).should(times(2)).evaluateState();
+		then(monitor).should(times(2)).evaluateState();
 	}
 
-	@DisplayName("서비스에서 예외가 나도 밖으로 던지지 않는다.")
+	@DisplayName("모니터에서 예외가 나도 밖으로 던지지 않는다.")
 	@Test
 	void swallowsRuntimeException() {
 		// given
 		willThrow(new IllegalStateException("db down"))
-			.given(service).evaluateState();
+			.given(monitor).evaluateState();
 
 		// when & then
 		assertThatCode(() -> scheduler.check()).doesNotThrowAnyException();
@@ -51,13 +51,13 @@ class ConnectionStateSchedulerTest {
 		// given
 		willThrow(new IllegalStateException("db down"))
 			.willDoNothing()
-			.given(service).evaluateState();
+			.given(monitor).evaluateState();
 
 		// when
 		scheduler.check();
 		scheduler.check();
 
 		// then
-		then(service).should(times(2)).evaluateState();
+		then(monitor).should(times(2)).evaluateState();
 	}
 }

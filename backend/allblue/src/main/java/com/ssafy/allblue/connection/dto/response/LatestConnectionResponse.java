@@ -1,5 +1,7 @@
 package com.ssafy.allblue.connection.dto.response;
 
+import com.ssafy.allblue.common.domain.ConnectionState;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 public record LatestConnectionResponse(
