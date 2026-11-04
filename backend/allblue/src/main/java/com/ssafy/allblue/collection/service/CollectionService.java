@@ -30,6 +30,7 @@ import com.ssafy.allblue.infra.storage.ImageStorage;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import software.amazon.awssdk.core.exception.SdkException;
 
 @Slf4j
 @Service
@@ -116,10 +117,17 @@ public class CollectionService {
 	 * 이미지가 존재하면 presigned URL을 응답한다.
 	 */
 	private String toImageUrl(String imageKey) {
-		if (imageKey == null || !storage.exists(imageKey)) {
+		if (imageKey == null) {
 			return null;
 		}
-		return storage.presignedUrl(imageKey);
+		try {
+			return storage.exists(imageKey) ? storage.presignedUrl(imageKey) : null;
+		} catch (SdkException e) { // S3 내부 예외 시 로깅 후 null 응답
+			log.atWarn()
+				.setCause(e)
+				.log("S3 Server Unavailable");
+			return null;
+		}
 	}
 
 }

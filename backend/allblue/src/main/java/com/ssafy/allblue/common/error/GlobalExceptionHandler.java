@@ -8,9 +8,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -53,14 +55,27 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	}
 
 	/**
+	 * 이미지 관련 예외 시 400 응답
+	 */
+	@ExceptionHandler(MultipartException.class)
+	public ProblemDetail handleMultipart(MultipartException ex) {
+		return problem(ErrorCode.INVALID_REQUEST, "Multipart 요청이 올바르지 않습니다.");
+	}
+
+	/**
 	 * 예상하지 못한 예외에 대한 처리
 	 */
 	@ExceptionHandler(Exception.class)
-	public ProblemDetail handleUnexpected(Exception ex, HttpServletRequest request) {
+	public ProblemDetail handleUnexpected(Exception ex,
+		HttpServletRequest request, HttpServletResponse response) {
 		log.atError()
 			.addKeyValue(PATH, request.getRequestURI())
 			.setCause(ex)
 			.log("Unexpected Exception");
+		// 이미 응답이 나가는 중
+		if (response.isCommitted()) {
+			return null;
+		}
 		return problem(ErrorCode.INTERNAL_SERVER_ERROR);
 	}
 
