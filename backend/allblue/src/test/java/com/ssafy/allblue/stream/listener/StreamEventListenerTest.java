@@ -15,10 +15,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.ssafy.allblue.collection.event.CollectionSavedEvent;
+import com.ssafy.allblue.common.domain.ConnectionState;
 import com.ssafy.allblue.common.domain.Quaternion;
 import com.ssafy.allblue.common.domain.RcCommand;
 import com.ssafy.allblue.common.domain.Species;
-import com.ssafy.allblue.connection.entity.ConnectionEvent;
 import com.ssafy.allblue.connection.event.ConnectionStateChangedEvent;
 import com.ssafy.allblue.robot.event.RobotStateSavedEvent;
 import com.ssafy.allblue.stream.StreamEventNames;
@@ -71,7 +71,7 @@ class StreamEventListenerTest {
 		"DISCONNECTED, disconnected",
 		"UNKNOWN, unknown"
 	})
-	void broadcastsConnectionInLowerCase(ConnectionEvent.State state, String expected) {
+	void broadcastsConnectionInLowerCase(ConnectionState state, String expected) {
 		// when
 		listener.onConnectionStateChanged(new ConnectionStateChangedEvent(state, NOW));
 

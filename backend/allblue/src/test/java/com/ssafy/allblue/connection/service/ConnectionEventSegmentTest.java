@@ -8,7 +8,7 @@ import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.ssafy.allblue.connection.entity.ConnectionEvent.State;
+import com.ssafy.allblue.common.domain.ConnectionState;
 
 class ConnectionEventSegmentTest {
 
@@ -18,7 +18,7 @@ class ConnectionEventSegmentTest {
 	@Test
 	void isOngoingWhenEndIsNull() {
 		// given
-		var segment = new ConnectionEventSegment(State.NORMAL, START, null);
+		var segment = new ConnectionEventSegment(ConnectionState.NORMAL, START, null);
 
 		// when & then
 		assertThat(segment.ongoing()).isTrue();
@@ -29,7 +29,7 @@ class ConnectionEventSegmentTest {
 	void isNotOngoingWhenEndExists() {
 		// given
 		var segment = new ConnectionEventSegment(
-			State.NORMAL, START, START.plusSeconds(10));
+			ConnectionState.NORMAL, START, START.plusSeconds(10));
 
 		// when & then
 		assertThat(segment.ongoing()).isFalse();
@@ -40,7 +40,7 @@ class ConnectionEventSegmentTest {
 	void durationOfFinishedSegmentIgnoresNow() {
 		// given
 		var segment = new ConnectionEventSegment(
-			State.DISCONNECTED, START, START.plusSeconds(10));
+			ConnectionState.DISCONNECTED, START, START.plusSeconds(10));
 
 		// when
 		var duration = segment.duration(START.plusSeconds(999));
@@ -53,7 +53,7 @@ class ConnectionEventSegmentTest {
 	@Test
 	void durationOfOngoingSegmentUsesNow() {
 		// given
-		var segment = new ConnectionEventSegment(State.NORMAL, START, null);
+		var segment = new ConnectionEventSegment(ConnectionState.NORMAL, START, null);
 
 		// when
 		var duration = segment.duration(START.plusMillis(2_500));

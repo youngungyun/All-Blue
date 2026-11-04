@@ -24,6 +24,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import com.ssafy.allblue.common.domain.ConnectionState;
 import com.ssafy.allblue.connection.entity.ConnectionEvent;
 import com.ssafy.allblue.connection.event.ConnectionStateChangedEvent;
 import com.ssafy.allblue.connection.repository.ConnectionEventRepository;
@@ -142,7 +143,7 @@ class ConnectionStateMonitorTest {
 			var captor = ArgumentCaptor.forClass(ConnectionEvent.class);
 			then(repository).should().save(captor.capture());
 			assertThat(captor.getValue().getState())
-				.isEqualTo(ConnectionEvent.State.DISCONNECTED);
+				.isEqualTo(ConnectionState.DISCONNECTED);
 			assertThat(captor.getValue().getChangedAt())
 				.isEqualTo(START.plusSeconds(6));
 		}
@@ -153,7 +154,7 @@ class ConnectionStateMonitorTest {
 			// given
 			given(repository.findTop1ByOrderByChangedAtDescIdDesc())
 				.willReturn(Optional.of(ConnectionEvent.of(
-					START, ConnectionEvent.State.NORMAL)));
+					START, ConnectionState.NORMAL)));
 			monitor.onHeartbeat();
 			clock.advance(Duration.ofSeconds(3));
 
@@ -171,7 +172,7 @@ class ConnectionStateMonitorTest {
 			// given
 			given(repository.findTop1ByOrderByChangedAtDescIdDesc())
 				.willReturn(Optional.of(ConnectionEvent.of(
-					START, ConnectionEvent.State.NORMAL)));
+					START, ConnectionState.NORMAL)));
 			monitor.onHeartbeat();
 			clock.advance(Duration.ofMillis(3_001));
 
@@ -182,7 +183,7 @@ class ConnectionStateMonitorTest {
 			var captor = ArgumentCaptor.forClass(ConnectionEvent.class);
 			then(repository).should().save(captor.capture());
 			assertThat(captor.getValue().getState())
-				.isEqualTo(ConnectionEvent.State.DELAYED);
+				.isEqualTo(ConnectionState.DELAYED);
 			assertThat(captor.getValue().getChangedAt())
 				.isEqualTo(START.plusSeconds(3));
 		}
@@ -193,7 +194,7 @@ class ConnectionStateMonitorTest {
 			// given
 			given(repository.findTop1ByOrderByChangedAtDescIdDesc())
 				.willReturn(Optional.of(ConnectionEvent.of(
-					START, ConnectionEvent.State.NORMAL)));
+					START, ConnectionState.NORMAL)));
 			monitor.onHeartbeat();
 			clock.advance(Duration.ofMillis(3_001));
 
@@ -202,7 +203,7 @@ class ConnectionStateMonitorTest {
 
 			// then
 			then(publisher).should()
-				.publishEvent(new ConnectionStateChangedEvent(ConnectionEvent.State.DELAYED, START.plusSeconds(3)));
+				.publishEvent(new ConnectionStateChangedEvent(ConnectionState.DELAYED, START.plusSeconds(3)));
 		}
 
 		@DisplayName("마지막 heartbeat와 현재 시간이 정확히 disconnected threshold만큼 차이 나면 DELAYED로 변경한다.")
@@ -211,7 +212,7 @@ class ConnectionStateMonitorTest {
 			// given
 			given(repository.findTop1ByOrderByChangedAtDescIdDesc())
 				.willReturn(Optional.of(ConnectionEvent.of(
-					START, ConnectionEvent.State.NORMAL)));
+					START, ConnectionState.NORMAL)));
 			monitor.onHeartbeat();
 			clock.advance(Duration.ofSeconds(6));
 
@@ -222,7 +223,7 @@ class ConnectionStateMonitorTest {
 			var captor = ArgumentCaptor.forClass(ConnectionEvent.class);
 			then(repository).should().save(captor.capture());
 			assertThat(captor.getValue().getState())
-				.isEqualTo(ConnectionEvent.State.DELAYED);
+				.isEqualTo(ConnectionState.DELAYED);
 			assertThat(captor.getValue().getChangedAt())
 				.isEqualTo(START.plusSeconds(3));
 		}
@@ -233,7 +234,7 @@ class ConnectionStateMonitorTest {
 			// given
 			given(repository.findTop1ByOrderByChangedAtDescIdDesc())
 				.willReturn(Optional.of(ConnectionEvent.of(
-					START, ConnectionEvent.State.NORMAL)));
+					START, ConnectionState.NORMAL)));
 			monitor.onHeartbeat();
 			clock.advance(Duration.ofMillis(6_001));
 
@@ -244,7 +245,7 @@ class ConnectionStateMonitorTest {
 			var captor = ArgumentCaptor.forClass(ConnectionEvent.class);
 			then(repository).should().save(captor.capture());
 			assertThat(captor.getValue().getState())
-				.isEqualTo(ConnectionEvent.State.DISCONNECTED);
+				.isEqualTo(ConnectionState.DISCONNECTED);
 			assertThat(captor.getValue().getChangedAt())
 				.isEqualTo(START.plusSeconds(6));
 		}
@@ -255,7 +256,7 @@ class ConnectionStateMonitorTest {
 			// given
 			given(repository.findTop1ByOrderByChangedAtDescIdDesc())
 				.willReturn(Optional.of(ConnectionEvent.of(
-					START, ConnectionEvent.State.DISCONNECTED
+					START, ConnectionState.DISCONNECTED
 				)));
 			clock.advance(Duration.ofSeconds(30));
 			monitor.onHeartbeat();
@@ -267,7 +268,7 @@ class ConnectionStateMonitorTest {
 			var captor = ArgumentCaptor.forClass(ConnectionEvent.class);
 			then(repository).should().save(captor.capture());
 			assertThat(captor.getValue().getState())
-				.isEqualTo(ConnectionEvent.State.NORMAL);
+				.isEqualTo(ConnectionState.NORMAL);
 			assertThat(captor.getValue().getChangedAt())
 				.isEqualTo(START.plusSeconds(30));
 		}
@@ -280,7 +281,7 @@ class ConnectionStateMonitorTest {
 			"DISCONNECTED, 6001"
 		})
 		void doesNotSaveWhenStateIsUnchanged(
-			ConnectionEvent.State state, long elapsedMs
+			ConnectionState state, long elapsedMs
 		) {
 			// given
 			given(repository.findTop1ByOrderByChangedAtDescIdDesc())
@@ -346,7 +347,7 @@ class ConnectionStateMonitorTest {
 			// given
 			given(repository.findTop1ByOrderByChangedAtDescIdDesc())
 				.willReturn(Optional.of(ConnectionEvent.of(
-					START.minusSeconds(60), ConnectionEvent.State.DISCONNECTED)));
+					START.minusSeconds(60), ConnectionState.DISCONNECTED)));
 			clock.advance(Duration.ofMillis(6_001));
 
 			// when

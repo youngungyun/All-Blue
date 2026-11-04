@@ -5,7 +5,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import com.ssafy.allblue.connection.entity.ConnectionEvent.State;
+import com.ssafy.allblue.common.domain.ConnectionState;
 
 import lombok.Builder;
 
@@ -19,15 +19,15 @@ public class ConnectionSummaryCalculator {
 		List<ConnectionEventSegment> segmentList, Instant now
 	) {
 		var disconnected = segmentList.stream()
-			.filter(s -> s.state() == State.DISCONNECTED)
+			.filter(s -> s.state() == ConnectionState.DISCONNECTED)
 			.toList();
 		var allTimeMs = segmentList.stream()
-			.filter(s -> s.state() != State.UNKNOWN)
+			.filter(s -> s.state() != ConnectionState.UNKNOWN)
 			.map(s ->
 				s.duration(now).toMillis())
 			.mapToLong(Long::longValue).sum();
 		var normalTimeMs = segmentList.stream()
-			.filter(s -> s.state() == State.NORMAL || s.state() == State.DELAYED)
+			.filter(s -> s.state() == ConnectionState.NORMAL || s.state() == ConnectionState.DELAYED)
 			.map(s ->
 				s.duration(now).toMillis())
 			.mapToLong(Long::longValue).sum();

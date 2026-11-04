@@ -1,11 +1,5 @@
 package com.ssafy.allblue.connection.service;
 
-import static com.ssafy.allblue.connection.dto.response.ConnectionState.DELAYED;
-import static com.ssafy.allblue.connection.dto.response.ConnectionState.DISCONNECTED;
-import static com.ssafy.allblue.connection.dto.response.ConnectionState.NORMAL;
-import static com.ssafy.allblue.connection.dto.response.ConnectionState.UNKNOWN;
-import static com.ssafy.allblue.connection.entity.ConnectionEvent.State;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -14,7 +8,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.ssafy.allblue.connection.dto.response.ConnectionState;
+import com.ssafy.allblue.common.domain.ConnectionState;
 import com.ssafy.allblue.connection.dto.response.ConnectionSummaryResponse;
 import com.ssafy.allblue.connection.dto.response.ConnectionTimelineResponse;
 import com.ssafy.allblue.connection.dto.response.ConnectionTimelineResponse.Segment;
@@ -53,7 +47,7 @@ public class ConnectionEventService {
 		var latest = repository.findTop1ByOrderByChangedAtDescIdDesc();
 		return latest
 			.map(this::fromEntity)
-			.orElseGet(() -> new LatestConnectionResponse(UNKNOWN, monitor.getSinceLastHeartbeatMs()));
+			.orElseGet(() -> new LatestConnectionResponse(ConnectionState.UNKNOWN, monitor.getSinceLastHeartbeatMs()));
 	}
 
 	/**
@@ -119,7 +113,7 @@ public class ConnectionEventService {
 					.map(s -> Segment.builder()
 						.start(s.start())
 						.end(s.end())
-						.state(mapEntityStateToDtoState(s.state()))
+						.state(s.state())
 						.build()).toList()
 			)
 			.build();
@@ -128,16 +122,7 @@ public class ConnectionEventService {
 	private LatestConnectionResponse fromEntity(ConnectionEvent connectionEvent) {
 		var sinceLastHeartbeatMs = monitor.getSinceLastHeartbeatMs();
 		return new LatestConnectionResponse(
-			mapEntityStateToDtoState(connectionEvent.getState()), sinceLastHeartbeatMs
+			connectionEvent.getState(), sinceLastHeartbeatMs
 		);
-	}
-
-	private ConnectionState mapEntityStateToDtoState(ConnectionEvent.State state) {
-		return switch (state) {
-			case State.NORMAL -> NORMAL;
-			case State.DELAYED -> DELAYED;
-			case State.DISCONNECTED -> DISCONNECTED;
-			case State.UNKNOWN -> UNKNOWN;
-		};
 	}
 }

@@ -9,7 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.ssafy.allblue.connection.entity.ConnectionEvent.State;
+import com.ssafy.allblue.common.domain.ConnectionState;
 
 class ConnectionSummaryCalculatorTest {
 
@@ -24,7 +24,7 @@ class ConnectionSummaryCalculatorTest {
 		return offsetMs == null ? null : START.plusMillis(offsetMs);
 	}
 
-	static ConnectionEventSegment segment(State state, long startMs, Long endMs) {
+	static ConnectionEventSegment segment(ConnectionState state, long startMs, Long endMs) {
 		return new ConnectionEventSegment(state, at(startMs), at(endMs));
 	}
 
@@ -32,7 +32,7 @@ class ConnectionSummaryCalculatorTest {
 	@Test
 	void returnsZeroValuesWhenNoDisconnection() {
 		// given
-		var segments = List.of(segment(State.NORMAL, 0, null));
+		var segments = List.of(segment(ConnectionState.NORMAL, 0, null));
 
 		// when
 		var result = calculator.calculateSummary(segments, at(100_000L));
@@ -50,7 +50,7 @@ class ConnectionSummaryCalculatorTest {
 	@Test
 	void uptimeRatioIsNullWhenAllUnknown() {
 		// given
-		var segments = List.of(segment(State.UNKNOWN, 0, null));
+		var segments = List.of(segment(ConnectionState.UNKNOWN, 0, null));
 
 		// when
 		var result = calculator.calculateSummary(segments, at(100_000L));
@@ -65,8 +65,8 @@ class ConnectionSummaryCalculatorTest {
 	void excludesUnknownFromUptimeDenominator() {
 		// given
 		var segments = List.of(
-			segment(State.UNKNOWN, 0, 60_000L),
-			segment(State.NORMAL, 60_000, null)
+			segment(ConnectionState.UNKNOWN, 0, 60_000L),
+			segment(ConnectionState.NORMAL, 60_000, null)
 		);
 
 		// when
@@ -81,10 +81,10 @@ class ConnectionSummaryCalculatorTest {
 	void countsDelayedAsUptime() {
 		// given
 		var segments = List.of(
-			segment(State.NORMAL, 0, 60_000L),
-			segment(State.DELAYED, 60_000, 80_000L),
-			segment(State.DISCONNECTED, 80_000, 100_000L),
-			segment(State.NORMAL, 100_000, null)
+			segment(ConnectionState.NORMAL, 0, 60_000L),
+			segment(ConnectionState.DELAYED, 60_000, 80_000L),
+			segment(ConnectionState.DISCONNECTED, 80_000, 100_000L),
+			segment(ConnectionState.NORMAL, 100_000, null)
 		);
 
 		// when
@@ -105,8 +105,8 @@ class ConnectionSummaryCalculatorTest {
 	void calculatesOngoingDisconnectionUntilNow() {
 		// given
 		var segments = List.of(
-			segment(State.NORMAL, 0, 60_000L),
-			segment(State.DISCONNECTED, 60_000, null)
+			segment(ConnectionState.NORMAL, 0, 60_000L),
+			segment(ConnectionState.DISCONNECTED, 60_000, null)
 		);
 
 		// when
@@ -126,11 +126,11 @@ class ConnectionSummaryCalculatorTest {
 	void calculatesAverageMaxAndLastWithMultipleDisconnections() {
 		// given
 		var segments = List.of(
-			segment(State.NORMAL, 0, 10_000L),
-			segment(State.DISCONNECTED, 10_000, 11_000L),
-			segment(State.NORMAL, 11_000, 20_000L),
-			segment(State.DISCONNECTED, 20_000, 22_001L),
-			segment(State.NORMAL, 22_001, null)
+			segment(ConnectionState.NORMAL, 0, 10_000L),
+			segment(ConnectionState.DISCONNECTED, 10_000, 11_000L),
+			segment(ConnectionState.NORMAL, 11_000, 20_000L),
+			segment(ConnectionState.DISCONNECTED, 20_000, 22_001L),
+			segment(ConnectionState.NORMAL, 22_001, null)
 		);
 
 		// when
@@ -149,7 +149,7 @@ class ConnectionSummaryCalculatorTest {
 	@Test
 	void uptimeRatioIsZeroWhenOnlyDisconnected() {
 		// given
-		var segments = List.of(segment(State.DISCONNECTED, 0, null));
+		var segments = List.of(segment(ConnectionState.DISCONNECTED, 0, null));
 
 		// when
 		var result = calculator.calculateSummary(segments, at(100_000L));
@@ -164,8 +164,8 @@ class ConnectionSummaryCalculatorTest {
 	void doesNotCountUnknownAsDisconnection() {
 		// given
 		var segments = List.of(
-			segment(State.UNKNOWN, 0, 30_000L),
-			segment(State.NORMAL, 30_000, null)
+			segment(ConnectionState.UNKNOWN, 0, 30_000L),
+			segment(ConnectionState.NORMAL, 30_000, null)
 		);
 
 		// when

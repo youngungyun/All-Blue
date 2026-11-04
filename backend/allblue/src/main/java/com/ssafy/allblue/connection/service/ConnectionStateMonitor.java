@@ -1,7 +1,5 @@
 package com.ssafy.allblue.connection.service;
 
-import static com.ssafy.allblue.connection.entity.ConnectionEvent.State;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -9,6 +7,7 @@ import java.time.Instant;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
+import com.ssafy.allblue.common.domain.ConnectionState;
 import com.ssafy.allblue.config.properties.MqttProperties;
 import com.ssafy.allblue.connection.entity.ConnectionEvent;
 import com.ssafy.allblue.connection.event.ConnectionStateChangedEvent;
@@ -33,7 +32,7 @@ public class ConnectionStateMonitor {
 	 * 가장 최근의 연결 상태를 저장한다.
 	 * 스케줄링마다 DB에 상태를 저장하는 것을 방지한다.
 	 */
-	private State currentState;
+	private ConnectionState currentState;
 
 	public ConnectionStateMonitor(
 		ApplicationEventPublisher publisher,
@@ -89,29 +88,29 @@ public class ConnectionStateMonitor {
 		if (heartbeat == null) {
 			var limit = startedAt.plus(disconnected);
 			return now.isAfter(limit)
-				? new Decision(limit, State.DISCONNECTED)
+				? new Decision(limit, ConnectionState.DISCONNECTED)
 				: new Decision(now, currentState);
 		}
 
 		Duration elapsed = Duration.between(heartbeat, now);
 		if (elapsed.compareTo(disconnected) > 0) {
-			return new Decision(heartbeat.plus(disconnected), State.DISCONNECTED);
+			return new Decision(heartbeat.plus(disconnected), ConnectionState.DISCONNECTED);
 		}
 		if (elapsed.compareTo(delayed) > 0) {
-			return new Decision(heartbeat.plus(delayed), State.DELAYED);
+			return new Decision(heartbeat.plus(delayed), ConnectionState.DELAYED);
 		}
-		return new Decision(heartbeat, State.NORMAL);
+		return new Decision(heartbeat, ConnectionState.NORMAL);
 	}
 
 	/**
 	 * 가장 최근의 상태를 반환한다.
 	 * DB에 행이 없으면 UNKNOWN을 응답한다.
 	 */
-	private State loadCurrentState() {
+	private ConnectionState loadCurrentState() {
 		var latest = repository.findTop1ByOrderByChangedAtDescIdDesc();
 		return latest
 			.map(ConnectionEvent::getState)
-			.orElse(State.UNKNOWN);
+			.orElse(ConnectionState.UNKNOWN);
 	}
 
 	/**
@@ -125,6 +124,6 @@ public class ConnectionStateMonitor {
 		return Math.max(Duration.between(heartbeat, clock.instant()).toMillis(), 0L);
 	}
 
-	private record Decision(Instant changedAt, State state) {
+	private record Decision(Instant changedAt, ConnectionState state) {
 	}
 }

@@ -21,7 +21,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.ssafy.allblue.connection.dto.response.ConnectionState;
+import com.ssafy.allblue.common.domain.ConnectionState;
 import com.ssafy.allblue.connection.dto.response.ConnectionTimelineResponse.Segment;
 import com.ssafy.allblue.connection.entity.ConnectionEvent;
 import com.ssafy.allblue.connection.repository.ConnectionEventRepository;
@@ -55,10 +55,10 @@ class ConnectionEventServiceTest {
 	@DisplayName("getCurrentConnectionWithRobot")
 	class GetCurrentConnectionWithRobot {
 
-		@DisplayName("DB의 마지막 연결 이벤트가 같은 이름의 ConnectionState로 변환된다.")
+		@DisplayName("DB의 마지막 연결 이벤트 상태를 그대로 응답한다.")
 		@ParameterizedTest
-		@EnumSource(ConnectionEvent.State.class)
-		void mapsEveryStateToDtoState(ConnectionEvent.State state) {
+		@EnumSource(ConnectionState.class)
+		void returnsStateOfLatestEvent(ConnectionState state) {
 			// given
 			given(repository.findTop1ByOrderByChangedAtDescIdDesc())
 				.willReturn(Optional.of(ConnectionEvent.of(START, state)));
@@ -67,7 +67,7 @@ class ConnectionEventServiceTest {
 			var latest = service.getCurrentConnectionWithRobot();
 
 			// then
-			assertThat(latest.state().name()).isEqualTo(state.name());
+			assertThat(latest.state()).isEqualTo(state);
 		}
 
 		@DisplayName("DB에 저장된 연결 이벤트가 없으면 UNKNOWN과 null을 반환한다.")
@@ -92,7 +92,7 @@ class ConnectionEventServiceTest {
 			// given
 			given(repository.findTop1ByOrderByChangedAtDescIdDesc())
 				.willReturn(Optional.of(ConnectionEvent.of(
-					START, ConnectionEvent.State.NORMAL
+					START, ConnectionState.NORMAL
 				)));
 			given(monitor.getSinceLastHeartbeatMs()).willReturn(null);
 
@@ -109,7 +109,7 @@ class ConnectionEventServiceTest {
 			// given
 			given(repository.findTop1ByOrderByChangedAtDescIdDesc())
 				.willReturn(Optional.of(ConnectionEvent.of(
-					START, ConnectionEvent.State.NORMAL
+					START, ConnectionState.NORMAL
 				)));
 			given(monitor.getSinceLastHeartbeatMs()).willReturn(1_500L);
 
@@ -193,11 +193,11 @@ class ConnectionEventServiceTest {
 			var recoveredAt = START.minusSeconds(40);
 			given(repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from))
 				.willReturn(List.of(
-					ConnectionEvent.of(disconnectedAt, ConnectionEvent.State.DISCONNECTED),
-					ConnectionEvent.of(recoveredAt, ConnectionEvent.State.NORMAL)));
+					ConnectionEvent.of(disconnectedAt, ConnectionState.DISCONNECTED),
+					ConnectionEvent.of(recoveredAt, ConnectionState.NORMAL)));
 			given(repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from))
 				.willReturn(Optional.of(ConnectionEvent.of(
-					from.minusSeconds(3600), ConnectionEvent.State.NORMAL)));
+					from.minusSeconds(3600), ConnectionState.NORMAL)));
 
 			// when
 			var summary = service.getConnectionSummary();
@@ -221,10 +221,10 @@ class ConnectionEventServiceTest {
 			var disconnectedAt = START.minusSeconds(30);
 			given(repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from))
 				.willReturn(List.of(
-					ConnectionEvent.of(disconnectedAt, ConnectionEvent.State.DISCONNECTED)));
+					ConnectionEvent.of(disconnectedAt, ConnectionState.DISCONNECTED)));
 			given(repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from))
 				.willReturn(Optional.of(ConnectionEvent.of(
-					from.minusSeconds(3600), ConnectionEvent.State.NORMAL)));
+					from.minusSeconds(3600), ConnectionState.NORMAL)));
 
 			// when
 			var summary = service.getConnectionSummary();
@@ -244,10 +244,10 @@ class ConnectionEventServiceTest {
 			var recoveredAt = from.plusSeconds(10);
 			given(repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from))
 				.willReturn(List.of(
-					ConnectionEvent.of(recoveredAt, ConnectionEvent.State.NORMAL)));
+					ConnectionEvent.of(recoveredAt, ConnectionState.NORMAL)));
 			given(repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from))
 				.willReturn(Optional.of(ConnectionEvent.of(
-					from.minusSeconds(3600), ConnectionEvent.State.DISCONNECTED)));
+					from.minusSeconds(3600), ConnectionState.DISCONNECTED)));
 
 			// when
 			var summary = service.getConnectionSummary();
@@ -269,12 +269,12 @@ class ConnectionEventServiceTest {
 			var lastDisconnectedAt = START.minusSeconds(30);
 			given(repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from))
 				.willReturn(List.of(
-					ConnectionEvent.of(firstDisconnectedAt, ConnectionEvent.State.DISCONNECTED),
-					ConnectionEvent.of(recoveredAt, ConnectionEvent.State.NORMAL),
-					ConnectionEvent.of(lastDisconnectedAt, ConnectionEvent.State.DISCONNECTED)));
+					ConnectionEvent.of(firstDisconnectedAt, ConnectionState.DISCONNECTED),
+					ConnectionEvent.of(recoveredAt, ConnectionState.NORMAL),
+					ConnectionEvent.of(lastDisconnectedAt, ConnectionState.DISCONNECTED)));
 			given(repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from))
 				.willReturn(Optional.of(ConnectionEvent.of(
-					from.minusSeconds(3600), ConnectionEvent.State.NORMAL)));
+					from.minusSeconds(3600), ConnectionState.NORMAL)));
 
 			// when
 			var summary = service.getConnectionSummary();
@@ -340,7 +340,7 @@ class ConnectionEventServiceTest {
 				.willReturn(List.of());
 			given(repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from))
 				.willReturn(Optional.of(ConnectionEvent.of(
-					from.minusSeconds(3600), ConnectionEvent.State.DISCONNECTED)));
+					from.minusSeconds(3600), ConnectionState.DISCONNECTED)));
 
 			// when
 			var timeline = service.getConnectionTimeline();
@@ -358,7 +358,7 @@ class ConnectionEventServiceTest {
 			var firstEventAt = from.plusSeconds(600);
 			given(repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from))
 				.willReturn(List.of(
-					ConnectionEvent.of(firstEventAt, ConnectionEvent.State.NORMAL)));
+					ConnectionEvent.of(firstEventAt, ConnectionState.NORMAL)));
 			given(repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from))
 				.willReturn(Optional.empty());
 
@@ -371,9 +371,9 @@ class ConnectionEventServiceTest {
 				new Segment(ConnectionState.NORMAL, firstEventAt, null));
 		}
 
-		@DisplayName("이벤트마다 구간이 나뉘고 각 상태가 응답 상태로 변환되며 마지막 구간만 end가 null이다.")
+		@DisplayName("이벤트마다 구간이 나뉘고 각 구간은 이벤트의 상태를 가지며 마지막 구간만 end가 null이다.")
 		@Test
-		void splitsSegmentsAtEachEventAndMapsEveryState() {
+		void splitsSegmentsAtEachEvent() {
 			// given
 			var from = START.minus(WINDOW);
 			var normalAt = from.plusSeconds(100);
@@ -381,12 +381,12 @@ class ConnectionEventServiceTest {
 			var unknownAt = from.plusSeconds(300);
 			given(repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from))
 				.willReturn(List.of(
-					ConnectionEvent.of(normalAt, ConnectionEvent.State.NORMAL),
-					ConnectionEvent.of(delayedAt, ConnectionEvent.State.DELAYED),
-					ConnectionEvent.of(unknownAt, ConnectionEvent.State.UNKNOWN)));
+					ConnectionEvent.of(normalAt, ConnectionState.NORMAL),
+					ConnectionEvent.of(delayedAt, ConnectionState.DELAYED),
+					ConnectionEvent.of(unknownAt, ConnectionState.UNKNOWN)));
 			given(repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from))
 				.willReturn(Optional.of(ConnectionEvent.of(
-					from.minusSeconds(3600), ConnectionEvent.State.DISCONNECTED)));
+					from.minusSeconds(3600), ConnectionState.DISCONNECTED)));
 
 			// when
 			var timeline = service.getConnectionTimeline();
@@ -406,12 +406,12 @@ class ConnectionEventServiceTest {
 			var from = START.minus(WINDOW);
 			given(repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from))
 				.willReturn(List.of(
-					ConnectionEvent.of(from.plusSeconds(10), ConnectionEvent.State.DELAYED),
-					ConnectionEvent.of(from.plusSeconds(25), ConnectionEvent.State.DISCONNECTED),
-					ConnectionEvent.of(from.plusSeconds(90), ConnectionEvent.State.NORMAL)));
+					ConnectionEvent.of(from.plusSeconds(10), ConnectionState.DELAYED),
+					ConnectionEvent.of(from.plusSeconds(25), ConnectionState.DISCONNECTED),
+					ConnectionEvent.of(from.plusSeconds(90), ConnectionState.NORMAL)));
 			given(repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from))
 				.willReturn(Optional.of(ConnectionEvent.of(
-					from.minusSeconds(60), ConnectionEvent.State.NORMAL)));
+					from.minusSeconds(60), ConnectionState.NORMAL)));
 
 			// when
 			var timeline = service.getConnectionTimeline();

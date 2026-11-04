@@ -7,8 +7,8 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
+import com.ssafy.allblue.common.domain.ConnectionState;
 import com.ssafy.allblue.connection.entity.ConnectionEvent;
-import com.ssafy.allblue.connection.entity.ConnectionEvent.State;
 
 @Component
 public class ConnectionEventSegmentBuilder {
@@ -22,9 +22,9 @@ public class ConnectionEventSegmentBuilder {
 		Instant from
 	) {
 		var segmentList = new ArrayList<ConnectionEventSegment>();
-		State state =
+		ConnectionState state =
 			beforeEvent.map(ConnectionEvent::getState)
-				.orElse(State.UNKNOWN);
+				.orElse(ConnectionState.UNKNOWN);
 		Instant start = from;
 
 		for (var event : eventList) {
