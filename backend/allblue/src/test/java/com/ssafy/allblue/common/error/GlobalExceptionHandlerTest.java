@@ -12,9 +12,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 
 import com.ssafy.allblue.config.JacksonConfig;
 
@@ -66,6 +70,22 @@ class GlobalExceptionHandlerTest {
 		@GetMapping("/test/unexpected")
 		void unexpected() {
 			throw new IllegalStateException("boom");
+		}
+
+		@GetMapping("/test/storage")
+		void storage() {
+			throw new BusinessException(ErrorCode.STORAGE_UNAVAILABLE,
+				new IllegalStateException("s3 down"), "이미지를 저장하지 못했습니다.");
+		}
+
+		@GetMapping("/test/multipart")
+		void multipart() {
+			throw new MultipartException("broken");
+		}
+
+		@GetMapping("/test/too-large")
+		void tooLarge() {
+			throw new MaxUploadSizeExceededException(1024L);
 		}
 	}
 
@@ -128,6 +148,10 @@ class GlobalExceptionHandlerTest {
 		// then
 		assertThat(result)
 			.hasStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+		assertThat(result).bodyJson().extractingPath("$.code")
+			.isEqualTo("INTERNAL_SERVER_ERROR");
+		assertThat(result).bodyJson().extractingPath("$.detail")
+			.isEqualTo(ErrorCode.INTERNAL_SERVER_ERROR.getDetail());
 	}
 
 	@DisplayName("예상하지 못한 예외는 내부 메시지를 숨기고 INTERNAL_SERVER_ERROR로 응답한다.")
@@ -139,6 +163,100 @@ class GlobalExceptionHandlerTest {
 		// then
 		assertThat(result)
 			.hasStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+		assertThat(result).bodyJson().extractingPath("$.code")
+			.isEqualTo("INTERNAL_SERVER_ERROR");
+		assertThat(result).bodyJson().extractingPath("$.detail")
+			.isEqualTo(ErrorCode.INTERNAL_SERVER_ERROR.getDetail());
+	}
+
+	@DisplayName("저장소 장애는 502와 STORAGE_UNAVAILABLE로 응답하고, 원인 예외를 담아 ERROR 로그를 남긴다.")
+	@Test
+	void storageUnavailable() {
+		// when
+		var result = mvc.get().uri("/test/storage").exchange();
+
+		// then
+		assertThat(result)
+			.hasStatus(HttpStatus.BAD_GATEWAY);
+		assertThat(result).bodyJson().extractingPath("$.code")
+			.isEqualTo("STORAGE_UNAVAILABLE");
+		assertThat(result).bodyJson().extractingPath("$.title")
+			.isEqualTo("Bad Gateway");
+		assertThat(result).bodyJson().extractingPath("$.detail")
+			.isEqualTo("이미지를 저장하지 못했습니다.");
+		assertThat(logs.list).singleElement().satisfies(event -> {
+			assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+			assertThat(event.getThrowableProxy().getCause().getClassName())
+				.isEqualTo(IllegalStateException.class.getName());
+		});
+	}
+
+	@DisplayName("깨진 multipart 요청은 500이 아니라 400과 INVALID_REQUEST로 응답하고 로그를 남기지 않는다.")
+	@Test
+	void malformedMultipart() {
+		// when
+		var result = mvc.get().uri("/test/multipart").exchange();
+
+		// then
+		assertThat(result)
+			.hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(result).bodyJson().extractingPath("$.code")
+			.isEqualTo("INVALID_REQUEST");
+		assertThat(result).bodyJson().extractingPath("$.detail")
+			.isEqualTo("Multipart 요청이 올바르지 않습니다.");
+		assertThat(logs.list).isEmpty();
+	}
+
+	@DisplayName("업로드 용량 초과는 multipart 처리기가 아니라 스프링의 처리에 따라 413으로 응답한다.")
+	@Test
+	void uploadTooLarge() {
+		// when
+		var result = mvc.get().uri("/test/too-large").exchange();
+
+		// then
+		assertThat(result)
+			.hasStatus(HttpStatus.CONTENT_TOO_LARGE);
+		assertThat(logs.list).isEmpty();
+	}
+
+	@DisplayName("이미 응답이 나가는 중이면 오류 본문을 쓰지 않고 ERROR 로그만 남긴다.")
+	@Test
+	void skipsBodyWhenResponseCommitted() {
+		// given
+		var handler = new GlobalExceptionHandler();
+		var request = new MockHttpServletRequest("GET", "/api/collections/export");
+		var response = new MockHttpServletResponse();
+		response.setCommitted(true);
+
+		// when
+		var problem = handler.handleUnexpected(new IllegalStateException("boom"), request, response);
+
+		// then
+		assertThat(problem).isNull();
+		assertThat(logs.list).singleElement().satisfies(event -> {
+			assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+			assertThat(event.getMessage()).isEqualTo("Unexpected Exception");
+			assertThat(event.getKeyValuePairs())
+				.extracting(kv -> kv.key, kv -> kv.value)
+				.containsExactly(tuple("path", "/api/collections/export"));
+		});
+	}
+
+	@DisplayName("응답이 나가기 전이면 INTERNAL_SERVER_ERROR 오류 본문을 돌려준다.")
+	@Test
+	void returnsProblemWhenResponseNotCommitted() {
+		// given
+		var handler = new GlobalExceptionHandler();
+		var request = new MockHttpServletRequest("GET", "/api/collections/export");
+		var response = new MockHttpServletResponse();
+
+		// when
+		var problem = handler.handleUnexpected(new IllegalStateException("boom"), request, response);
+
+		// then
+		assertThat(problem).isNotNull();
+		assertThat(problem.getStatus()).isEqualTo(500);
+		assertThat(problem.getDetail()).isEqualTo(ErrorCode.INTERNAL_SERVER_ERROR.getDetail());
 	}
 
 	@DisplayName("예상하지 못한 예외는 path와 원인 예외와 함께 ERROR 로그를 남긴다.")

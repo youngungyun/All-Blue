@@ -5,6 +5,8 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -17,7 +19,7 @@ public record MqttProperties(
 	@NotBlank String password,
 	@NotNull Duration keepAlive,
 	@NotNull Duration sessionExpiryInterval,
-	@NotNull Integer qos,
+	@NotNull @Min(0) @Max(2) Integer qos,
 	@NotNull Connection connection
 ) {
 

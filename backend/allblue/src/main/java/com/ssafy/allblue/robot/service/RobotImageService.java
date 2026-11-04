@@ -12,6 +12,7 @@ import com.ssafy.allblue.common.error.ErrorCode;
 import com.ssafy.allblue.infra.storage.ImageStorage;
 
 import lombok.RequiredArgsConstructor;
+import software.amazon.awssdk.core.exception.SdkException;
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +32,9 @@ public class RobotImageService {
 		} catch (IOException e) {
 			throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR, e,
 				"이미지를 읽지 못했습니다.");
+		} catch (SdkException e) {
+			throw new BusinessException(ErrorCode.STORAGE_UNAVAILABLE, e,
+				"이미지를 저장하지 못했습니다.");
 		}
 	}
 }

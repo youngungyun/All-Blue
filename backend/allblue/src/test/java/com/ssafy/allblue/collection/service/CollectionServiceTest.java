@@ -46,6 +46,8 @@ import com.ssafy.allblue.common.error.BusinessException;
 import com.ssafy.allblue.common.error.ErrorCode;
 import com.ssafy.allblue.infra.storage.ImageStorage;
 
+import software.amazon.awssdk.core.exception.SdkClientException;
+
 @ExtendWith(MockitoExtension.class)
 class CollectionServiceTest {
 
@@ -339,6 +341,44 @@ class CollectionServiceTest {
 			// then
 			assertThat(response.imageUrl()).isNull();
 			then(storage).should(never()).presignedUrl(anyString());
+		}
+
+		@DisplayName("S3 조회가 실패해도 상세 조회는 실패하지 않고 imageUrl만 null로 응답한다.")
+		@Test
+		void returnsNullUrlWhenStorageFails() {
+			// given
+			var collection = Collection.of(UUID.randomUUID(), T1, T2, Species.STARFISH, 1.0f, "local/1.jpg");
+			ReflectionTestUtils.setField(collection, "id", 1L);
+			given(repository.findById(1L)).willReturn(Optional.of(collection));
+			given(storage.exists("local/1.jpg")).willThrow(SdkClientException.create("s3 down"));
+
+			// when
+			var response = service.getDetail(1L);
+
+			// then
+			assertThat(response.id()).isEqualTo(1L);
+			assertThat(response.collectedAt()).isEqualTo(T1);
+			assertThat(response.species()).isEqualTo(Species.STARFISH);
+			assertThat(response.imageUrl()).isNull();
+			then(storage).should(never()).presignedUrl(anyString());
+		}
+
+		@DisplayName("presigned URL을 만들지 못해도 상세 조회는 실패하지 않고 imageUrl만 null로 응답한다.")
+		@Test
+		void returnsNullUrlWhenPresignFails() {
+			// given
+			var collection = Collection.of(UUID.randomUUID(), T1, T2, Species.STARFISH, 1.0f, "local/1.jpg");
+			ReflectionTestUtils.setField(collection, "id", 1L);
+			given(repository.findById(1L)).willReturn(Optional.of(collection));
+			given(storage.exists("local/1.jpg")).willReturn(true);
+			given(storage.presignedUrl("local/1.jpg")).willThrow(SdkClientException.create("sign failed"));
+
+			// when
+			var response = service.getDetail(1L);
+
+			// then
+			assertThat(response.id()).isEqualTo(1L);
+			assertThat(response.imageUrl()).isNull();
 		}
 
 		@DisplayName("id에 맞는 수거 기록이 없으면 NOT_FOUND를 던진다.")
