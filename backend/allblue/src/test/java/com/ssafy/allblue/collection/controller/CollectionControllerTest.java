@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.ssafy.allblue.collection.dto.request.CollectionExportRequest;
 import com.ssafy.allblue.collection.service.CollectionExportService;
 import com.ssafy.allblue.collection.service.CollectionService;
+import com.ssafy.allblue.collection.service.CollectionStatsService;
 import com.ssafy.allblue.common.error.BusinessException;
 import com.ssafy.allblue.common.error.ErrorCode;
 import com.ssafy.allblue.config.JacksonConfig;
@@ -41,6 +42,9 @@ class CollectionControllerTest {
 
 	@MockitoBean
 	CollectionService service;
+
+	@MockitoBean
+	CollectionStatsService statsService;
 
 	@MockitoBean
 	CollectionExportService exportService;
