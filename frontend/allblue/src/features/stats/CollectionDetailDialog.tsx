@@ -1,3 +1,4 @@
+import type { UseQueryResult } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useCollectionDetail } from "../../api/collections";
@@ -8,6 +9,7 @@ import SkeletonRows from "../../components/SkeletonRows";
 import { formatDepth } from "../../lib/format";
 import { SPECIES_LABEL } from "../../lib/labels";
 import { formatKstSeconds } from "../../lib/time";
+import CollectionImage from "./CollectionImage";
 
 type CollectionDetailDialogProps = {
   /** 열 기록의 id. null이면 닫혀 있다. */
@@ -36,10 +38,7 @@ export default function CollectionDetailDialog({
     >
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100svh-2rem)] w-(--layout-modal-width) max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-modal border border-border bg-surface p-5 shadow-popover data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
-        >
+        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100svh-2rem)] w-(--layout-modal-width) max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-modal border border-border bg-surface p-5 shadow-popover data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in">
           <div className="flex items-center justify-between gap-2">
             <Dialog.Title className="text-title font-bold text-fg">
               수거 당시 이미지
@@ -51,6 +50,10 @@ export default function CollectionDetailDialog({
               <X className="size-5" aria-hidden="true" />
             </Dialog.Close>
           </div>
+          {/* 스크린 리더가 대화상자를 열 때 어떤 기록인지 함께 읽도록 한다. 화면에는 보이지 않는다. */}
+          <Dialog.Description className="sr-only">
+            {describeDetail(detail)}
+          </Dialog.Description>
           <QueryBoundary
             query={detail}
             skeleton={
@@ -68,18 +71,28 @@ export default function CollectionDetailDialog({
   );
 }
 
+/** 대화상자의 보이지 않는 설명. 기록을 받기 전·실패·성공에 맞게 바뀐다. */
+function describeDetail(detail: UseQueryResult<CollectionDetail, Error>) {
+  if (detail.data) {
+    return `${formatKstSeconds(detail.data.collected_at)}에 수거한 ${SPECIES_LABEL[detail.data.species]}의 수거 기록과 당시 이미지입니다.`;
+  }
+  return detail.isError
+    ? "수거 기록을 불러오지 못했습니다."
+    : "수거 기록을 불러오는 중입니다.";
+}
+
 function DetailBody({ detail }: { detail: CollectionDetail }) {
   const species = SPECIES_LABEL[detail.species];
   const collectedAt = formatKstSeconds(detail.collected_at);
 
   return (
     <>
-      <div className="grid aspect-video place-items-center overflow-hidden rounded-card bg-media">
+      <div className="relative grid aspect-video place-items-center overflow-hidden rounded-card bg-media">
         {detail.image_url ? (
-          <img
+          <CollectionImage
+            key={detail.image_url}
             src={detail.image_url}
             alt={`${collectedAt}에 수거한 ${species}`}
-            className="size-full object-contain"
           />
         ) : (
           <p className="text-body text-fg-muted">이미지가 아직 없습니다.</p>

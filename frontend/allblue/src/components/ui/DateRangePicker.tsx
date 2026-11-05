@@ -1,4 +1,4 @@
-import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import { Calendar, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import { Popover } from "radix-ui";
 import { DayPicker } from "react-day-picker";
 import type { DateRange } from "react-day-picker";
@@ -28,6 +28,7 @@ function rangeText(range: DateRange | undefined): string {
  * 시작일과 종료일을 달력 하나에서 고르는 팝오버. 달력은 KST 기준으로 그린다.
  * react-day-picker 기본 CSS는 쓰지 않고 `classNames`로 토큰 색을 입힌다.
  * 버튼은 기간 전체(`yyyy-MM-dd ~ yyyy-MM-dd`)가 들어가는 폭으로 고정해, 날짜를 골라도 옆 필터가 밀리지 않게 한다.
+ * 달력 아래의 "초기화"는 고른 기간만 지운다(`onChange(undefined)`). 기간을 고르지 않았으면 누를 수 없다.
  */
 export default function DateRangePicker({
   label,
@@ -107,6 +108,19 @@ export default function DateRangePicker({
               hidden: "invisible",
             }}
           />
+          {/* 고른 기간만 지운다. 팝오버는 열어 둬서 바로 다시 고를 수 있다. 보이는 글자 "초기화"가 이름에 들어 있다. */}
+          <div className="mt-2 flex justify-end border-t border-border pt-2">
+            <button
+              type="button"
+              aria-label={`${label} 초기화`}
+              onClick={() => onChange(undefined)}
+              disabled={!value?.from}
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-control px-3 text-label text-fg-muted transition-colors duration-150 hover:bg-surface-muted hover:text-fg disabled:cursor-not-allowed disabled:text-fg-disabled disabled:hover:bg-transparent"
+            >
+              <RotateCcw className="size-4" aria-hidden="true" />
+              초기화
+            </button>
+          </div>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
