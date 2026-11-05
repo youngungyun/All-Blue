@@ -313,7 +313,7 @@ order by rs1_0.measured_at
 
 - 정렬과 `LIMIT`이 있는 쿼리(`list`, `list_filtered`, 수거 `summary`)는 정렬된 인덱스를 앞에서 읽고 멈춰서 SQL이 수 ms에서 0.02~0.5ms가 됐고, 응답은 49~74% 줄었습니다. 남은 3~4ms는 쿼리 밖(변환, 직렬화, HTTP)입니다.
 - `trend_30d`와 `heatmap_30d`는 변화가 없습니다. 인덱스를 써도 범위 안의 약 3만 3천 행을 읽고 집계하는 일은 같습니다. 더 줄이려면 집계 결과 캐시나 미리 집계한 테이블이 필요합니다(추정). `trend_7d`는 읽는 행이 적어 19% 줄었지만, 반복 측정의 변동(10.2~13.8ms)과 겹치는 약한 근거입니다.
-- `list_deep`은 개선됐지만 쿼리 형태 때문에 20,001행을 읽고 버립니다. 깊이가 깊을수록 늘어나, 80% 깊이는 쿼리 로그 기준 5.16ms였습니다. 같은 조건을 `(collected_at, id) < (x, y)`로 쓰면 깊이와 무관하게 0.04ms 수준입니다. 이 코드 변경이 다음 개선입니다. CSV 내보내기도 같은 쿼리를 100번 반복하므로 같이 좋아집니다.
+- `list_deep`은 개선됐지만 쿼리 형태 때문에 20,001행을 읽고 버립니다. 깊이가 깊을수록 늘어나, 80% 깊이는 쿼리 로그 기준 5.16ms였습니다. 같은 조건을 `(collected_at, id) < (x, y)`로 쓰면 깊이와 무관하게 0.04ms 수준입니다. 이 문제는 아래 "커서 범위 조건 추가 후"에서 `collected_at` 범위 조건을 더하는 방식으로 고쳤습니다. CSV 내보내기도 같은 쿼리를 100번 반복하므로 같이 좋아집니다(재지 않음).
 - 연결 API는 SQL이 이미 1ms 안팎이라 개선분이 약 0.6ms입니다. 응답이 12%(p95 25~31%) 줄었지만 1만 건에서는 효과가 작고 일부는 변동일 수 있습니다.
 
 ### 반복 측정 편차
@@ -346,3 +346,60 @@ CREATE INDEX idx_collections_collected_at_id ON collections (collected_at ASC, i
 CREATE INDEX idx_connection_events_changed_at_id ON connection_events (changed_at ASC, id ASC);
 -- 다시 -Label after-same-server 로 측정
 ```
+
+## 커서 범위 조건 추가 후 (2026-11-05, `cursor-bound`)
+
+- 변경: 커서가 있는 요청에 `collected_at <= 커서 시각`(ASC는 `>=`) 조건을 한 번 더 붙였습니다(`CollectionQueryConditions.toSpecification`, 목록 조회와 CSV 내보내기 공통). 인덱스는 `V4` 그대로입니다.
+- 이유: Spring Data의 keyset 조건 `A < x OR (A = x AND B < y)`는 `Index Cond`가 아니라 `Filter`로만 걸려서 커서 앞의 행을 읽고 버렸습니다. 논리적으로 중복인 `A <= x`가 인덱스 시작 위치를 정해 줍니다.
+
+### 실행 계획 (80% 깊이, 커서 앞 8만 건, 같은 DB)
+
+| 쿼리 형태 | 계획 | 버퍼 | 실행 시간 |
+|---|---|---|---|
+| OR만 (변경 전) | `Index Scan Backward` + `Filter`, `Rows Removed by Filter: 80001` | 1,620 | 6.27ms |
+| OR + `collected_at <= x` (변경 후) | `Index Cond: (collected_at <= x)` + `Filter`, `Rows Removed by Filter: 1` | 3 | 0.049ms |
+| `(collected_at, id) < (x, y)` (참고) | `Index Cond: (ROW(collected_at, id) < ROW(x, y))` | 3 | 0.087ms |
+
+### 실제 나가는 SQL (PostgreSQL 쿼리 로그)
+
+서버를 `./gradlew bootRun`으로 띄우고 80% 깊이 커서로 호출했습니다. 컬럼 목록은 줄였습니다.
+
+```sql
+-- GET /api/collections?limit=20&cursor=<80% 깊이>             0.040ms
+select ... from collections c1_0
+where c1_0.collected_at <= $1
+  and (c1_0.collected_at < $2 or c1_0.collected_at = $3 and c1_0.id < $4)
+order by c1_0.collected_at desc, c1_0.id desc
+fetch first $5 rows only
+
+-- GET /api/collections?limit=20&species=STARFISH&cursor=...  0.053ms
+... where c1_0.species = $1 and c1_0.collected_at <= $2 and (c1_0.collected_at < $3 or c1_0.collected_at = $4 and c1_0.id < $5) ...
+
+-- GET /api/collections?limit=20&order=ASC&cursor=...         0.026ms
+... where c1_0.collected_at >= $1 and (c1_0.collected_at > $2 or c1_0.collected_at = $3 and c1_0.id > $4)
+    order by c1_0.collected_at, c1_0.id fetch first $5 rows only
+```
+
+80% 깊이 커서의 SQL 시간은 5.16ms에서 0.040ms가 됐습니다.
+
+### k6 결과
+
+| 측정 이름 | 평균(ms) | p95(ms) |
+|---|---|---|
+| `list` | 4.99 | 7.18 |
+| `list_deep` (20% 깊이) | 3.86 | 5.67 |
+| `list_filtered` | 4.16 | 6.21 |
+| 수거 `summary` | 3.16 | 4.59 |
+| `trend_7d` | 11.04 | 16.00 |
+| `trend_30d` | 45.47 | 62.34 |
+| `heatmap_30d` | 46.65 | 63.12 |
+| `replay` (대조군) | 103.11 | 133.02 |
+
+- 이 측정은 `bootRun` 서버를 새로 띄워 쟀고, 대조군 `replay`가 103ms로 기준선(101ms)과 같은 수준입니다. 같은 서버에서 쟀던 직전 측정(51ms)보다 환경이 느려서, 절대값을 `after-same-server`와 직접 비교하지 않습니다. 이 서버로 변경 전 코드를 재지 않았으므로 코드 변경만의 응답 시간 효과는 분리하지 못했습니다.
+- 같은 실행 안에서 비교하면 `list_deep` 평균이 `list`보다 낮습니다(3.86 대 4.99). 변경 전에는 `list_deep`이 `list`의 1.3배 수준이었습니다(5.51 대 4.17, 5.73 대 4.26). 20% 깊이에서는 읽어서 버리던 행이 약 2만 건이라 원래 차이가 작았습니다.
+- 효과가 큰 곳은 깊은 커서입니다. 실행 계획과 쿼리 로그 기준으로 80% 깊이에서 SQL이 5~7ms에서 0.05ms 수준이 됐습니다. 이 깊이의 k6 시나리오는 없습니다.
+- CSV 내보내기(`GET /api/collections/export`)는 같은 조건을 쓰지만 사용자 지정으로 재지 않았습니다.
+
+### 확인한 테스트
+
+`CollectionQueryConditionsTest`(Testcontainers)가 같은 `collected_at` 행이 페이지 경계에 걸려도 빠지거나 겹치는 행이 없는지, 필터와 ASC/DESC가 맞는지 확인합니다.
