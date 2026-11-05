@@ -9,13 +9,21 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    process.env.ANALYZE
-      ? visualizer({
-          filename: "reports/bundle.html",
-          template: "treemap",
-          gzipSize: true,
-        })
-      : null,
+    // ANALYZE일 때만 번들 분석 리포트를 만든다. 사람이 보는 treemap(HTML)과, scripts/perf/bundle-summary.mjs가 읽는 raw-data(JSON).
+    ...(process.env.ANALYZE
+      ? [
+          visualizer({
+            filename: "reports/bundle.html",
+            template: "treemap",
+            gzipSize: true,
+          }),
+          visualizer({
+            filename: "reports/bundle.json",
+            template: "raw-data",
+            gzipSize: true,
+          }),
+        ]
+      : []),
   ],
   // 로컬 개발: /api를 백엔드로 넘겨 서버(nginx)와 같은 주소 구조로 만든다. VITE_API_BASE_URL은 비워 둔다.
   server: {

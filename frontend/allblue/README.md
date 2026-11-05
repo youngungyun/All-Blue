@@ -92,20 +92,23 @@ frontend/allblue
 
 ## 스크립트
 
-| 스크립트              | 설명                                                                     |
-| --------------------- | ------------------------------------------------------------------------ |
-| `pnpm dev`            | 개발 서버 실행 (HMR)                                                     |
-| `pnpm build`          | `tsc -b`로 타입 검사 후 `dist/`에 프로덕션 빌드                          |
-| `pnpm typecheck`      | 타입 검사만 (`tsc -b`)                                                   |
-| `pnpm lint`           | ESLint 검사                                                              |
-| `pnpm format`         | Prettier로 전체 포맷                                                     |
-| `pnpm format:check`   | 포맷 검사만                                                              |
-| `pnpm test`           | Vitest 한 번 실행                                                        |
-| `pnpm test:watch`     | Vitest 감시 모드                                                         |
-| `pnpm test:coverage`  | 테스트 + 커버리지 (라인 50% 미만이면 실패, 리포트 `coverage/index.html`) |
-| `pnpm preview`        | 빌드 결과 로컬 미리보기                                                  |
-| `pnpm lighthouse`     | 빌드 후 Lighthouse 측정, 리포트 `reports/lighthouse.html`                |
-| `pnpm lighthouse:win` | Windows(PowerShell)용 `pnpm lighthouse`, 같은 리포트를 만듭니다          |
+| 스크립트              | 설명                                                                          |
+| --------------------- | ----------------------------------------------------------------------------- |
+| `pnpm dev`            | 개발 서버 실행 (HMR)                                                          |
+| `pnpm build`          | `tsc -b`로 타입 검사 후 `dist/`에 프로덕션 빌드                               |
+| `pnpm typecheck`      | 타입 검사만 (`tsc -b`)                                                        |
+| `pnpm lint`           | ESLint 검사                                                                   |
+| `pnpm format`         | Prettier로 전체 포맷                                                          |
+| `pnpm format:check`   | 포맷 검사만                                                                   |
+| `pnpm test`           | Vitest 한 번 실행                                                             |
+| `pnpm test:watch`     | Vitest 감시 모드                                                              |
+| `pnpm test:coverage`  | 테스트 + 커버리지 (라인 50% 미만이면 실패, 리포트 `coverage/index.html`)      |
+| `pnpm preview`        | 빌드 결과 로컬 미리보기                                                       |
+| `pnpm lighthouse`     | 빌드 후 Lighthouse 측정, 리포트 `reports/lighthouse.html`                     |
+| `pnpm lighthouse:win` | Windows(PowerShell)용 `pnpm lighthouse`, 같은 리포트를 만듭니다               |
+| `pnpm analyze`        | 번들 분석 리포트 `reports/bundle.html`(treemap), `reports/bundle.json`        |
+| `pnpm perf:measure`   | Lighthouse 5회 중앙값과 번들 크기를 `reports/perf/<라벨>.json`으로 저장       |
+| `pnpm perf:compare`   | 두 측정 결과를 비교, 절차는 [성능 측정 절차](docs/performance-measurement.md) |
 
 - 커밋이나 MR 전에 `pnpm lint`, `pnpm format:check`, `pnpm test:coverage`, `pnpm build`가 통과하는지 확인하세요.
 
