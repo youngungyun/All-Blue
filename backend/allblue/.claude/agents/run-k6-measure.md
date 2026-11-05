@@ -21,6 +21,8 @@ model: sonnet
    $env:BASE_URL='http://localhost:8080'; $env:KEEP_DATA='1'; $env:WARMUP='100'; $env:K6_SETUP_TIMEOUT='10m'; .\k6\connections\run-connections.ps1 -Count 10000 -Iterations 200 -Label <라벨>
    $env:BASE_URL='http://localhost:8080'; $env:KEEP_DATA='1'; $env:WARMUP='100'; $env:K6_SETUP_TIMEOUT='10m'; .\k6\robots\run-robots.ps1 -Hours 24 -Iterations 200 -Label <라벨>
    ```
+   - `WARMUP` 기본값 10은 JIT 예열에 부족하고, `K6_SETUP_TIMEOUT` 기본 60초는 깊은 커서를 찾다가 넘을 수 있어 위 값을 씁니다. `KEEP_DATA=1`은 측정 뒤 시드를 남깁니다(없으면 테이블을 비웁니다).
+   - 래퍼는 실행할 때마다 시드를 다시 넣습니다. 인자와 환경 변수를 전후에 똑같이 줍니다.
    macOS와 Linux에서는 같은 환경 변수로 `./k6/collections/run-collections.sh 100000 200 <라벨>`, `./k6/connections/run-connections.sh 10000 200 <라벨>`, `./k6/robots/run-robots.sh 24 200 <라벨>`을 실행합니다.
 3. 결과 수집: 각 실행의 출력에서 `Saved:` 경로를 찾아 `.json`을 읽고 수치를 옮깁니다. `baseUrl`이 `http://localhost:8080`인지 확인합니다. threshold의 `PASS`와 `FAIL`, `failedRate`, 종료 코드도 적습니다.
 
@@ -54,6 +56,7 @@ model: sonnet
 
 ## 특이 사항
 - 실패, 응답 크기, 표본 수, 예상과 다른 값
+- 서버 재시작 여부를 알면 적습니다. 비교할 때 대조군(`replay`)과 함께 읽습니다.
 ```
 
 마지막에 `확인한 파일:` 목록을 붙입니다.

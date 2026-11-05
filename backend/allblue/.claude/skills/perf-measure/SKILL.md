@@ -51,7 +51,7 @@ allowed-tools: Agent, AskUserQuestion, Read, Write, Grep, Glob, PowerShell(Get-C
    - 제외: <API 경로, 없으면 없음>
    - 서버: BASE_URL=http://localhost:8080, p6spy 켜짐|꺼짐|미확인
    - 발행기: <heartbeat, 수거, 로봇 상태. measure일 때>
-   - 조건: collections Count=100000 Days=90, connections Count=10000, robots Hours=24, Iterations=200, WARMUP=100, DEEP_PAGES=1000
+   - 조건: collections Count=100000 Days=90, connections Count=10000, robots Hours=24, Iterations=200, WARMUP=100, K6_SETUP_TIMEOUT=10m, DEEP_PAGES=1000 (KEEP_DATA=1)
    - 쿼리 로그 원래 값: <inspect일 때 log_min_duration_statement>
    - 임시 인덱스 후보: <사용자가 정한 값. 예: collections(collected_at, id), 없으면 없음>
    - 백업: <경로>
@@ -79,6 +79,8 @@ allowed-tools: Agent, AskUserQuestion, Read, Write, Grep, Glob, PowerShell(Get-C
 1. `.\k6\connections\compare-results.ps1 <이전> <이후>` 또는 `./k6/connections/compare-results.sh <이전> <이후>`를 실행합니다.
 2. 두 JSON의 `seedCount`, `iterations`, `baseUrl`, `pageSize`, `deepPages`를 비교합니다. 다르면 결과 앞에 경고합니다.
 3. `.claude/workspace/perf-*/summary.md`에서 두 JSON 경로로 p6spy 상태, 시드 일수, 예열 횟수, 발행기를 찾습니다. 결과 JSON에 없는 값이므로 여기서 비교합니다. 다르거나 찾을 수 없으면 경고합니다.
+4. **대조군을 확인합니다.** 변경과 무관한 엔드포인트(인덱스 변경이면 `replay`)의 평균이 5% 넘게 달라졌으면 서버 재시작 같은 환경 차이가 섞인 비교입니다. 그 비교의 응답 시간 감소율을 개선 효과로 쓰지 않고 경고합니다.
+5. 환경 차이가 의심되고 변경이 인덱스뿐이면, 서버를 두고 인덱스만 `DROP`/`CREATE`해 다시 재는 방법을 제안합니다(docs/performance-measurement.md 맨 아래). 인덱스를 지우는 것은 DB를 바꾸는 일이므로 `AskUserQuestion`으로 확인받은 뒤에만 하고, 끝나면 인덱스가 다시 있는지 `pg_indexes`로 확인합니다. 한 번 잰 값의 편차를 알려면 같은 조건으로 2번 이상 반복합니다.
 
 ## 4. 결과 읽고 검증
 
@@ -125,6 +127,6 @@ allowed-tools: Agent, AskUserQuestion, Read, Write, Grep, Glob, PowerShell(Get-C
 
 - 코드, 마이그레이션, `build.gradle`, k6 스크립트 수정. 개선은 측정 뒤 사용자 요청으로 진행합니다.
 - develop·main 서버나 CI에서 실행, 서버 재시작, 사용자가 제외한 API 호출.
-- 확인 없는 시드, 백업 없는 시드, `before` 측정 전 `changed_at` 인덱스 추가.
+- 확인 없는 시드, 백업 없는 시드, `before` 측정 전 인덱스 추가(이미 추가된 인덱스의 전후 비교는 DROP/CREATE로 합니다).
 - `.env` 계열 파일 읽기.
 - 결과 파일 커밋, 커밋과 push.

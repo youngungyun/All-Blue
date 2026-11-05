@@ -9,7 +9,9 @@ Claude Code에서는 `/perf-measure`로 같은 절차를 실행합니다.
 - 한 번에 하나만 바꿉니다. 여러 개를 같이 바꾸면 무엇이 효과를 냈는지 알 수 없습니다.
 - 변경 전에 `before`를 먼저 잽니다. 인덱스를 먼저 넣으면 비교할 기준이 사라집니다.
 - 수치는 같은 PC, 같은 인자, 같은 서버 실행 방식에서의 전후 비교로만 씁니다.
-- `changed_at` 인덱스는 비교를 위해 일부러 넣지 않았습니다. `before`를 잰 뒤에 추가합니다.
+- 서버를 재시작하면 환경이 달라질 수 있으므로, 인덱스처럼 DB만 바꾸는 변경은 서버를 그대로 두고 비교합니다. 인덱스 없음/있음을 같은 서버에서 비교하는 방법은 맨 아래에 있습니다.
+- 인덱스와 무관한 엔드포인트(예: `replay`)를 대조군으로 함께 재고, 대조군이 변하면 그 비교는 쓰지 않습니다.
+- `collections`, `connection_events`의 시간 인덱스는 `V4`로 추가됐습니다(결과는 "인덱스 추가 후"). 새 개선은 그 결과를 다음 `before`로 씁니다.
 
 ## 도구별 용도
 
@@ -131,7 +133,7 @@ $env:KEEP_DATA='1'; $env:WARMUP='100'; $env:K6_SETUP_TIMEOUT='10m'; .\k6\robots\
 
 ### 5. 하나만 바꾸고 after 측정
 
-인덱스는 `V{다음 번호}__설명.sql` 새 마이그레이션으로 추가하고 서버를 재시작합니다. 그다음 같은 인자로 `-Label after-index`처럼 다시 잽니다.
+인덱스는 `V{다음 번호}__설명.sql` 새 마이그레이션으로 추가하고 서버를 재시작합니다. 그다음 같은 인자로 `-Label after-index`처럼 다시 잽니다. 재시작이 결과에 섞이면 맨 아래의 "같은 서버에서 인덱스만 바꿔 재는 방법"으로 비교합니다.
 
 ### 6. 비교
 
@@ -158,6 +160,7 @@ k6는 SQL을 수집하지 않습니다. `measure` 결과의 쿼리는 같은 커
 - 기준: `develop` @ `20ee557`, 사용자 1명, 엔드포인트별 200회, 예열 100회. p6spy가 켜진 IDE 서버입니다.
 - 시드: `collections` 10만 건(90일), `connection_events` 1만 건, `robot_states` 17만 2,800건(24시간).
 - 값은 이 PC의 결과이므로 전후 비교의 예시로만 봅니다. SQL 값은 별도 호출에서 한 번 쟀습니다.
+- 이후 서버를 재시작해 잰 값과 응답 시간을 직접 비교하지 않습니다. 인덱스와 무관한 `replay`가 101ms에서 51ms가 됐기 때문입니다. 인덱스 전후 비교는 "인덱스 추가 후"의 같은 서버 결과를 씁니다.
 
 | 측정 이름 | 엔드포인트 | 평균(ms) | p95(ms) | 쿼리 수 | SQL(ms) |
 |---|---|---|---|---|---|
@@ -266,3 +269,80 @@ order by rs1_0.measured_at
 - Spring Data가 만드는 `A < x or (A = x and B < y)` 형태는 인덱스 범위로 쓰이지 않습니다. 80% 깊이에서 인덱스를 넣어도 8만 1건을 버리고 8.0ms가 걸렸습니다. 같은 조건을 `(A, B) < (x, y)`로 쓰면 0.04ms였습니다.
 - CSV 내보내기(`GET /api/collections/export`)는 이 쿼리를 배치마다 반복합니다. 10만 건에서 쿼리 100번, SQL 약 1.1초, 응답 2.56초였습니다.
 - `replay`와 연결 API는 SQL보다 애플리케이션 시간이 훨씬 큽니다.
+
+## 인덱스 추가 후 (2026-11-05)
+
+- 변경: `V4__create_indices.sql`로 `collections (collected_at, id)`, `connection_events (changed_at, id)`를 추가했습니다. `robot_states`는 그대로 두어 대조군으로 씁니다.
+- 조건: 기준선과 같습니다(사용자 1명, 200회, 예열 100회, p6spy가 켜진 IDE 서버, 같은 시드 양과 기간).
+- SQL 시간은 PostgreSQL 쿼리 로그에서 엔드포인트당 5회 평균입니다(예열 3회 뒤). 전 값은 기준선 측정, 후 값은 인덱스 추가 후 측정입니다.
+
+### 비교 방법을 고른 과정
+
+1. 기준선(09:31~09:33)과 서버를 재시작한 뒤 잰 `after-index`(10:40)를 비교했더니 대조군 `replay`가 101ms → 51ms로 줄었습니다. 인덱스와 무관하므로 재시작 전후 환경 차이가 섞인 비교입니다. 이 비교의 응답 시간 감소율은 쓰지 않습니다.
+2. 같은 서버에서 `after-index`를 2번 더 재면 `replay`가 51.0~52.7ms로 안정적이었습니다. 반복 오차는 작고, 차이는 기준선을 잰 서버 상태에서 온 것입니다(원인은 확인하지 못했습니다).
+3. 그래서 서버를 재시작하지 않고 인덱스 2개를 DROP해 `before-same-server`를 재고, 다시 만들어 `after-same-server`를 쟀습니다. 아래 결과는 이 비교입니다.
+
+### 결과 (같은 서버, 인덱스만 변경)
+
+| 측정 이름 | 엔드포인트 | 평균(ms) 전 → 후 | p95(ms) 전 → 후 | 쿼리 수 | SQL(ms) 전 → 후 |
+|---|---|---|---|---|---|
+| `list` | `GET /api/collections?limit=20` | 16.30 → 4.17 (-74%) | 17.35 → 5.28 (-70%) | 1 | 11.7 → 0.03 |
+| `list_deep` (20% 깊이) | `GET /api/collections?limit=20&cursor=<1,000페이지 뒤의 커서>` | 15.42 → 5.51 (-64%) | 16.42 → 6.36 (-61%) | 1 | 미측정 → 1.37 |
+| `list_filtered` | `GET /api/collections?limit=20&species=STARFISH&from=<7일 전>&to=<지금>` | 8.41 → 3.86 (-54%) | 9.24 → 4.89 (-47%) | 1 | 4.8 → 0.02 |
+| 수거 `summary` | `GET /api/collections/summary` | 6.12 → 3.15 (-49%) | 6.90 → 3.90 (-43%) | 1 | 3.6 → 0.47 |
+| `trend_7d` | `GET /api/collections/trend?range=7d` | 12.34 → 10.02 (-19%) | 13.89 → 11.04 (-21%) | 1 | 7.5 → 4.3 |
+| `trend_30d` | `GET /api/collections/trend?range=30d` | 35.02 → 34.84 (-1%) | 37.11 → 37.43 (+1%) | 1 | 19.7 → 18.1 |
+| `heatmap_30d` | `GET /api/collections/heatmap?range=30d` | 35.33 → 35.21 (0%) | 37.45 → 37.08 (-1%) | 1 | 19.8 → 19.1 |
+| 연결 `summary` | `GET /api/connections/summary` | 14.22 → 12.58 (-12%) | 23.49 → 17.61 (-25%) | 2 | 1.1 → 0.57 |
+| 연결 `timeline` | `GET /api/connections/timeline` | 18.15 → 16.00 (-12%) | 29.53 → 20.51 (-31%) | 2 | 1.2 → 0.52 |
+| `replay` (대조군) | `GET /api/robots/replay` | 51.20 → 51.02 (0%) | 68.88 → 73.70 (+7%) | 1 | 2.4 → 2.4 |
+
+실행 SQL은 기준선과 같고 실행 계획만 바뀌었습니다. 같은 데이터에서 `EXPLAIN (ANALYZE, BUFFERS)`로 확인한 계획입니다.
+
+| 쿼리 | 계획 | 실행 시간 |
+|---|---|---|
+| `list` | `Index Scan Backward` on `idx_collections_collected_at_id`, 버퍼 3 | 0.026ms |
+| `list_filtered` | `Index Scan Backward` + `species` `Filter`(버린 행 10) | 0.023ms |
+| `list_deep` (20%, 현재 OR 형태) | `Index Scan Backward` + `Filter`, `Rows Removed by Filter: 20001`, 버퍼 408 | 1.39ms |
+| `list_deep` (20%, `(A, B) < (x, y)` 형태) | `Index Scan Backward`, 필터 없음, 버퍼 3 | 0.044ms |
+| `trend_30d` | `Bitmap Index Scan` → `Bitmap Heap Scan`, 33,331행 읽고 집계 | 21.3ms |
+| 연결 최신 1건 | `Index Scan Backward` on `idx_connection_events_changed_at_id` | 0.018ms |
+| 연결 최근 6시간 | `Index Scan`, 2,475행 | 0.33ms |
+
+### 해석
+
+- 정렬과 `LIMIT`이 있는 쿼리(`list`, `list_filtered`, 수거 `summary`)는 정렬된 인덱스를 앞에서 읽고 멈춰서 SQL이 수 ms에서 0.02~0.5ms가 됐고, 응답은 49~74% 줄었습니다. 남은 3~4ms는 쿼리 밖(변환, 직렬화, HTTP)입니다.
+- `trend_30d`와 `heatmap_30d`는 변화가 없습니다. 인덱스를 써도 범위 안의 약 3만 3천 행을 읽고 집계하는 일은 같습니다. 더 줄이려면 집계 결과 캐시나 미리 집계한 테이블이 필요합니다(추정). `trend_7d`는 읽는 행이 적어 19% 줄었지만, 반복 측정의 변동(10.2~13.8ms)과 겹치는 약한 근거입니다.
+- `list_deep`은 개선됐지만 쿼리 형태 때문에 20,001행을 읽고 버립니다. 깊이가 깊을수록 늘어나, 80% 깊이는 쿼리 로그 기준 5.16ms였습니다. 같은 조건을 `(collected_at, id) < (x, y)`로 쓰면 깊이와 무관하게 0.04ms 수준입니다. 이 코드 변경이 다음 개선입니다. CSV 내보내기도 같은 쿼리를 100번 반복하므로 같이 좋아집니다.
+- 연결 API는 SQL이 이미 1ms 안팎이라 개선분이 약 0.6ms입니다. 응답이 12%(p95 25~31%) 줄었지만 1만 건에서는 효과가 작고 일부는 변동일 수 있습니다.
+
+### 반복 측정 편차
+
+같은 서버에서 `after-index`를 3번 쟀을 때(1차, `-r2`, `-r3`) 평균은 대부분 ±1ms 안이었습니다.
+
+| 측정 이름 | 평균(ms) | 측정 이름 | 평균(ms) |
+|---|---|---|---|
+| `list` | 4.26 / 4.23 / 4.23 | 연결 `summary` | 13.39 / 14.43 / 14.31 |
+| `list_deep` | 5.73 / 5.65 / 5.63 | 연결 `timeline` | 17.30 / 18.89 / 18.44 |
+| `trend_30d` | 34.62 / 36.68 / 34.76 | `replay` | 51.02 / 52.72 / 52.05 |
+
+`-r2`의 `list_filtered`(5.58), 수거 `summary`(7.29), `trend_7d`(13.75)는 한 번만 튀고 `-r3`에서 돌아왔습니다. 평균 차이가 이 정도 안에 있으면 효과로 읽지 않고, 필요하면 3회 이상 반복합니다.
+
+### 측정하지 않은 대상
+
+- `GET /api/collections/export`(CSV): 사용자 지정으로 제외했습니다.
+- 80% 깊이 커서의 k6 측정은 없습니다.
+- 쓰기 비용: 인덱스가 늘어 MQTT 수신의 `collections`·`connection_events` INSERT가 느려졌을 수 있지만, 읽기 API만 쟀습니다.
+
+### 같은 서버에서 인덱스만 바꿔 재는 방법
+
+로컬 DB 전용이며 Flyway 체크섬은 바뀌지 않습니다. 인덱스는 마지막에 반드시 다시 만듭니다.
+
+```sql
+DROP INDEX idx_collections_collected_at_id;
+DROP INDEX idx_connection_events_changed_at_id;
+-- k6를 -Label before-same-server 로 측정한 뒤
+CREATE INDEX idx_collections_collected_at_id ON collections (collected_at ASC, id ASC);
+CREATE INDEX idx_connection_events_changed_at_id ON connection_events (changed_at ASC, id ASC);
+-- 다시 -Label after-same-server 로 측정
+```
