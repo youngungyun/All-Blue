@@ -57,6 +57,9 @@ pipeline {
         GITLAB_CREDENTIALS_ID = 'gitlab-credentials'
         MATTERMOST_CREDENTIALS_ID = 'mattermost-webhook'
         KEEP_RELEASES = '5'
+        // Seconds `docker stop` waits for the backend to exit before it sends SIGKILL:
+        // MQTT queue drain (up to 10s) + Spring graceful shutdown + margin.
+        BACKEND_STOP_TIMEOUT = '45'
     }
 
     stages {
@@ -245,9 +248,12 @@ def deployBackend(Map target) {
 }
 
 // Bound to localhost only; nginx on this host is the public entry point.
+// `docker stop` (SIGTERM) runs first so Spring executes its shutdown hooks, e.g. draining queued MQTT messages
+// before the DB closes. `docker rm -f` alone sends SIGKILL and skips them.
 def runBackendContainer(Map target, String image) {
     def network = target.backendNetwork ? "--network ${target.backendNetwork}" : ''
     sh """
+        docker stop -t ${env.BACKEND_STOP_TIMEOUT} ${target.backendContainer} >/dev/null 2>&1 || true
         docker rm -f ${target.backendContainer} >/dev/null 2>&1 || true
         docker run -d --name ${target.backendContainer} --restart unless-stopped ${network} \\
             --env-file "\$BACKEND_ENV_FILE" \\

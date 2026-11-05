@@ -36,7 +36,7 @@ import lombok.extern.slf4j.Slf4j;
 public class CollectionExportService {
 
 	/** CSV 내보내기에서 한 번에 읽는 레코드 수 */
-	private static final int EXPORT_BATCH_SIZE = 1_000;
+	private static final int EXPORT_BATCH_SIZE = 5_000;
 	/** CSV 첫 줄, 컬럼 이름 */
 	private static final String CSV_HEADER =
 		"id,collected_at,received_at,species,depth_m";
@@ -65,7 +65,6 @@ public class CollectionExportService {
 	public void writeCsv(CollectionExportRequest request, OutputStream out) throws IOException {
 		var startedAt = clock.instant();
 		var order = Objects.requireNonNullElse(request.order(), SortOrder.DESC);
-		var spec = toSpecification(request.from(), request.to(), request.species());
 		var sort = toSort(order);
 
 		var writer = new BufferedWriter(new OutputStreamWriter(out,
@@ -75,10 +74,12 @@ public class CollectionExportService {
 		writer.write(CSV_LINE_END);
 
 		long rows = 0;
-		ScrollPosition position = ScrollPosition.keyset();
+		CollectionCursor cursor = null;
 		Window<Collection> window;
 		do {
-			var current = position;
+			var current = cursor == null ? ScrollPosition.keyset() : cursor.toPosition();
+			var spec = toSpecification(request.from(), request.to(), request.species(),
+				order, cursor);
 			window = repository.findBy(spec, q ->
 				q.sortBy(sort).limit(EXPORT_BATCH_SIZE).scroll(current));
 			for (var collection : window) {
@@ -86,12 +87,9 @@ public class CollectionExportService {
 				writer.write(CSV_LINE_END);
 			}
 			rows += window.size();
-			// 배치마다 내보낸다.
 			writer.flush();
 			if (window.hasNext()) {
-				position = CollectionCursor.from(
-						window.getContent().getLast())
-					.toPosition();
+				cursor = CollectionCursor.from(window.getContent().getLast());
 			}
 		} while (window.hasNext());
 

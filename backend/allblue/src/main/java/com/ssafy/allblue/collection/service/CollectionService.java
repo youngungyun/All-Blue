@@ -50,12 +50,15 @@ public class CollectionService {
 		// from과 to의 값 검증
 		validateRange(request.from(), request.to());
 
-		var position = request.cursor() == null
+		var cursor = request.cursor() == null ? null : CollectionCursor.decode(request.cursor());
+		var position = cursor == null
 			? ScrollPosition.keyset()
-			: CollectionCursor.decode(request.cursor()).toPosition();
+			: cursor.toPosition();
 
 		// keyset 조건과 다음 페이지 존재 여부는 Spring Data가 처리
-		Window<Collection> window = repository.findBy(toSpecification(request.from(), request.to(), request.species()),
+		Window<Collection> window = repository.findBy(
+			toSpecification(request.from(), request.to(), request.species(),
+				order, cursor),
 			q -> q.sortBy(toSort(order))
 				.limit(limit).scroll(position));
 

@@ -37,8 +37,10 @@ final class CollectionQueryConditions {
 
 	/**
 	 * 값이 없는 조건은 빼고 모두 AND로 묶는다.
+	 * cursor가 있으면 {@code collected <= 커서 값}(ASC는 @code >=} 조건을 추가하여 인덱스를 사용할 수 있도록 한다.
 	 */
-	static PredicateSpecification<Collection> toSpecification(Instant from, Instant to, Species species) {
+	static PredicateSpecification<Collection> toSpecification(Instant from, Instant to, Species species,
+		SortOrder order, CollectionCursor cursor) {
 		var specs = new ArrayList<PredicateSpecification<Collection>>();
 		if (from != null) {
 			specs.add(collectedFrom(from));
@@ -48,6 +50,11 @@ final class CollectionQueryConditions {
 		}
 		if (species != null) {
 			specs.add(speciesIs(species));
+		}
+		if (cursor != null) {
+			specs.add(order == SortOrder.ASC
+				? collectedFrom(cursor.collectedAt())
+				: collectedUntil(cursor.collectedAt()));
 		}
 
 		return PredicateSpecification.allOf(specs);
