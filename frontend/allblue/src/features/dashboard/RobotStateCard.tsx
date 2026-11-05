@@ -3,7 +3,6 @@ import Card from "../../components/Card";
 import LoadingState from "../../components/LoadingState";
 import Skeleton from "../../components/Skeleton";
 import SkeletonRows from "../../components/SkeletonRows";
-import Spinner from "../../components/Spinner";
 import { useNow } from "../../hooks/useNow";
 import { quaternionToEuler } from "../../lib/attitude";
 import { cn } from "../../lib/cn";
@@ -31,30 +30,15 @@ export default function RobotStateCard({ className }: RobotStateCardProps) {
       className={className}
       actions={latest && <MeasuredAgo ts={latest.ts} />}
     >
-      {latest === null ? (
-        <LoadingState
-          label="로봇 상태를 기다리는 중…"
-          className="flex-1"
-          overlaySpinner={false}
-          skeleton={
-            <div className="flex flex-col gap-3">
-              {/* 스피너는 화면 크기와 상관없이 자세 뷰어 자리 가운데에 둔다. */}
-              <div className="relative">
-                <Skeleton className="h-52 rounded-card" />
-                <div className="absolute inset-0 grid place-items-center">
-                  <Spinner />
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                <SkeletonRows count={3} className="h-14" />
-              </div>
-              <Skeleton className="h-8" />
-            </div>
-          }
-        />
-      ) : (
-        <RobotStateBody state={latest} />
-      )}
+      <div className="flex flex-col gap-3">
+        {/* 자세 뷰어는 상태를 받기 전에도 둔다. 스피너는 3D 모델을 불러오는 동안에만 돌고, 값이 없으면 "자세 정보 없음"을 보여 준다. */}
+        <AttitudeViewer q={latest?.q ?? null} />
+        {latest === null ? (
+          <PendingStateDetails />
+        ) : (
+          <RobotStateDetails state={latest} />
+        )}
+      </div>
     </Card>
   );
 }
@@ -72,19 +56,36 @@ function MeasuredAgo({ ts }: { ts: string }) {
   );
 }
 
-function RobotStateBody({ state }: { state: RobotState }) {
+/** 첫 로봇 상태를 받기 전의 각도·RC 명령 자리. 스켈레톤 위에서 스피너가 돈다. */
+function PendingStateDetails() {
+  return (
+    <LoadingState
+      label="로봇 상태를 기다리는 중…"
+      skeleton={
+        <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-3 gap-2">
+            <SkeletonRows count={3} className="h-14" />
+          </div>
+          <Skeleton className="h-8" />
+        </div>
+      }
+    />
+  );
+}
+
+/** 자세 각도(roll·pitch·yaw)와 현재 RC 명령 */
+function RobotStateDetails({ state }: { state: RobotState }) {
   const euler = state.q === null ? null : quaternionToEuler(state.q);
 
   return (
-    <div className="flex flex-col gap-3">
-      <AttitudeViewer q={state.q} />
+    <>
       <dl className="grid grid-cols-3 gap-2">
         <AngleTile label="roll" degrees={euler?.roll ?? null} />
         <AngleTile label="pitch" degrees={euler?.pitch ?? null} />
         <AngleTile label="yaw(방향)" degrees={euler?.yaw ?? null} />
       </dl>
       <RcCommandChips command={state.rc} />
-    </div>
+    </>
   );
 }
 
