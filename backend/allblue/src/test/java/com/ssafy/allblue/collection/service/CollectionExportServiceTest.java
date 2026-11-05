@@ -128,7 +128,7 @@ class CollectionExportServiceTest {
 		assertThat(out.toString(StandardCharsets.UTF_8)).isEqualTo(HEADER + "\r\n");
 	}
 
-	@DisplayName("다음 배치가 있으면 마지막 기록 위치부터 1,000건씩 이어 읽고, 머리글은 한 번만 쓴다.")
+	@DisplayName("다음 배치가 있으면 마지막 기록 위치부터 5,000건씩 이어 읽고, 머리글은 한 번만 쓴다.")
 	@Test
 	@SuppressWarnings("unchecked")
 	void readsNextBatchFromLastRow() throws IOException {
@@ -159,7 +159,7 @@ class CollectionExportServiceTest {
 		then(query).should(times(2)).scroll(captor.capture());
 		assertThat(captor.getAllValues().get(0).isInitial()).isTrue();
 		assertThat(captor.getAllValues().get(1)).isEqualTo(CollectionCursor.from(first).toPosition());
-		then(query).should(times(2)).limit(1_000);
+		then(query).should(times(2)).limit(5_000);
 	}
 
 	@DisplayName("정렬을 주지 않으면 최신순(DESC)으로 내보낸다.")

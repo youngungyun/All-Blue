@@ -36,7 +36,7 @@ import lombok.extern.slf4j.Slf4j;
 public class CollectionExportService {
 
 	/** CSV 내보내기에서 한 번에 읽는 레코드 수 */
-	private static final int EXPORT_BATCH_SIZE = 1_000;
+	private static final int EXPORT_BATCH_SIZE = 5_000;
 	/** CSV 첫 줄, 컬럼 이름 */
 	private static final String CSV_HEADER =
 		"id,collected_at,received_at,species,depth_m";
