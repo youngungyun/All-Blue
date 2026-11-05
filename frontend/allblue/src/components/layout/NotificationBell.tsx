@@ -57,8 +57,9 @@ export default function NotificationBell() {
           className="z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col rounded-popover border border-border bg-surface shadow-popover data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
         >
           <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-            <h2 className="text-title font-bold text-fg">알림</h2>
-            <div className="flex items-center gap-1">
+            {/* 알림 켜기·끄기는 제목 옆 왼쪽에 둔다. 오른쪽에는 "전부 확인"만 남는다. */}
+            <div className="flex items-center gap-2">
+              <h2 className="text-title font-bold text-fg">알림</h2>
               <button
                 type="button"
                 onClick={() => setMuted(!muted)}
@@ -71,15 +72,15 @@ export default function NotificationBell() {
                 )}
                 {muted ? "알림 켜기" : "알림 끄기"}
               </button>
-              <button
-                type="button"
-                onClick={markAllRead}
-                disabled={unread === 0}
-                className="rounded-control px-2 py-1 text-label font-bold text-accent transition-colors duration-150 hover:bg-accent-subtle disabled:text-fg-disabled disabled:hover:bg-transparent"
-              >
-                전부 확인
-              </button>
             </div>
+            <button
+              type="button"
+              onClick={markAllRead}
+              disabled={unread === 0}
+              className="rounded-control px-2 py-1 text-label font-bold text-accent transition-colors duration-150 hover:bg-accent-subtle disabled:text-fg-disabled disabled:hover:bg-transparent"
+            >
+              전부 확인
+            </button>
           </div>
           {muted && (
             <p className="border-b border-border bg-surface-muted px-4 py-2 text-label text-fg-muted">
