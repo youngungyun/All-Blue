@@ -22,6 +22,9 @@
 | `jsdoc`      | `/jsdoc-check`     | `scope.md`, `jsdoc-scan.json`, `audit-jsdoc.md`, `summary.md`                                   |
 | `responsive` | `/responsive-test` | `scope.md`, `audit-responsive.md`, `check-responsive-browser.md`, `summary.md`                  |
 | `harness`    | `/harness`         | `scope.md`, `plan.md`, `review-harness.md`, `report.md`, (훅 검증 시) `hook-cases/`             |
+| `perf`       | `/perf-measure`    | `scope.md`, `analyze-bundle.md`, `run-lighthouse.md`, `compare.md`, `summary.md`, `doc-section.md` |
+
+`perf`의 `compare.md`는 `scripts/perf/compare.mjs`의 출력을 그대로 저장한 것이라 공통 frontmatter가 없습니다. 다른 스킬이 읽지 않는 참고 파일입니다.
 
 폴더 이름의 시각은 `date +%Y%m%d-%H%M%S`로 만듭니다. 이름순 정렬이 곧 시간순입니다.
 
