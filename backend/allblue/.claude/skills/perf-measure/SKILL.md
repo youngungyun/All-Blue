@@ -100,7 +100,13 @@ allowed-tools: Agent, AskUserQuestion, Read, Write, Grep, Glob, PowerShell(Get-C
 - 결과 파일: <measure는 k6 JSON 경로, inspect는 실행 폴더>
 
 ### 수치
-| API | 평균 | 중앙값 | p95 | 최대 | 쿼리 수 | SQL |
+| 측정 이름 | 엔드포인트 | 평균 | 중앙값 | p95 | 최대 | 쿼리 수 | SQL |
+
+### 엔드포인트별 실행 쿼리
+(엔드포인트마다 SQL 전문. 같은 쿼리는 묶고, 없으면 미수집)
+
+### 측정하지 않은 대상
+- 엔드포인트와 이유
 
 ### 해석
 - 병목별 근거와 확인 여부
@@ -113,7 +119,7 @@ allowed-tools: Agent, AskUserQuestion, Read, Write, Grep, Glob, PowerShell(Get-C
 - 복구 명령: 이번에 백업한 테이블만 비우는 명령과 이번 백업 경로를 직접 적습니다(형식은 docs/performance-measurement.md의 1단계)
 ```
 
-끝에 다음 행동을 한 가지만 제안합니다.
+형식은 `docs/performance-measurement.md`의 "결과 기록 형식"을 따릅니다. `measure`의 쿼리는 같은 커밋이고 `dirty: false`인 최신 `perf-*/analyze-query-plans.md`에서 가져오고, 없으면 `미수집`으로 적습니다. 끝에 다음 행동을 한 가지만 제안합니다.
 
 ## 하지 않을 것
 

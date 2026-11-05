@@ -141,28 +141,128 @@ $env:KEEP_DATA='1'; $env:WARMUP='100'; $env:K6_SETUP_TIMEOUT='10m'; .\k6\robots\
 
 결과 파일은 git에 올라가지 않습니다. 공유할 때는 측정 조건과 함께 수치를 MR이나 이 문서에 적습니다. 비교 스크립트는 평균, p95, 최대를 비교하며 시드 건수가 다르면 경고합니다. p6spy 상태와 다른 인자는 직접 확인합니다.
 
+## 결과 기록 형식
+
+측정 결과를 이 문서나 MR에 남길 때는 아래 구조를 따릅니다. 측정 이름만 적으면 어떤 요청을 쟀는지, 어떤 쿼리를 개선해야 하는지 알 수 없습니다. 예시는 아래 기준선을 참고합니다.
+
+1. **측정 조건:** 커밋, 사용자 수, 반복 횟수, 예열 횟수, 시드 양과 기간, p6spy 상태, 발행기 상태를 적습니다.
+2. **결과 표:** 측정 이름, 엔드포인트, 평균, p95, 쿼리 수, SQL 시간을 적습니다. 엔드포인트에는 HTTP 메서드와 실제 쿼리 파라미터를 적고, 값이 바뀌는 커서와 시각은 `<...>`로 설명합니다.
+3. **실행 쿼리:** 엔드포인트마다 실제 실행된 SQL 전문을 적습니다. `$1` 같은 자리 표시자와 `limit + 1`처럼 값의 의미도 남기고, 같은 쿼리를 쓰는 엔드포인트는 묶습니다. 로그에서 일부만 확인했다면 코드에서 옮겼다고 밝힙니다.
+4. **측정하지 않은 대상:** 제외한 엔드포인트와 이유를 적습니다.
+5. **해석:** 측정값과 실행 계획 근거를 적고, 확인하지 않은 원인은 추정이라고 적습니다.
+
+k6는 SQL을 수집하지 않습니다. `measure` 결과의 쿼리는 같은 커밋의 `inspect` 결과에서 가져오고, 없으면 `미수집`으로 적습니다.
+
 ## 기준선 (2026-11-05)
 
 - 기준: `develop` @ `20ee557`, 사용자 1명, 엔드포인트별 200회, 예열 100회. p6spy가 켜진 IDE 서버입니다.
 - 시드: `collections` 10만 건(90일), `connection_events` 1만 건, `robot_states` 17만 2,800건(24시간).
 - 값은 이 PC의 결과이므로 전후 비교의 예시로만 봅니다. SQL 값은 별도 호출에서 한 번 쟀습니다.
 
-| API | 평균(ms) | p95(ms) | 쿼리 수 | SQL(ms) |
-|---|---|---|---|---|
-| `replay` | 101.18 | 128.89 | 1 | 2.4 |
-| `heatmap_30d` | 43.84 | 61.90 | 1 | 19.8 |
-| `trend_30d` | 43.26 | 59.54 | 1 | 19.7 |
-| 연결 `timeline` | 25.82 | 41.75 | 2 | 1.2 |
-| 연결 `summary` | 20.30 | 32.64 | 2 | 1.1 |
-| `list` | 16.93 | 18.96 | 1 | 11.7 |
-| `list_deep` (20% 깊이) | 15.78 | 17.54 | 1 | 측정 안 함 |
-| `trend_7d` | 13.36 | 18.27 | 1 | 7.5 |
-| `list_filtered` | 9.19 | 10.86 | 1 | 4.8 |
-| 수거 `summary` | 6.54 | 7.69 | 1 | 3.6 |
+| 측정 이름 | 엔드포인트 | 평균(ms) | p95(ms) | 쿼리 수 | SQL(ms) |
+|---|---|---|---|---|---|
+| `replay` | `GET /api/robots/replay` | 101.18 | 128.89 | 1 | 2.4 |
+| `heatmap_30d` | `GET /api/collections/heatmap?range=30d` | 43.84 | 61.90 | 1 | 19.8 |
+| `trend_30d` | `GET /api/collections/trend?range=30d` | 43.26 | 59.54 | 1 | 19.7 |
+| 연결 `timeline` | `GET /api/connections/timeline` | 25.82 | 41.75 | 2 | 1.2 |
+| 연결 `summary` | `GET /api/connections/summary` | 20.30 | 32.64 | 2 | 1.1 |
+| `list` | `GET /api/collections?limit=20` | 16.93 | 18.96 | 1 | 11.7 |
+| `list_deep` (20% 깊이) | `GET /api/collections?limit=20&cursor=<1,000페이지 뒤의 커서>` | 15.78 | 17.54 | 1 | 측정 안 함 |
+| `trend_7d` | `GET /api/collections/trend?range=7d` | 13.36 | 18.27 | 1 | 7.5 |
+| `list_filtered` | `GET /api/collections?limit=20&species=STARFISH&from=<7일 전>&to=<지금>` | 9.19 | 10.86 | 1 | 4.8 |
+| 수거 `summary` | `GET /api/collections/summary` | 6.54 | 7.69 | 1 | 3.6 |
+
+### 엔드포인트별 실행 쿼리
+
+PostgreSQL 쿼리 로그에 찍힌 SQL입니다. 줄바꿈만 정리했습니다. 각 요청은 `BEGIN READ ONLY`와 `COMMIT`으로 감싸입니다.
+
+`GET /api/collections?limit=20` (`list`)
+
+```sql
+select c1_0.id, c1_0.collected_at, c1_0.depth_m, c1_0.event_id, c1_0.image_key, c1_0.received_at, c1_0.species
+from collections c1_0
+order by c1_0.collected_at desc, c1_0.id desc
+fetch first $1 rows only  -- limit + 1 = 21
+```
+
+`GET /api/collections?limit=20&cursor=...` (`list_deep`)
+
+```sql
+select c1_0.id, c1_0.collected_at, c1_0.depth_m, c1_0.event_id, c1_0.image_key, c1_0.received_at, c1_0.species
+from collections c1_0
+where c1_0.collected_at < $1 or c1_0.collected_at = $2 and c1_0.id < $3
+order by c1_0.collected_at desc, c1_0.id desc
+fetch first $4 rows only
+```
+
+`GET /api/collections?limit=20&species=STARFISH&from=...&to=...` (`list_filtered`)
+
+```sql
+select c1_0.id, c1_0.collected_at, c1_0.depth_m, c1_0.event_id, c1_0.image_key, c1_0.received_at, c1_0.species
+from collections c1_0
+where c1_0.collected_at >= $1 and c1_0.collected_at <= $2 and c1_0.species = $3
+order by c1_0.collected_at desc, c1_0.id desc
+fetch first $4 rows only
+```
+
+`GET /api/collections/summary` (수거 `summary`)
+
+```sql
+SELECT
+	COUNT(*) FILTER (WHERE collected_at >= $1 AND species = 'STARFISH') AS "todayStarfish",
+	COUNT(*) FILTER (WHERE collected_at >= $2 AND species = 'SEA_URCHIN') AS "todaySeaUrchin",
+	COUNT(*) FILTER (WHERE species = 'STARFISH') AS "weekStarfish",
+	COUNT(*) FILTER (WHERE species = 'SEA_URCHIN') AS "weekSeaUrchin"
+FROM collections
+WHERE collected_at >= $3
+```
+
+`GET /api/collections/trend?range=7d|30d`, `GET /api/collections/heatmap?range=30d` (`trend_7d`, `trend_30d`, `heatmap_30d`)
+
+```sql
+SELECT
+	(collected_at AT TIME ZONE 'Asia/Seoul')::date AS "date",
+	extract(hour FROM collected_at AT TIME ZONE 'Asia/Seoul')::int AS "hour",
+	species AS "species",
+	count(*) AS "count"
+FROM collections
+WHERE collected_at >= $1
+GROUP BY 1, 2, 3
+```
+
+`GET /api/connections/summary`, `GET /api/connections/timeline` (연결 `summary`, `timeline`)
+
+두 API 모두 같은 쿼리 2개를 실행합니다.
+
+```sql
+select ce1_0.id, ce1_0.changed_at, ce1_0.state
+from connection_events ce1_0
+where ce1_0.changed_at >= $1
+order by ce1_0.changed_at, ce1_0.id;
+
+select ce1_0.id, ce1_0.changed_at, ce1_0.state
+from connection_events ce1_0
+where ce1_0.changed_at < $1
+order by ce1_0.changed_at desc, ce1_0.id desc
+fetch first $2 rows only;
+```
+
+`GET /api/robots/replay` (`replay`)
+
+```sql
+select rs1_0.measured_at, rs1_0.depth_m, rs1_0.qw, rs1_0.qx, rs1_0.qy, rs1_0.qz, rs1_0.rc
+from robot_states rs1_0
+where rs1_0.measured_at between $1 and $2
+order by rs1_0.measured_at
+```
+
+`GET /api/collections/export`는 k6로 재지 않았습니다. 첫 배치는 `list` 쿼리를, 이후 배치는 `list_deep` 쿼리를 `fetch first 1001 rows only`로 실행해 10만 건에서 100번 호출합니다.
+
+### 임시 인덱스 결과
 
 같은 날 임시 인덱스로 확인한 내용입니다.
 
 - `(collected_at, id)`는 `list`(9.2ms → 0.03ms), `list_filtered`(7.8ms → 0.02ms), 수거 `summary`(8.6ms → 0.64ms)에 효과가 큽니다.
 - Spring Data가 만드는 `A < x or (A = x and B < y)` 형태는 인덱스 범위로 쓰이지 않습니다. 80% 깊이에서 인덱스를 넣어도 8만 1건을 버리고 8.0ms가 걸렸습니다. 같은 조건을 `(A, B) < (x, y)`로 쓰면 0.04ms였습니다.
-- CSV 내보내기는 이 쿼리를 배치마다 반복합니다. 10만 건에서 쿼리 100번, SQL 약 1.1초, 응답 2.56초였습니다.
+- CSV 내보내기(`GET /api/collections/export`)는 이 쿼리를 배치마다 반복합니다. 10만 건에서 쿼리 100번, SQL 약 1.1초, 응답 2.56초였습니다.
 - `replay`와 연결 API는 SQL보다 애플리케이션 시간이 훨씬 큽니다.

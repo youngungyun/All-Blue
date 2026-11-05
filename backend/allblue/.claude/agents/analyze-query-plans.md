@@ -37,7 +37,7 @@ model: inherit
    | `replay` | `/api/robots/replay` |
    - 깊은 커서는 `OFFSET`으로 고른 행의 UTC 시각과 id로 `{ISO-8601 시각}|{id}`를 만들고 URL-safe Base64(패딩 없음)로 인코딩합니다.
    - 상세 조회(`/api/collections/{id}`)는 S3를 호출하므로 `scope.md`에 명시된 경우에만 호출합니다.
-4. 로그 수집: `docker logs --since <시작 시각> allblue-postgres`를 `<실행 폴더>/pg-queries.log`로 저장하고, 마커 사이의 `execute` 줄만 API별로 묶습니다. `COMMIT`과 `pg_catalog`는 뺍니다.
+4. 로그 수집: `docker logs --since <시작 시각> allblue-postgres`를 `<실행 폴더>/pg-queries.log`로 저장하고, 마커 사이의 `execute` 줄만 API별로 묶습니다. `COMMIT`과 `pg_catalog`는 뺍니다. 네이티브 쿼리는 로그에서 여러 줄이므로 첫 줄만 적지 말고 SQL 전문을 복원합니다.
 5. 실행 계획: 로그의 쿼리와 실제 파라미터로 `EXPLAIN (ANALYZE, BUFFERS)`를 실행합니다. SELECT에만 씁니다.
 6. 쿼리 로그 복구: `ALTER SYSTEM RESET log_min_duration_statement`와 `SELECT pg_reload_conf()`를 실행하고 `SHOW log_min_duration_statement`가 `scope.md`의 원래 값과 같은지 확인합니다.
 7. 임시 인덱스 비교: `scope.md`의 후보마다 아래 구조로 실행합니다. 깊은 커서가 대상이면 row-value 비교(`(A, B) < (x, y)`)도 같이 잽니다.
@@ -65,8 +65,14 @@ model: inherit
 
 ```markdown
 ## 실제 쿼리와 시간
-| API | HTTP | 응답(ms) | 쿼리 수 | SQL 합계(ms) |
-(API별 실제 SQL)
+| 측정 이름 | 엔드포인트 | HTTP | 응답(ms) | 쿼리 수 | SQL 합계(ms) |
+
+### 엔드포인트별 실행 쿼리
+`<메서드와 경로>` (`<측정 이름>`)
+(SQL 전문과 자리 표시자의 의미. 같은 쿼리를 쓰는 엔드포인트는 묶습니다)
+
+### 측정하지 않은 대상
+- 엔드포인트와 이유
 
 ## 실행 계획
 | 쿼리 | 주요 노드 | 버린 행 | 지금(ms) | 임시 인덱스(ms) |
