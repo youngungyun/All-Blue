@@ -15,7 +15,8 @@
     "test:coverage": "vitest run --coverage",
     "preview": "vite preview",
     "lighthouse": "VITE_API_BASE_URL= pnpm build && mkdir -p reports && (vite preview --port 4173 --strictPort & PID=$!; until curl -sf http://localhost:4173 >/dev/null; do sleep 0.5; done; pnpm dlx lighthouse@12.6.1 http://localhost:4173 --output html --output-path ./reports/lighthouse.html --quiet; STATUS=$?; kill $PID; exit $STATUS)",
-    "lighthouse:win": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/lighthouse.ps1"
+    "lighthouse:win": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/lighthouse.ps1",
+    "analyze": "cross-env ANALYZE=1 vite build"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",
@@ -46,6 +47,7 @@
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.1.2",
     "@vitest/coverage-v8": "5.0.5",
+    "cross-env": "^10.1.0",
     "eslint": "^10.13.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -55,6 +57,7 @@
     "msw": "^3.0.3",
     "prettier": "^3.9.10",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "rollup-plugin-visualizer": "^7.1.1",
     "tailwindcss": "^4.3.3",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.71.2",

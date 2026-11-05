@@ -2,10 +2,21 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { visualizer } from "rollup-plugin-visualizer";
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    process.env.ANALYZE
+      ? visualizer({
+          filename: "reports/bundle.html",
+          template: "treemap",
+          gzipSize: true,
+        })
+      : null,
+  ],
   // 로컬 개발: /api를 백엔드로 넘겨 서버(nginx)와 같은 주소 구조로 만든다. VITE_API_BASE_URL은 비워 둔다.
   server: {
     proxy: {
