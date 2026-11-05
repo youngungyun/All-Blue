@@ -1,9 +1,8 @@
-import { useCollectionSummary } from "../../api/collections";
-import type { CollectionSummaryResponse } from "../../api/collections";
+import { SPECIES, useCollectionSummary } from "../../api/collections";
+import type { CollectionSummaryResponse, Species } from "../../api/collections";
 import Card from "../../components/Card";
-import ErrorState from "../../components/ErrorState";
-import LoadingState from "../../components/LoadingState";
-import Skeleton from "../../components/Skeleton";
+import QueryBoundary from "../../components/QueryBoundary";
+import SkeletonRows from "../../components/SkeletonRows";
 import RollingNumber from "../../components/RollingNumber";
 import { cn } from "../../lib/cn";
 import { SPECIES_LABEL } from "../../lib/labels";
@@ -25,25 +24,16 @@ export default function CollectionSummaryCard({
 
   return (
     <Card title="수거 요약" className={className}>
-      {summary.isPending ? (
-        <LoadingState
-          skeleton={
-            <div className="flex flex-col gap-3">
-              {Array.from({ length: 4 }, (_, index) => (
-                <Skeleton key={index} className="h-10" />
-              ))}
-            </div>
-          }
-        />
-      ) : summary.isError ? (
-        <ErrorState
-          error={summary.error}
-          onRetry={() => void summary.refetch()}
-          retrying={summary.isFetching}
-        />
-      ) : (
-        <SummaryBody summary={summary.data} />
-      )}
+      <QueryBoundary
+        query={summary}
+        skeleton={
+          <div className="flex flex-col gap-3">
+            <SkeletonRows count={4} className="h-10" />
+          </div>
+        }
+      >
+        {(data) => <SummaryBody summary={data} />}
+      </QueryBoundary>
     </Card>
   );
 }
@@ -73,7 +63,7 @@ function SummaryBody({ summary }: { summary: CollectionSummaryResponse }) {
             </tr>
           </thead>
           <tbody>
-            {(["starfish", "sea_urchin"] as const).map((species) => (
+            {SPECIES.map((species) => (
               <tr key={species} className="border-b border-border">
                 <th scope="row" className="py-3 text-left font-normal">
                   <SpeciesName species={species} />
@@ -122,7 +112,7 @@ function TotalTile({ label, count }: { label: string; count: number }) {
 }
 
 /** 종 이름. 차트 색 점을 붙이되 색만으로 구분하지 않도록 이름을 함께 쓴다. */
-function SpeciesName({ species }: { species: "starfish" | "sea_urchin" }) {
+function SpeciesName({ species }: { species: Species }) {
   return (
     <span className="inline-flex items-center gap-2">
       <span

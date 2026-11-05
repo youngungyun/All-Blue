@@ -1,5 +1,5 @@
 import { Maximize, Minimize, Pause, Play } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import Card from "../../components/Card";
 import Spinner from "../../components/Spinner";
 import StatusBadge from "../../components/StatusBadge";
@@ -12,6 +12,7 @@ import { useWhepStream } from "../../realtime/useWhepStream";
 import { robotCamWhepUrl } from "../../realtime/whep";
 import type { PeerConnectionLike, VideoStatus } from "../../realtime/whep";
 import { useRobotStateStore } from "../../stores/robotStateStore";
+import { useVideoPlayback } from "./useVideoPlayback";
 
 type CameraCardProps = {
   className?: string;
@@ -27,11 +28,12 @@ const OVERLAY_CHIP =
 const HOVER_REVEAL =
   "opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100";
 
-/** 단축키를 무시할 곳. 글자를 입력하는 요소에서는 키를 가로채지 않는다. */
 /**
  * 로봇 카메라 실시간 영상(WebRTC, WHEP). Figma 메인 "카메라 실시간 스트리밍"(67:356), 전체화면(16:1517)
  *
  * 연결·재연결·영상 정지 판정은 `realtime/whep.ts`가 한다. 끊기면 스스로 다시 붙으므로 다시 연결 버튼은 두지 않는다.
+ * 처음 연결하는 동안에는 스피너를, 연결에 실패하면(송출이 없는 경우 포함) 실패 메시지를 보여 주고, 다시 붙는 동안에도 "끊김"을 유지한다.
+ * 전체화면은 영상이 나오기 전(연결 중·실패)에도 쓸 수 있다.
  * 재생·정지와 전체화면은 영상 안의 버튼(마우스를 올리면 보임)과 단축키로 한다.
  * - Space, K: 재생·정지 / F: 전체화면 — 영상 영역을 누른 뒤나 영상 안 버튼에 포커스가 있을 때
  *
@@ -44,34 +46,12 @@ export default function CameraCard({
 }: CameraCardProps) {
   const url = robotCamWhepUrl();
   const { status, stream } = useWhepStream(url, { createPeerConnection });
-  const videoRef = useRef<HTMLVideoElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen(stageRef);
-  const [paused, setPaused] = useState(false);
+  const { videoRef, paused, togglePlay, onPlay, onPause } =
+    useVideoPlayback(stream);
   const view = VIDEO_STATUS_VIEW[status];
   const hasPicture = status === "live" || status === "stalled";
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (video) {
-      video.srcObject = stream;
-    }
-  }, [stream]);
-
-  // 화면 표시용 `paused`는 pause 이벤트 뒤에야 바뀐다. 클릭 직후 바로 Space를 눌러도 맞게 돌도록 영상의 실제 상태를 읽는다.
-  const togglePlay = useCallback(() => {
-    const video = videoRef.current;
-    if (!video) {
-      return;
-    }
-    if (video.paused) {
-      video.play().catch((error: unknown) => {
-        console.warn("[camera] 재생하지 못했습니다.", error);
-      });
-    } else {
-      video.pause();
-    }
-  }, []);
 
   useStageHotkeys(stageRef, {
     onTogglePlay: hasPicture ? togglePlay : null,
@@ -104,8 +84,8 @@ export default function CameraCard({
           muted
           playsInline
           aria-label="로봇 카메라 실시간 영상"
-          onPlay={() => setPaused(false)}
-          onPause={() => setPaused(true)}
+          onPlay={onPlay}
+          onPause={onPause}
           className={cn(
             // 전체화면에서는 레터박스 없이 화면을 채운다. 화면 비율이 16:9와 다르면 영상 가장자리가 조금 잘린다.
             "absolute inset-0 size-full object-contain group-[:fullscreen]:object-cover",
@@ -159,7 +139,8 @@ export default function CameraCard({
             aria-keyshortcuts="F"
             className={cn(
               OVERLAY_CHIP,
-              "absolute top-3 right-3 h-8 px-2",
+              // 연결 중·실패 표시 위에서도 누를 수 있도록 맨 위에 둔다.
+              "absolute top-3 right-3 z-10 h-8 px-2",
               HOVER_REVEAL,
             )}
           >
@@ -192,51 +173,67 @@ type StatusOverlayProps = {
   configured: boolean;
 };
 
-/** 영상이 없거나 멈췄을 때 이유를 영상 자리에 보여 준다. 배경이 항상 어두워 흰 글자를 쓴다. */
+/**
+ * 영상이 없거나 멈췄을 때 이유를 영상 자리에 보여 준다. 배경이 항상 어두워 흰 글자를 쓴다.
+ * 영상 위의 조작 버튼(전체화면 등)을 가리지 않도록 이 표시는 마우스·터치를 받지 않는다.
+ */
 function StatusOverlay({ status, configured }: StatusOverlayProps) {
   if (status === "live") {
     return null;
   }
   if (status === "stalled") {
     return (
-      <p className="absolute inset-x-3 bottom-14 rounded-control bg-black/70 px-3 py-2 text-center text-label text-white">
+      <p className="pointer-events-none absolute inset-x-3 bottom-14 rounded-control bg-black/70 px-3 py-2 text-center text-label text-white">
         새 영상이 들어오지 않습니다. 마지막 화면을 보여 주는 중입니다.
       </p>
     );
   }
 
-  // 연결 중·실패는 스스로 다시 붙으므로 글자 대신 스피너를 돌린다. 상태는 카드 배지가 글자로 알린다.
-  if (configured && (status === "connecting" || status === "failed")) {
+  // 처음 연결하는 동안만 스피너를 돌린다. 상태는 카드 배지가 글자로 알린다.
+  if (configured && status === "connecting") {
     return (
-      <div className="absolute inset-0 grid place-items-center">
-        <Spinner
-          label={
-            status === "connecting"
-              ? "영상 연결 중"
-              : "영상을 받을 수 없어 다시 연결하는 중"
-          }
-          className="size-10 text-white/80"
-        />
+      <div className="pointer-events-none absolute inset-0 grid place-items-center">
+        <Spinner label="영상 연결 중" className="size-10 text-white/80" />
       </div>
     );
   }
 
-  // 설정·브라우저 문제는 기다려도 풀리지 않으므로 이유를 글자로 보여 준다.
-  let message: string;
-  let detail: string | null = null;
-  if (!configured) {
-    message = "영상 서버 주소가 설정되지 않았습니다.";
-    detail = "VITE_MEDIA_BASE_URL을 확인해 주세요.";
-  } else {
-    message = "이 브라우저에서는 실시간 영상을 재생할 수 없습니다.";
-  }
+  const { message, detail } = overlayMessage(status, configured);
 
   return (
-    <div className="absolute inset-0 grid place-items-center p-4">
+    <div className="pointer-events-none absolute inset-0 grid place-items-center p-4">
       <div className="flex flex-col items-center gap-1 text-center">
         <p className="text-body font-bold text-white">{message}</p>
         {detail && <p className="text-label text-white/70">{detail}</p>}
       </div>
     </div>
   );
+}
+
+/**
+ * 영상이 나오지 않는 이유를 글자로 정한다.
+ *
+ * - 주소 설정이 없거나 브라우저가 지원하지 않으면 기다려도 풀리지 않으므로 그 이유를 쓴다.
+ * - 연결 실패(송출이 없거나 서버에 닿지 않음)는 스스로 다시 붙는다고 알린다. 다시 붙는 동안에도 실패 표시를 유지한다.
+ */
+function overlayMessage(
+  status: VideoStatus,
+  configured: boolean,
+): { message: string; detail: string | null } {
+  if (!configured) {
+    return {
+      message: "영상 서버 주소가 설정되지 않았습니다.",
+      detail: "VITE_MEDIA_BASE_URL을 확인해 주세요.",
+    };
+  }
+  if (status === "failed") {
+    return {
+      message: "영상 연결에 실패했습니다.",
+      detail: "송출이 시작되면 자동으로 다시 연결합니다.",
+    };
+  }
+  return {
+    message: "이 브라우저에서는 실시간 영상을 재생할 수 없습니다.",
+    detail: null,
+  };
 }

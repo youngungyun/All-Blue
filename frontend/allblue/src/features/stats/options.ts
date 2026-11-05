@@ -1,3 +1,5 @@
+import { SPECIES } from "../../api/collections";
+import { SPECIES_LABEL } from "../../lib/labels";
 import type { SpeciesFilter } from "./useStatsFilters";
 
 /** 통계 기간 선택지 */
@@ -12,8 +14,10 @@ export const SPECIES_OPTIONS: readonly {
   label: string;
 }[] = [
   { value: "all", label: "전체" },
-  { value: "starfish", label: "불가사리" },
-  { value: "sea_urchin", label: "성게" },
+  ...SPECIES.map((species) => ({
+    value: species,
+    label: SPECIES_LABEL[species],
+  })),
 ];
 
 /** 정렬 선택지. 기준은 수거 시각이다. */

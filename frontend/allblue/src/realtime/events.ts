@@ -1,7 +1,10 @@
+import { SPECIES } from "../api/collections";
 import type { Species } from "../api/collections";
 import { toConnectionState } from "../api/connections";
 import type { ConnectionState } from "../api/connections";
-import type { Quaternion, RcCommand, RobotState } from "../api/robots";
+import { RC_COMMANDS } from "../api/robots";
+import type { Quaternion, RobotState } from "../api/robots";
+import { toEpochMs } from "../lib/time";
 
 /** SSE 이벤트 이름 */
 export type StreamEventName = "state" | "connection" | "collection" | "ping";
@@ -29,18 +32,6 @@ export type PingEvent = {
   /** 서버 시각 (ISO 8601, KST 오프셋) */
   server_time: string;
 };
-
-const RC_COMMANDS: readonly RcCommand[] = [
-  "forward",
-  "backward",
-  "left",
-  "right",
-  "up",
-  "down",
-  "stop",
-  "no_signal",
-];
-const SPECIES: readonly Species[] = ["starfish", "sea_urchin"];
 
 /**
  * `state` 이벤트 본문을 검증한다.
@@ -142,7 +133,7 @@ function isNumberOrNull(value: unknown): value is number | null {
 
 /** ISO 8601 시각 문자열인지 확인한다. */
 function isTime(value: unknown): value is string {
-  return typeof value === "string" && !Number.isNaN(Date.parse(value));
+  return typeof value === "string" && !Number.isNaN(toEpochMs(value));
 }
 
 function isQuaternion(value: unknown): value is Quaternion {

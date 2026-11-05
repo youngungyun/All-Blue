@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { ConnectionTimelineResponse } from "../api/connections";
-import { connectionRuns, segmentBars, timeTicks } from "./connectionTimeline";
+import {
+  connectionRuns,
+  segmentBars,
+  tickPercent,
+  timeTicks,
+} from "./connectionTimeline";
 
 /** 10:00 ~ 14:00(4시간) 창 */
 function timeline(
@@ -126,5 +131,16 @@ describe("timeTicks", () => {
     // when
     // then
     expect(timeTicks(0, 100, 5)).toEqual([0, 25, 50, 75, 100]);
+  });
+});
+
+describe("tickPercent", () => {
+  it("첫 눈금은 0%, 마지막 눈금은 100%, 사이는 같은 간격이다", () => {
+    // given
+    // when
+    // then
+    expect(tickPercent(0, 7)).toBe(0);
+    expect(tickPercent(3, 7)).toBe(50);
+    expect(tickPercent(6, 7)).toBe(100);
   });
 });

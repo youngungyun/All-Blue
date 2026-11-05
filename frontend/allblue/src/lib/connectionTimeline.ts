@@ -2,6 +2,7 @@ import type {
   ConnectionState,
   ConnectionTimelineResponse,
 } from "../api/connections";
+import { toEpochMs } from "./time";
 
 /** 타임라인 막대에 그릴 구간. 위치와 폭은 전체 구간 대비 백분율이다. */
 export type SegmentBar = {
@@ -34,8 +35,8 @@ function clampPercent(value: number): number {
 export function segmentBars(
   timeline: ConnectionTimelineResponse,
 ): SegmentBar[] {
-  const windowStart = Date.parse(timeline.window_start);
-  const windowEnd = Date.parse(timeline.window_end);
+  const windowStart = toEpochMs(timeline.window_start);
+  const windowEnd = toEpochMs(timeline.window_end);
   const span = windowEnd - windowStart;
   if (!(span > 0)) {
     return [];
@@ -43,9 +44,9 @@ export function segmentBars(
   return timeline.segments.flatMap((segment) => {
     const end = segment.end ?? timeline.window_end;
     const left = clampPercent(
-      ((Date.parse(segment.start) - windowStart) / span) * 100,
+      ((toEpochMs(segment.start) - windowStart) / span) * 100,
     );
-    const right = clampPercent(((Date.parse(end) - windowStart) / span) * 100);
+    const right = clampPercent(((toEpochMs(end) - windowStart) / span) * 100);
     if (!(right > left)) {
       return [];
     }
@@ -84,9 +85,19 @@ export function connectionRuns(
     .map((run) => ({
       ...run,
       durationMs:
-        Date.parse(run.end ?? timeline.window_end) - Date.parse(run.start),
+        toEpochMs(run.end ?? timeline.window_end) - toEpochMs(run.start),
     }))
     .reverse();
+}
+
+/**
+ * 눈금의 가로 위치(%). 눈금은 같은 간격이라 첫 눈금이 0, 마지막이 100이다.
+ *
+ * @param index 눈금 순서(0부터)
+ * @param count 눈금 수(양 끝 포함). 2 이상
+ */
+export function tickPercent(index: number, count: number): number {
+  return (index / (count - 1)) * 100;
 }
 
 /**

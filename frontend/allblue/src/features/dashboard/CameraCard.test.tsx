@@ -155,26 +155,89 @@ describe("CameraCard", () => {
     ).toBeDefined();
   });
 
-  it("연결에 실패하면 끊김만 알리고 버튼 없이 스스로 다시 붙는다", async () => {
+  it("송출이 없어 연결에 실패하면 스피너 대신 실패 메시지와 끊김을 보여 주고 다시 연결 버튼은 두지 않는다", async () => {
+    // given
+    mediaServer(404);
+
+    // when
+    renderCard();
+    await advance();
+
+    // then
+    expect(badge()).toBe("끊김");
+    expect(screen.getByText("영상 연결에 실패했습니다.")).toBeDefined();
+    expect(
+      screen.getByText("송출이 시작되면 자동으로 다시 연결합니다."),
+    ).toBeDefined();
+    expect(screen.queryByRole("img", { name: "영상 연결 중" })).toBeNull();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("실패한 뒤 스스로 다시 붙는 동안에도 끊김과 실패 메시지를 유지한다", async () => {
     // given
     mediaServer(404);
     const { peers } = renderCard();
     await advance();
 
     // when
-    const failed = {
-      badge: badge(),
-      spinner:
-        screen.queryByRole("img", {
-          name: "영상을 받을 수 없어 다시 연결하는 중",
-        }) !== null,
-      buttons: screen.queryAllByRole("button").length,
-    };
     await advance(2_000);
 
     // then
-    expect(failed).toEqual({ badge: "끊김", spinner: true, buttons: 0 });
     expect(peers).toHaveLength(2);
+    expect(badge()).toBe("끊김");
+    expect(screen.getByText("영상 연결에 실패했습니다.")).toBeDefined();
+    expect(screen.queryByRole("img", { name: "영상 연결 중" })).toBeNull();
+  });
+
+  it("다시 붙은 뒤 첫 프레임이 들어오면 끊김에서 정상으로 돌아온다", async () => {
+    // given
+    mediaServer(404);
+    const { latest } = renderCard();
+    await advance();
+    mediaServer();
+    await advance(2_000);
+
+    // when
+    latest().framesDecoded = 1;
+    await advance(STATS_INTERVAL_MS);
+
+    // then
+    expect(badge()).toBe("정상");
+    expect(screen.queryByText("영상 연결에 실패했습니다.")).toBeNull();
+  });
+
+  it("연결 중·실패 표시는 마우스를 받지 않아 전체화면 버튼을 가리지 않는다", async () => {
+    // given
+    HTMLElement.prototype.requestFullscreen = vi.fn(() => Promise.resolve());
+    mediaServer();
+    renderCard();
+    await advance();
+    const connecting = screen.getByRole("img", { name: "영상 연결 중" });
+
+    // when
+    // then
+    expect(connecting.parentElement?.className).toContain(
+      "pointer-events-none",
+    );
+    expect(
+      screen.getByRole("button", { name: "전체화면으로 보기" }).className,
+    ).toContain("z-10");
+  });
+
+  it("연결에 실패한 상태에서도 전체화면 버튼으로 영상 영역을 전체화면으로 연다", async () => {
+    // given
+    const requestFullscreen = vi.fn(() => Promise.resolve());
+    HTMLElement.prototype.requestFullscreen = requestFullscreen;
+    mediaServer(404);
+    renderCard();
+    await advance();
+
+    // when
+    click(screen.getByRole("button", { name: "전체화면으로 보기" }));
+
+    // then
+    expect(screen.getByText("영상 연결에 실패했습니다.")).toBeDefined();
+    expect(requestFullscreen.mock.contexts).toEqual([stage()]);
   });
 
   it("영상 영역을 누른 뒤 Space를 누르면 멈추고 다시 누르면 재생한다", async () => {

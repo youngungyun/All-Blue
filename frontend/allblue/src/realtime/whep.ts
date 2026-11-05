@@ -4,7 +4,7 @@
  * - `connecting`: 미디어 서버에 붙는 중(첫 프레임 전)
  * - `live`: 새 프레임이 들어오고 있음
  * - `stalled`: 연결은 살아 있지만 새 프레임이 2초 넘게 없음(Figma "영상 정지")
- * - `failed`: 연결 실패·끊김. 잠시 뒤 다시 붙는다.
+ * - `failed`: 연결 실패·끊김. 일정 간격으로 다시 붙으며, 다시 붙는 동안에도 `failed`를 유지하다가 첫 프레임이 들어오면 `live`가 된다.
  * - `unsupported`: 브라우저가 WebRTC를 지원하지 않음. 다시 붙지 않는다.
  *
  * @see docs/communication_spec.md "카메라 영상 실시간 스트리밍 명세서"
@@ -187,7 +187,10 @@ export function openWhep({
     }
     const pc = created;
     peer = pc;
-    setStatus("connecting");
+    // 실패한 뒤 다시 붙는 동안에는 "끊김"을 유지한다. 첫 프레임이 들어오면 live가 된다.
+    if (status !== "failed") {
+      setStatus("connecting");
+    }
 
     pc.addTransceiver("video", { direction: "recvonly" });
     pc.addEventListener("track", (event) => {

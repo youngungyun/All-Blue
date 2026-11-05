@@ -1,20 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "./client";
 
+/** RC 명령 값 목록. SSE 이벤트 검증에 쓴다. */
+export const RC_COMMANDS = [
+  "forward",
+  "backward",
+  "left",
+  "right",
+  "up",
+  "down",
+  "stop",
+  "no_signal",
+] as const;
+
 /**
  * RC 명령. 명세는 "문자열"이라고만 해서 값은 백엔드 `RcCommand` enum을 따른다.
  *
  * @see docs/communication_spec.md "4-2-1. state"
  */
-export type RcCommand =
-  | "forward"
-  | "backward"
-  | "left"
-  | "right"
-  | "up"
-  | "down"
-  | "stop"
-  | "no_signal";
+export type RcCommand = (typeof RC_COMMANDS)[number];
 
 /** 로봇 자세 쿼터니언 */
 export type Quaternion = { w: number; x: number; y: number; z: number };

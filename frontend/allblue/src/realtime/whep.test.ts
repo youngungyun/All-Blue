@@ -158,7 +158,8 @@ describe("openWhep", () => {
     expect(streams.at(-1)).toBeNull();
     expect(media.deletes()).toBe(1);
     expect(peers).toHaveLength(2);
-    expect(statuses.at(-1)).toBe("connecting");
+    // 다시 붙는 동안에도 끊김을 유지한다(연결 중으로 돌아가지 않음).
+    expect(statuses).toEqual(["connecting", "live", "stalled", "failed"]);
   });
 
   it("첫 프레임이 10초 안에 오지 않아도 다시 붙는다", async () => {

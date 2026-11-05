@@ -10,11 +10,11 @@ const MAX_RETRIES = 2;
  * @param failureCount 지금까지 실패한 횟수(첫 실패는 0)
  * @param error 마지막 실패의 오류
  */
-export function shouldRetry(failtureCount: number, error: Error): boolean {
+export function shouldRetry(failureCount: number, error: Error): boolean {
   if (error instanceof ApiError && error.problem.status < 500) {
     return false;
   }
-  return failtureCount < MAX_RETRIES;
+  return failureCount < MAX_RETRIES;
 }
 
 /** 앱에서 쓰는 QueryClient를 만든다. `main.tsx`에서 한 번만 호출한다. */

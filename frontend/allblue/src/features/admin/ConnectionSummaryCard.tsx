@@ -2,15 +2,14 @@ import type { ReactNode } from "react";
 import { useConnectionSummary } from "../../api/connections";
 import type { ConnectionSummaryResponse } from "../../api/connections";
 import Card from "../../components/Card";
-import ErrorState from "../../components/ErrorState";
-import LoadingState from "../../components/LoadingState";
-import Skeleton from "../../components/Skeleton";
+import QueryBoundary from "../../components/QueryBoundary";
+import SkeletonRows from "../../components/SkeletonRows";
 import RollingNumber from "../../components/RollingNumber";
 import StatusBadge from "../../components/StatusBadge";
 import { useNow } from "../../hooks/useNow";
 import { cn } from "../../lib/cn";
-import { formatDuration } from "../../lib/format";
-import { formatKstMonthDayTime } from "../../lib/time";
+import { formatDuration, formatRatioPercent } from "../../lib/format";
+import { formatKstMonthDayTime, toEpochMs } from "../../lib/time";
 
 /**
  * 최근 6시간 연결 상태 요약 지표 4개. Figma 관리자 "연결 상태 요약"(67:2484)
@@ -24,34 +23,22 @@ export default function ConnectionSummaryCard() {
       title="연결 상태 요약"
       actions={<span className="text-caption text-fg-muted">최근 6시간</span>}
     >
-      {summary.isPending ? (
-        <LoadingState
-          skeleton={
-            <div className="grid grid-cols-2 gap-3 desktop:grid-cols-4">
-              {Array.from({ length: 4 }, (_, index) => (
-                <Skeleton key={index} className="h-24 rounded-card" />
-              ))}
-            </div>
-          }
-        />
-      ) : summary.isError ? (
-        <ErrorState
-          error={summary.error}
-          onRetry={() => void summary.refetch()}
-          retrying={summary.isFetching}
-        />
-      ) : (
-        <SummaryMetrics summary={summary.data} />
-      )}
+      <QueryBoundary
+        query={summary}
+        skeleton={
+          <div className="grid grid-cols-2 gap-3 desktop:grid-cols-4">
+            <SkeletonRows count={4} className="h-24 rounded-card" />
+          </div>
+        }
+      >
+        {(data) => <SummaryMetrics summary={data} />}
+      </QueryBoundary>
     </Card>
   );
 }
 
 function SummaryMetrics({ summary }: { summary: ConnectionSummaryResponse }) {
-  const uptime =
-    summary.uptime_ratio === null
-      ? "-"
-      : (summary.uptime_ratio * 100).toFixed(1);
+  const uptime = formatRatioPercent(summary.uptime_ratio);
 
   return (
     <dl className="grid grid-cols-2 gap-3 desktop:grid-cols-4">
@@ -148,7 +135,7 @@ function LastDisconnect({
       </span>
     );
   }
-  const elapsed = now.getTime() - Date.parse(last.started_at);
+  const elapsed = now.getTime() - toEpochMs(last.started_at);
   return (
     <span className="flex min-w-0 flex-col gap-1">
       <span className="text-title font-bold text-fg tabular-nums tablet:text-heading">

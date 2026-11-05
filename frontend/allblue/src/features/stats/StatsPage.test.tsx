@@ -285,6 +285,37 @@ describe("StatsPage", () => {
     ).toBeDefined();
   });
 
+  it("날짜 선택기의 초기화는 기간만 지우고 종류·정렬 조건은 그대로 둔다", async () => {
+    // given
+    const user = userEvent.setup();
+    renderWithProviders(<StatsPage />, {
+      route: "/?from=2026-10-13&to=2026-10-19&species=sea_urchin&order=asc",
+    });
+    await user.click(
+      await screen.findByRole("button", {
+        name: "기간 2026-10-13 ~ 2026-10-19",
+      }),
+    );
+
+    // when
+    await user.click(screen.getByRole("button", { name: "기간 초기화" }));
+
+    // then
+    expect(
+      await screen.findByRole("button", { name: "기간 기간 선택" }),
+    ).toBeDefined();
+    const species = within(screen.getByRole("radiogroup", { name: "종류" }));
+    expect(
+      species.getByRole("radio", { name: "성게" }).getAttribute("aria-checked"),
+    ).toBe("true");
+    const order = within(screen.getByRole("radiogroup", { name: "정렬" }));
+    expect(
+      order
+        .getByRole("radio", { name: "오래된순" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
   it("빠른 기간 버튼은 오늘(KST)까지의 기간을 고르고 누른 버튼을 표시한다", async () => {
     // given
     const user = userEvent.setup();
@@ -326,6 +357,21 @@ describe("StatsPage", () => {
     expect(image.getAttribute("alt")).toBe(
       "2026-10-19 09:35:00에 수거한 불가사리",
     );
+  });
+
+  it("상세 대화상자는 어떤 기록인지 보이지 않는 설명으로 함께 알린다", async () => {
+    // given
+    // when
+    renderWithProviders(<StatsPage />, { route: "/?collection=1523" });
+
+    // then
+    expect(
+      await screen.findByRole("dialog", {
+        name: "수거 당시 이미지",
+        description:
+          "2026-10-19 09:35:00에 수거한 불가사리의 수거 기록과 당시 이미지입니다.",
+      }),
+    ).toBeDefined();
   });
 
   it("상세 보기를 누르면 상세가 열리고 닫기로 닫힌다", async () => {

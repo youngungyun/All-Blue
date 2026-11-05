@@ -4,7 +4,27 @@ import {
   formatDegrees,
   formatDepth,
   formatDuration,
+  formatRatioPercent,
 } from "./format";
+
+describe("formatRatioPercent", () => {
+  it("0~1 비율을 백분율 숫자 소수 1자리로 표시한다", () => {
+    // given
+    // when
+    // then
+    expect(formatRatioPercent(0.9954)).toBe("99.5");
+    expect(formatRatioPercent(1)).toBe("100.0");
+    expect(formatRatioPercent(0)).toBe("0.0");
+  });
+
+  it("null이거나 숫자가 아니면 -를 돌려준다", () => {
+    // given
+    // when
+    // then
+    expect(formatRatioPercent(null)).toBe("-");
+    expect(formatRatioPercent(Number.NaN)).toBe("-");
+  });
+});
 
 describe("formatCount", () => {
   it("천 단위마다 쉼표를 넣는다", () => {

@@ -1,6 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { collectionKeys } from "../api/collections";
-import { connectionKeys, setLatestConnectionState } from "../api/connections";
+import { invalidateCollections } from "../api/collections";
+import {
+  invalidateAllConnections,
+  invalidateConnectionHistory,
+  setLatestConnectionState,
+} from "../api/connections";
 import { useConnectionStore } from "../stores/connectionStore";
 import { useNotificationStore } from "../stores/notificationStore";
 import { useRobotStateStore } from "../stores/robotStateStore";
@@ -143,15 +147,10 @@ export function openStream({
     listen("connection", parseConnectionEvent, (event) => {
       setLatestConnectionState(queryClient, event.state);
       // latest는 위에서 맞췄으므로 요약·타임라인만 다시 받는다.
-      void queryClient.invalidateQueries({
-        queryKey: connectionKeys.summary(),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: connectionKeys.timeline(),
-      });
+      invalidateConnectionHistory(queryClient);
     });
     listen("collection", parseCollectionEvent, (event) => {
-      void queryClient.invalidateQueries({ queryKey: collectionKeys.all });
+      invalidateCollections(queryClient);
       const notifications = useNotificationStore.getState();
       // 알림을 꺼도 화면 숫자·목록은 갱신하고, 토스트와 알림 목록만 건너뛴다.
       if (notifications.muted) {
@@ -183,6 +182,6 @@ export function openStream({
 
 /** 끊긴 동안 놓쳤을 수 있는 데이터를 REST로 다시 받는다. 로봇 연결 상태(latest)도 포함된다. */
 function invalidateAfterReconnect(queryClient: QueryClient) {
-  void queryClient.invalidateQueries({ queryKey: collectionKeys.all });
-  void queryClient.invalidateQueries({ queryKey: connectionKeys.all });
+  invalidateCollections(queryClient);
+  invalidateAllConnections(queryClient);
 }

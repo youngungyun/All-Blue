@@ -11,6 +11,19 @@ export function formatCount(count: number): string {
 }
 
 /**
+ * 0~1 비율을 백분율 숫자 소수 1자리로 표시한다. 단위(`%`)는 붙이지 않는다.
+ *
+ * @returns null이거나 숫자가 아니면 `"-"`
+ * @example
+ * formatRatioPercent(0.9954); // "99.5"
+ */
+export function formatRatioPercent(ratio: number | null): string {
+  return ratio === null || !Number.isFinite(ratio)
+    ? "-"
+    : (ratio * 100).toFixed(1);
+}
+
+/**
  * 수심(m)을 소수 1자리로 표시한다.
  *
  * @returns null이거나 숫자가 아니면 `"-"`
