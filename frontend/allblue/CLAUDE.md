@@ -26,6 +26,7 @@ pnpm test             # Vitest 한 번 실행 (test:watch는 감시 모드)
 pnpm test:coverage    # 테스트 + 커버리지 (라인 50% 미만이면 실패)
 pnpm build            # 타입 검사 + 프로덕션 빌드
 pnpm lighthouse       # 빌드 후 Lighthouse 측정 → reports/lighthouse.html (로컬 확인용, macOS·Linux 셸 기준)
+pnpm lighthouse:win   # 위와 같은 측정, Windows PowerShell용 (scripts/lighthouse.ps1)
 ```
 
 - 작업을 끝냈다고 보고하기 전에 `pnpm lint`, `pnpm format:check`, `pnpm test:coverage`, `pnpm build`를 돌리고 결과를 그대로 보고합니다. 실패를 숨기거나 규칙을 끄는 방식으로 통과시키지 않습니다. (`/full-test`가 이 네 가지를 한 번에 돌립니다.)

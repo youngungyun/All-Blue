@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "preview": "vite preview",
-    "lighthouse": "VITE_API_BASE_URL= pnpm build && mkdir -p reports && (vite preview --port 4173 --strictPort & PID=$!; until curl -sf http://localhost:4173 >/dev/null; do sleep 0.5; done; pnpm dlx lighthouse@12.6.1 http://localhost:4173 --output html --output-path ./reports/lighthouse.html --quiet; STATUS=$?; kill $PID; exit $STATUS)"
+    "lighthouse": "VITE_API_BASE_URL= pnpm build && mkdir -p reports && (vite preview --port 4173 --strictPort & PID=$!; until curl -sf http://localhost:4173 >/dev/null; do sleep 0.5; done; pnpm dlx lighthouse@12.6.1 http://localhost:4173 --output html --output-path ./reports/lighthouse.html --quiet; STATUS=$?; kill $PID; exit $STATUS)",
+    "lighthouse:win": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/lighthouse.ps1"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",
