@@ -8,17 +8,19 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { useCollectionTrend } from "../../api/collections";
+import { SPECIES, useCollectionTrend } from "../../api/collections";
 import type {
   CollectionTrendResponse,
+  Species,
   StatsRange,
 } from "../../api/collections";
 import Card from "../../components/Card";
-import ErrorState from "../../components/ErrorState";
-import LoadingState from "../../components/LoadingState";
+import QueryBoundary from "../../components/QueryBoundary";
 import Skeleton from "../../components/Skeleton";
 import SegmentedControl from "../../components/ui/SegmentedControl";
+import { sumSpeciesCounts } from "../../lib/collections";
 import { formatCount } from "../../lib/format";
+import { SPECIES_LABEL } from "../../lib/labels";
 import { formatMonthDay } from "../../lib/time";
 import { RANGE_OPTIONS } from "./options";
 
@@ -32,21 +34,20 @@ type CollectionTrendCardProps = {
  * 선 하나의 모양. 색은 `index.css` 토큰(CSS 변수)이라 다크 모드에서도 따로 바꾸지 않는다.
  * 합계는 종 색과 겹치지 않게 점선으로 그린다.
  */
+const SPECIES_COLOR: Record<Species, string> = {
+  starfish: "var(--color-starfish)",
+  sea_urchin: "var(--color-urchin)",
+};
+
 const SERIES = [
-  {
-    key: "starfish",
-    name: "불가사리",
-    color: "var(--color-starfish)",
+  ...SPECIES.map((species) => ({
+    key: species,
+    name: SPECIES_LABEL[species],
+    color: SPECIES_COLOR[species],
     dash: undefined,
-  },
-  {
-    key: "sea_urchin",
-    name: "성게",
-    color: "var(--color-urchin)",
-    dash: undefined,
-  },
+  })),
   { key: "total", name: "합계", color: "var(--color-fg-muted)", dash: "4 4" },
-] as const;
+];
 
 /** 축·격자·툴팁 공통 모양 */
 const AXIS_TICK = { fill: "var(--color-fg-muted)", fontSize: 12 };
@@ -76,30 +77,18 @@ export default function CollectionTrendCard({
         />
       }
     >
-      {trend.isPending ? (
-        <LoadingState skeleton={<Skeleton className="h-64 rounded-card" />} />
-      ) : trend.isError ? (
-        <ErrorState
-          error={trend.error}
-          onRetry={() => void trend.refetch()}
-          retrying={trend.isFetching}
-        />
-      ) : (
-        <TrendChart trend={trend.data} />
-      )}
+      <QueryBoundary
+        query={trend}
+        skeleton={<Skeleton className="h-64 rounded-card" />}
+      >
+        {(data) => <TrendChart trend={data} />}
+      </QueryBoundary>
     </Card>
   );
 }
 
 function TrendChart({ trend }: { trend: CollectionTrendResponse }) {
-  const totals = trend.days.reduce(
-    (sum, day) => ({
-      starfish: sum.starfish + day.starfish,
-      sea_urchin: sum.sea_urchin + day.sea_urchin,
-      total: sum.total + day.total,
-    }),
-    { starfish: 0, sea_urchin: 0, total: 0 },
-  );
+  const totals = sumSpeciesCounts(trend.days);
 
   return (
     <div>

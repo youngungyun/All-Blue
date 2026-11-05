@@ -2,9 +2,9 @@ import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useCollectionDetail } from "../../api/collections";
 import type { CollectionDetail } from "../../api/collections";
-import ErrorState from "../../components/ErrorState";
-import LoadingState from "../../components/LoadingState";
+import QueryBoundary from "../../components/QueryBoundary";
 import Skeleton from "../../components/Skeleton";
+import SkeletonRows from "../../components/SkeletonRows";
 import { formatDepth } from "../../lib/format";
 import { SPECIES_LABEL } from "../../lib/labels";
 import { formatKstSeconds } from "../../lib/time";
@@ -51,26 +51,17 @@ export default function CollectionDetailDialog({
               <X className="size-5" aria-hidden="true" />
             </Dialog.Close>
           </div>
-          {detail.isPending ? (
-            <LoadingState
-              skeleton={
-                <div className="flex flex-col gap-4">
-                  <Skeleton className="aspect-video rounded-card" />
-                  {Array.from({ length: 4 }, (_, index) => (
-                    <Skeleton key={index} className="h-5" />
-                  ))}
-                </div>
-              }
-            />
-          ) : detail.isError ? (
-            <ErrorState
-              error={detail.error}
-              onRetry={() => void detail.refetch()}
-              retrying={detail.isFetching}
-            />
-          ) : (
-            <DetailBody detail={detail.data} />
-          )}
+          <QueryBoundary
+            query={detail}
+            skeleton={
+              <div className="flex flex-col gap-4">
+                <Skeleton className="aspect-video rounded-card" />
+                <SkeletonRows count={4} className="h-5" />
+              </div>
+            }
+          >
+            {(data) => <DetailBody detail={data} />}
+          </QueryBoundary>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

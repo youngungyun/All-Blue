@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "../lib/cn";
 import Spinner from "./Spinner";
 
-type LoadingStatePros = {
+type LoadingStateProps = {
   /**
    * 스크린 리더가 읽을 문구. 화면에는 스피너만 보인다. 기본값 `"불러오는 중..."`
    */
@@ -29,7 +29,7 @@ export default function LoadingState({
   skeleton,
   className,
   overlaySpinner = true,
-}: LoadingStatePros) {
+}: LoadingStateProps) {
   if (!skeleton) {
     return (
       <div

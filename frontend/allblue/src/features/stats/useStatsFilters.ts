@@ -4,13 +4,21 @@ import {
   parseAsStringLiteral,
   useQueryStates,
 } from "nuqs";
+import { SORT_ORDERS, SPECIES, STATS_RANGES } from "../../api/collections";
 
-const ORDERS = ["desc", "asc"] as const;
-const SPECIES_FILTERS = ["all", "starfish", "sea_urchin"] as const;
-const RANGES = ["7d", "30d"] as const;
+const SPECIES_FILTERS = ["all", ...SPECIES] as const;
 
 /** 종 필터. `"all"`이면 전체 종 */
 export type SpeciesFilter = (typeof SPECIES_FILTERS)[number];
+
+/** 통계 화면 상태 전체 */
+export type StatsFilters = ReturnType<typeof useStatsFilters>[0];
+
+/** 수거 기록 표의 조건(기간, 종, 정렬) */
+export type RecordsFilters = Pick<
+  StatsFilters,
+  "species" | "order" | "from" | "to"
+>;
 
 /**
  * 통계 화면 상태. URL 검색 파라미터에 저장해 새로고침·공유에도 남는다.
@@ -22,11 +30,11 @@ export type SpeciesFilter = (typeof SPECIES_FILTERS)[number];
 export function useStatsFilters() {
   return useQueryStates(
     {
-      range: parseAsStringLiteral(RANGES).withDefault("7d"),
-      heatmapRange: parseAsStringLiteral(RANGES).withDefault("7d"),
+      range: parseAsStringLiteral(STATS_RANGES).withDefault("7d"),
+      heatmapRange: parseAsStringLiteral(STATS_RANGES).withDefault("7d"),
       heatmapSpecies: parseAsStringLiteral(SPECIES_FILTERS).withDefault("all"),
       species: parseAsStringLiteral(SPECIES_FILTERS).withDefault("all"),
-      order: parseAsStringLiteral(ORDERS).withDefault("desc"),
+      order: parseAsStringLiteral(SORT_ORDERS).withDefault("desc"),
       from: parseAsString,
       to: parseAsString,
       collection: parseAsInteger,

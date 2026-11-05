@@ -2,6 +2,7 @@ import type { RcCommand, RobotState } from "../../api/robots";
 import Card from "../../components/Card";
 import LoadingState from "../../components/LoadingState";
 import Skeleton from "../../components/Skeleton";
+import SkeletonRows from "../../components/SkeletonRows";
 import Spinner from "../../components/Spinner";
 import { useNow } from "../../hooks/useNow";
 import { quaternionToEuler } from "../../lib/attitude";
@@ -45,9 +46,7 @@ export default function RobotStateCard({ className }: RobotStateCardProps) {
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2">
-                {Array.from({ length: 3 }, (_, index) => (
-                  <Skeleton key={index} className="h-14" />
-                ))}
+                <SkeletonRows count={3} className="h-14" />
               </div>
               <Skeleton className="h-8" />
             </div>

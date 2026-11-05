@@ -4,14 +4,12 @@ import type {
   StatsRange,
 } from "../../api/collections";
 import Card from "../../components/Card";
-import ErrorState from "../../components/ErrorState";
-import LoadingState from "../../components/LoadingState";
+import QueryBoundary from "../../components/QueryBoundary";
 import Skeleton from "../../components/Skeleton";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import { cn } from "../../lib/cn";
-import { heatLevel, heatmapByWeekday, heatMax } from "../../lib/heatmap";
-import type { HeatLevel } from "../../lib/heatmap";
-import { formatMonthDay } from "../../lib/time";
+import { HEAT_LEVEL_CLASS, heatmapRows, heatMax } from "../../lib/heatmap";
+import HeatmapCell from "./HeatmapCell";
 import { RANGE_OPTIONS, SPECIES_OPTIONS } from "./options";
 import type { SpeciesFilter } from "./useStatsFilters";
 
@@ -21,15 +19,6 @@ type CollectionHeatmapCardProps = {
   species: SpeciesFilter;
   onSpeciesChange: (species: SpeciesFilter) => void;
   className?: string;
-};
-
-/** 색 단계 → 칸 배경. 아직 지나지 않은 시간대는 점선 빈칸 */
-const LEVEL_CLASS: Record<Exclude<HeatLevel, null>, string> = {
-  0: "bg-heat-0",
-  1: "bg-heat-1",
-  2: "bg-heat-2",
-  3: "bg-heat-3",
-  4: "bg-heat-4",
 };
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
@@ -75,47 +64,18 @@ export default function CollectionHeatmapCard({
         </>
       }
     >
-      {heatmap.isPending ? (
-        <LoadingState skeleton={<Skeleton className="h-56 rounded-card" />} />
-      ) : heatmap.isError ? (
-        <ErrorState
-          error={heatmap.error}
-          onRetry={() => void heatmap.refetch()}
-          retrying={heatmap.isFetching}
-        />
-      ) : (
-        <HeatmapTable heatmap={heatmap.data} />
-      )}
+      <QueryBoundary
+        query={heatmap}
+        skeleton={<Skeleton className="h-56 rounded-card" />}
+      >
+        {(data) => <HeatmapTable heatmap={data} />}
+      </QueryBoundary>
     </Card>
   );
 }
 
-/** 표 한 줄. 7일은 날짜, 30일은 요일 */
-type TableRow = {
-  /** 행 머리글 */
-  label: string;
-  /** 칸 설명(title) 앞에 붙는 이름. 예: `"10-15"`, `"월요일"` */
-  name: string;
-  counts: (number | null)[];
-};
-
-function tableRows(heatmap: CollectionHeatmapResponse): TableRow[] {
-  if (heatmap.range === "30d") {
-    return heatmapByWeekday(heatmap.rows).map((row) => ({
-      label: row.weekday,
-      name: `${row.weekday}요일`,
-      counts: row.counts,
-    }));
-  }
-  return heatmap.rows.map((row) => ({
-    label: formatMonthDay(row.date),
-    name: formatMonthDay(row.date),
-    counts: row.counts,
-  }));
-}
-
 function HeatmapTable({ heatmap }: { heatmap: CollectionHeatmapResponse }) {
-  const rows = tableRows(heatmap);
+  const rows = heatmapRows(heatmap);
   const summed = heatmap.range === "30d";
   const max = heatMax(rows);
 
@@ -159,42 +119,16 @@ function HeatmapTable({ heatmap }: { heatmap: CollectionHeatmapResponse }) {
                 >
                   {row.label}
                 </th>
-                {HOURS.map((hour) => {
-                  const count = row.counts[hour] ?? null;
-                  const level = heatLevel(count, max);
-                  const label =
-                    count === null
-                      ? `${row.name} ${hour}시 · 아직 지나지 않음`
-                      : summed
-                        ? `${row.name} ${hour}시 · ${count}건 (최근 30일 합계)`
-                        : `${row.name} ${hour}시 · ${count}건`;
-                  return (
-                    <td
-                      key={hour}
-                      title={label}
-                      className="relative p-0 desktop:h-3"
-                    >
-                      <div
-                        aria-hidden="true"
-                        className={cn(
-                          // 모바일 칸은 9px 남짓이라 4px 모서리면 동그랗게 보여 덜 둥글게 한다.
-                          // 한 줄 배치(데스크톱 미만)는 정사각형, 데스크톱은 칸(td)에 꽉 차게 붙어 카드 높이를 채운다. td 안에서 h-full은 높이를 받지 못한다.
-                          "aspect-square w-full rounded-xs tablet:rounded-cell desktop:absolute desktop:inset-0 desktop:aspect-auto",
-                          level === null
-                            ? "border border-dashed border-border"
-                            : LEVEL_CLASS[level],
-                        )}
-                      />
-                      <span className="sr-only">
-                        {count === null
-                          ? "아직 지나지 않음"
-                          : summed
-                            ? `${count}건, 최근 30일 합계`
-                            : `${count}건`}
-                      </span>
-                    </td>
-                  );
-                })}
+                {HOURS.map((hour) => (
+                  <HeatmapCell
+                    key={hour}
+                    rowName={row.name}
+                    hour={hour}
+                    count={row.counts[hour] ?? null}
+                    max={max}
+                    summed={summed}
+                  />
+                ))}
               </tr>
             ))}
           </tbody>
@@ -218,7 +152,7 @@ function HeatmapLegend() {
         {([0, 1, 2, 3, 4] as const).map((level) => (
           <span
             key={level}
-            className={cn("size-4 rounded-cell", LEVEL_CLASS[level])}
+            className={cn("size-4 rounded-cell", HEAT_LEVEL_CLASS[level])}
           />
         ))}
         <span>많음</span>
