@@ -3,22 +3,30 @@ import {
   useInfiniteQuery,
   useQuery,
 } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { apiGet, apiUrl } from "./client";
+
+/** 수거 종 값 목록 */
+export const SPECIES = ["starfish", "sea_urchin"] as const;
 
 /**
  * 수거 종.
  *
  * @see docs/communication_spec.md "3-4. 수거 기록 목록"
  */
-export type Species = "starfish" | "sea_urchin";
+export type Species = (typeof SPECIES)[number];
+
+/** 통계 기간 값 목록 */
+export const STATS_RANGES = ["7d", "30d"] as const;
 
 /** 통계 기간. @see docs/communication_spec.md "3-7. 수거 추이" */
-export type StatsRange = "7d" | "30d";
+export type StatsRange = (typeof STATS_RANGES)[number];
+
+/** 정렬 방향 값 목록 */
+export const SORT_ORDERS = ["asc", "desc"] as const;
 
 /** 정렬 방향. 기준은 수거 시각이다. */
-export type SortOrder = "asc" | "desc";
-
-const SPECIES: readonly Species[] = ["starfish", "sea_urchin"];
+export type SortOrder = (typeof SORT_ORDERS)[number];
 
 /**
  * 서버가 보낸 종 문자열을 `Species`로 맞춘다.
@@ -138,6 +146,14 @@ export const collectionKeys = {
   heatmap: (range: StatsRange, species: Species | null) =>
     [...collectionKeys.all, "heatmap", range, species] as const,
 };
+
+/**
+ * 수거 기록 관련 쿼리(요약, 목록, 상세, 추이, 히트맵)를 모두 무효화해 화면에 있는 것은 다시 받게 한다.
+ * SSE `collection` 이벤트와 재연결 때 쓴다.
+ */
+export function invalidateCollections(queryClient: QueryClient) {
+  void queryClient.invalidateQueries({ queryKey: collectionKeys.all });
+}
 
 /** 서버 응답의 종을 소문자로 맞춘다. 모르는 종이면 그 기록을 버리지 않고 오류로 알린다. */
 function normalizeCollection<T extends { species: unknown }>(

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatAgo,
+  formatAgoOfMs,
   formatKstClock,
   formatKstDate,
   formatKstDateTime,
@@ -14,6 +15,7 @@ import {
   kstDateDaysAgo,
   kstDayBounds,
   kstToday,
+  toEpochMs,
 } from "./time";
 
 describe("formatKstDateTime", () => {
@@ -219,6 +221,58 @@ describe("formatKstTimeOfMs / formatKstHourMinuteOfMs", () => {
     // then
     expect(formatKstTimeOfMs(ms)).toBe("10:07:15");
     expect(formatKstHourMinuteOfMs(ms)).toBe("10:07");
+  });
+
+  it("해석할 수 없는 값이면 -를 돌려준다", () => {
+    // given
+    // when
+    // then
+    expect(formatKstTimeOfMs(Number.NaN)).toBe("-");
+    expect(formatKstHourMinuteOfMs(Number.NaN)).toBe("-");
+  });
+});
+
+describe("toEpochMs", () => {
+  it("오프셋이 있는 ISO 시각을 에포크 밀리초로 바꾼다", () => {
+    // given
+    const iso = "2026-10-19T09:35:00.000+09:00";
+
+    // when
+    const ms = toEpochMs(iso);
+
+    // then
+    expect(ms).toBe(Date.parse("2026-10-19T00:35:00.000Z"));
+  });
+
+  it("해석할 수 없으면 NaN을 돌려준다", () => {
+    // given
+    // when
+    // then
+    expect(toEpochMs("not-a-date")).toBeNaN();
+  });
+});
+
+describe("formatAgoOfMs", () => {
+  const now = Date.parse("2026-10-19T09:35:10.000+09:00");
+
+  it("에포크 밀리초로 지난 시간을 초·분 단위로 표시한다", () => {
+    // given
+    // when
+    // then
+    expect(
+      formatAgoOfMs(Date.parse("2026-10-19T09:35:07.400+09:00"), now),
+    ).toBe("2초 전");
+    expect(
+      formatAgoOfMs(Date.parse("2026-10-19T09:33:00.000+09:00"), now),
+    ).toBe("2분 전");
+  });
+
+  it("미래 시각이면 방금, 해석할 수 없으면 -를 돌려준다", () => {
+    // given
+    // when
+    // then
+    expect(formatAgoOfMs(now + 2000, now)).toBe("방금");
+    expect(formatAgoOfMs(Number.NaN, now)).toBe("-");
   });
 });
 
