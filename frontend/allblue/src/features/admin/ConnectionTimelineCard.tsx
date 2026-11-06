@@ -6,7 +6,6 @@ import Card from "../../components/Card";
 import EmptyState from "../../components/EmptyState";
 import QueryBoundary from "../../components/QueryBoundary";
 import Skeleton from "../../components/Skeleton";
-import SkeletonRows from "../../components/SkeletonRows";
 import { connectionRuns, segmentBars } from "../../lib/connectionTimeline";
 import { toEpochMs } from "../../lib/time";
 import ConnectionHistoryTable from "./ConnectionHistoryTable";
@@ -34,10 +33,13 @@ export default function ConnectionTimelineCard() {
       <QueryBoundary
         query={timeline}
         skeleton={
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-6 rounded-none" />
-            <Skeleton className="h-4 w-full" />
-            <SkeletonRows count={4} className="h-10" />
+          // 데이터가 와도 아래 리플레이 카드가 밀리지 않도록 막대, 범례 줄, 이력 표(최대 높이)와 같은 높이로 둔다.
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-12 rounded-none" />
+              <Skeleton className="h-16 tablet:h-9" />
+            </div>
+            <Skeleton className="h-96 rounded-card" />
           </div>
         }
       >

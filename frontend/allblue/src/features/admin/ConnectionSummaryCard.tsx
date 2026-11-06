@@ -3,6 +3,7 @@ import { useConnectionSummary } from "../../api/connections";
 import type { ConnectionSummaryResponse } from "../../api/connections";
 import Card from "../../components/Card";
 import QueryBoundary from "../../components/QueryBoundary";
+import Skeleton from "../../components/Skeleton";
 import SkeletonRows from "../../components/SkeletonRows";
 import RollingNumber from "../../components/RollingNumber";
 import StatusBadge from "../../components/StatusBadge";
@@ -31,8 +32,14 @@ export default function ConnectionSummaryCard() {
       <QueryBoundary
         query={summary}
         skeleton={
+          // 데이터가 와도 아래 카드가 밀리지 않도록 지표 칸과 같은 배치·높이로 둔다.
           <div className="grid grid-cols-2 gap-3 desktop:grid-cols-4">
-            <SkeletonRows count={4} className="h-24 rounded-card" />
+            <SkeletonRows
+              count={2}
+              className="h-20.5 rounded-card tablet:h-24.5 desktop:h-28.5"
+            />
+            <Skeleton className="col-span-2 h-20.5 rounded-card tablet:h-24.5 desktop:col-span-1 desktop:h-28.5" />
+            <Skeleton className="col-span-2 h-25.5 rounded-card tablet:h-28.5 desktop:col-span-1" />
           </div>
         }
       >
