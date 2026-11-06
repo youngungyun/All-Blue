@@ -1,15 +1,17 @@
+import { lazy } from "react";
 import type { RouteObject } from "react-router";
 import AppLayout from "./components/layout/AppLayout";
 import RouteError from "./components/RouteError";
-import AdminPage from "./features/admin/AdminPage";
 import DashboardPage from "./features/dashboard/DashboardPage";
 import NotFoundPage from "./features/not-found/NotFoundPage";
-import StatsPage from "./features/stats/StatsPage";
 
 /**
  * 앱 라우트. 테스트에서도 메모리 라우터로 그대로 쓴다.
  *
  * `handle.title`은 헤더의 페이지 제목(h1)이 된다. 그래서 각 페이지에는 h1을 두지 않는다.
+ *
+ * 통계(차트 라이브러리, 날짜 선택기)와 관리자(일부 사용자만 씀) 화면은 메인 청크에서 떼어 들어갈 때 불러온다.
+ * 로딩 표시는 `AppLayout`의 `Suspense`가 맡는다.
  */
 export const routes: RouteObject[] = [
   {
@@ -26,10 +28,14 @@ export const routes: RouteObject[] = [
             element: <DashboardPage />,
             handle: { title: "메인" },
           },
-          { path: "stats", element: <StatsPage />, handle: { title: "통계" } },
+          {
+            path: "stats",
+            Component: lazy(() => import("./features/stats/StatsPage")),
+            handle: { title: "통계" },
+          },
           {
             path: "admin",
-            element: <AdminPage />,
+            Component: lazy(() => import("./features/admin/AdminPage")),
             handle: { title: "관리자" },
           },
           {

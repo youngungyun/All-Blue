@@ -22,6 +22,30 @@ describe("routes", () => {
     expect(heading).toBeDefined();
   });
 
+  it.each([
+    ["/stats", "해양생물 수거 기록"],
+    ["/admin", "연결 상태 타임라인"],
+  ])(
+    "%s 화면 코드를 불러온 뒤 내용을 보여 주고 메뉴는 그대로 둔다",
+    async (path, cardTitle) => {
+      // given
+      renderRoutes(routes, { route: path });
+
+      // when
+      // 지연 로딩하는 화면이라 코드를 읽는 시간만큼 기본 대기 시간보다 넉넉히 기다린다.
+      const card = await screen.findByRole(
+        "heading",
+        { level: 2, name: cardTitle },
+        { timeout: 10_000 },
+      );
+
+      // then
+      expect(card).toBeDefined();
+      expect(screen.getByRole("navigation", { name: "주 메뉴" })).toBeDefined();
+    },
+    15_000,
+  );
+
   it("없는 경로면 레이아웃 안에 404 화면을 렌더한다", async () => {
     // given
     renderRoutes(routes, { route: "/unknown" });

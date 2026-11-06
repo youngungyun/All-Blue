@@ -1,4 +1,6 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { lazy } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderRoutes } from "../test/render";
 import RouteError from "./RouteError";
@@ -49,5 +51,30 @@ describe("RouteError", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("화면을 표시하지 못했습니다");
     expect(alert.textContent).not.toContain("404");
+  });
+
+  it("화면 코드를 불러오지 못하면 오류 내용 없이 새로고침 버튼을 보여 주고, 누르면 새로고침한다", async () => {
+    // given
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const user = userEvent.setup();
+    const onReload = vi.fn();
+    const MissingChunk = lazy(() =>
+      Promise.reject<{ default: () => null }>(new Error("청크 없음")),
+    );
+    renderRoutes([
+      {
+        path: "/",
+        element: <MissingChunk />,
+        errorElement: <RouteError onReload={onReload} />,
+      },
+    ]);
+    const alert = await screen.findByRole("alert");
+
+    // when
+    await user.click(screen.getByRole("button", { name: "새로고침" }));
+
+    // then
+    expect(alert.textContent).not.toContain("청크 없음");
+    expect(onReload).toHaveBeenCalledOnce();
   });
 });
