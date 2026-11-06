@@ -18,6 +18,7 @@ import Card from "../../components/Card";
 import QueryBoundary from "../../components/QueryBoundary";
 import Skeleton from "../../components/Skeleton";
 import SegmentedControl from "../../components/ui/SegmentedControl";
+import { increased, useChangeCount } from "../../hooks/useChangeCount";
 import { sumSpeciesCounts } from "../../lib/collections";
 import { formatCount } from "../../lib/format";
 import { SPECIES_LABEL } from "../../lib/labels";
@@ -55,6 +56,7 @@ const AXIS_TICK = { fill: "var(--color-fg-muted)", fontSize: 12 };
 /**
  * 날짜별 수거 추이 꺾은선 그래프(Recharts). Figma 통계 "수거 추이"(67:1750)
  *
+ * 새 수거로 합계가 늘면 카드 배경이 잠시 강조된다.
  * 그래프는 스크린 리더에서 숨기고, 기간 합계를 보이지 않는 글자로 둬서 숫자를 읽을 수 있게 한다.
  */
 export default function CollectionTrendCard({
@@ -63,11 +65,17 @@ export default function CollectionTrendCard({
   className,
 }: CollectionTrendCardProps) {
   const trend = useCollectionTrend(range);
+  // 기간을 바꿔 다른 데이터를 볼 때는 돌지 않는다.
+  const highlightCount = useChangeCount(
+    trend.data && sumSpeciesCounts(trend.data.days).total,
+    { scope: range, isChanged: increased },
+  );
 
   return (
     <Card
       title="수거 추이"
       className={className}
+      highlightCount={highlightCount}
       actions={
         <SegmentedControl
           label="추이 기간"

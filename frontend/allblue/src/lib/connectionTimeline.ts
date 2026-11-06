@@ -10,6 +10,10 @@ export type SegmentBar = {
   start: string;
   /** 진행 중인 구간이면 구간 끝(`window_end`) */
   end: string;
+  /** 지금도 이어지고 있는 구간인지 */
+  ongoing: boolean;
+  /** 이어진 시간(ms). 진행 중이면 창 끝(`window_end`)까지 */
+  durationMs: number;
   leftPercent: number;
   widthPercent: number;
 };
@@ -31,6 +35,7 @@ function clampPercent(value: number): number {
 
 /**
  * 타임라인 구간을 막대 위치로 바꾼다. 창 밖으로 나간 부분은 잘라 내고, 폭이 0인 구간은 뺀다.
+ * 진행 중인 구간은 폭이 0이어도 남긴다. 방금 시작했을 뿐이고 시간이 지나면 늘어난다.
  */
 export function segmentBars(
   timeline: ConnectionTimelineResponse,
@@ -47,7 +52,7 @@ export function segmentBars(
       ((toEpochMs(segment.start) - windowStart) / span) * 100,
     );
     const right = clampPercent(((toEpochMs(end) - windowStart) / span) * 100);
-    if (!(right > left)) {
+    if (segment.end !== null && !(right > left)) {
       return [];
     }
     return [
@@ -55,6 +60,8 @@ export function segmentBars(
         state: segment.state,
         start: segment.start,
         end,
+        ongoing: segment.end === null,
+        durationMs: toEpochMs(end) - toEpochMs(segment.start),
         leftPercent: left,
         widthPercent: right - left,
       },
@@ -91,13 +98,38 @@ export function connectionRuns(
 }
 
 /**
- * 눈금의 가로 위치(%). 눈금은 같은 간격이라 첫 눈금이 0, 마지막이 100이다.
+ * 시각의 가로 위치(%). 시작이 0, 끝이 100이다.
  *
- * @param index 눈금 순서(0부터)
- * @param count 눈금 수(양 끝 포함). 2 이상
+ * @returns 구간 길이가 0이면 0
  */
-export function tickPercent(index: number, count: number): number {
-  return (index / (count - 1)) * 100;
+export function timePercent(
+  timeMs: number,
+  startMs: number,
+  endMs: number,
+): number {
+  return endMs > startMs ? ((timeMs - startMs) / (endMs - startMs)) * 100 : 0;
+}
+
+/**
+ * 구간 안의 정시·정분 눈금 시각(ms). 눈금 글자는 초를 쓰지 않으므로, 글자와 위치가 어긋나지 않게 딱 떨어지는 시각에만 찍는다.
+ * KST 오프셋은 정시 단위라 1시간 이하 간격은 에포크 기준으로 나눠도 KST 정시·정분과 같다.
+ *
+ * @param stepMs 눈금 간격(ms). 1시간 이하
+ */
+export function alignedTicks(
+  startMs: number,
+  endMs: number,
+  stepMs: number,
+): number[] {
+  const ticks: number[] = [];
+  for (
+    let tick = Math.ceil(startMs / stepMs) * stepMs;
+    tick <= endMs;
+    tick += stepMs
+  ) {
+    ticks.push(tick);
+  }
+  return ticks;
 }
 
 /**

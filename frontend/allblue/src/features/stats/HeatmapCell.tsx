@@ -46,7 +46,8 @@ export default function HeatmapCell({
           className={cn(
             // 모바일 칸은 9px 남짓이라 4px 모서리면 동그랗게 보여 덜 둥글게 한다.
             // 한 줄 배치(데스크톱 미만)는 정사각형, 데스크톱은 칸(td)에 꽉 차게 붙어 카드 높이를 채운다. td 안에서 h-full은 높이를 받지 못한다.
-            "block aspect-square w-full cursor-pointer rounded-xs tablet:rounded-cell desktop:absolute desktop:inset-0 desktop:aspect-auto",
+            // 눌러도 동작이 없는 칸이라, 버튼에 붙는 손가락 커서를 쓰지 않는다.
+            "block aspect-square w-full cursor-default rounded-xs tablet:rounded-cell desktop:absolute desktop:inset-0 desktop:aspect-auto",
             level === null
               ? "border border-dashed border-border"
               : HEAT_LEVEL_CLASS[level],

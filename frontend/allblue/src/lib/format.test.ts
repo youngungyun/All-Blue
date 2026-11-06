@@ -4,6 +4,7 @@ import {
   formatDegrees,
   formatDepth,
   formatDuration,
+  formatDurationTwoUnits,
   formatRatioPercent,
 } from "./format";
 
@@ -78,5 +79,34 @@ describe("formatDuration", () => {
     // then
     expect(formatDuration(-1)).toBe("-");
     expect(formatDuration(Number.NaN)).toBe("-");
+  });
+});
+
+describe("formatDurationTwoUnits", () => {
+  it("초, 분과 초, 시간과 분으로 최대 2개 단위까지 쓴다", () => {
+    // given
+    const values = [0, 12_000, 2_592_000, 6_849_000];
+
+    // when
+    const texts = values.map(formatDurationTwoUnits);
+
+    // then
+    expect(texts).toEqual(["0초", "12초", "43분 12초", "1시간 54분"]);
+  });
+
+  it("뒤 단위가 0이면 뺀다", () => {
+    // given
+    // when
+    // then
+    expect(formatDurationTwoUnits(120_000)).toBe("2분");
+    expect(formatDurationTwoUnits(3_600_000)).toBe("1시간");
+  });
+
+  it("음수나 숫자가 아니면 -를 보여 준다", () => {
+    // given
+    // when
+    // then
+    expect(formatDurationTwoUnits(-1)).toBe("-");
+    expect(formatDurationTwoUnits(Number.NaN)).toBe("-");
   });
 });

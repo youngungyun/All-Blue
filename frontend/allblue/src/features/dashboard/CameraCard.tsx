@@ -93,9 +93,11 @@ export default function CameraCard({
           )}
         />
 
-        <div className="absolute right-3 bottom-3">
-          <DepthChip />
-        </div>
+        {hasPicture && (
+          <div className="absolute right-3 bottom-3">
+            <DepthChip />
+          </div>
+        )}
 
         <div className="absolute top-3 left-3">
           {status === "live" && !paused && (
@@ -161,7 +163,7 @@ export default function CameraCard({
   );
 }
 
-/** 영상 위 현재 수심. 0.5초마다 바뀌는 값이라 이 표시만 store를 구독한다. */
+/** 영상 위 현재 수심. 영상이 나올 때만 보인다. 0.5초마다 바뀌는 값이라 이 표시만 store를 구독한다. */
 function DepthChip() {
   const depth = useRobotStateStore((state) => state.latest?.depth_m ?? null);
   return <span className={OVERLAY_CHIP}>수심 {formatDepth(depth)}</span>;

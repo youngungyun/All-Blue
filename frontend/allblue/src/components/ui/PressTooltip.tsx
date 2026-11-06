@@ -1,6 +1,7 @@
 import { Tooltip } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent, ReactElement, ReactNode } from "react";
+import { cn } from "../../lib/cn";
 
 type PressTooltipProps = {
   /** 툴팁 내용 */
@@ -9,6 +10,8 @@ type PressTooltipProps = {
   children: ReactElement;
   /** 트리거 기준 위치. 기본값 `"bottom"` */
   side?: "top" | "bottom";
+  /** 내용 상자의 모양 */
+  contentClassName?: string;
 };
 
 /** 이만큼 누르고 있어야 연다. 짧게 건드리거나 스크롤을 시작할 때 깜빡이지 않게 한다. */
@@ -24,6 +27,7 @@ export default function PressTooltip({
   content,
   children,
   side = "bottom",
+  contentClassName,
 }: PressTooltipProps) {
   const [open, setOpen] = useState(false);
   const pressTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -72,7 +76,10 @@ export default function PressTooltip({
           side={side}
           sideOffset={6}
           collisionPadding={16}
-          className="z-50 max-w-80 rounded-popover border border-border bg-surface px-3 py-2 text-label text-fg shadow-popover data-[state=closed]:animate-fade-out data-[state=delayed-open]:animate-fade-in data-[state=instant-open]:animate-fade-in"
+          className={cn(
+            "z-50 max-w-80 rounded-popover border border-border bg-surface px-3 py-2 text-label text-fg shadow-popover data-[state=closed]:animate-fade-out data-[state=delayed-open]:animate-fade-in data-[state=instant-open]:animate-fade-in",
+            contentClassName,
+          )}
         >
           {content}
         </Tooltip.Content>

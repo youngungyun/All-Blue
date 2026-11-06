@@ -109,6 +109,29 @@ describe("CameraCard", () => {
     expect(screen.getByRole("img", { name: "영상 연결 중" })).toBeDefined();
   });
 
+  it("영상을 불러오는 중이거나 연결에 실패하면 수심을 보여 주지 않는다", async () => {
+    // given
+    act(() =>
+      useRobotStateStore.getState().receive({
+        ts: "2026-10-19T09:35:00.000+09:00",
+        depth_m: 12.44,
+        q: null,
+        rc: "stop",
+      }),
+    );
+    mediaServer(404);
+
+    // when
+    renderCard();
+    const connecting = screen.queryByText(/^수심/);
+    await advance();
+
+    // then
+    expect(connecting).toBeNull();
+    expect(badge()).toBe("끊김");
+    expect(screen.queryByText(/^수심/)).toBeNull();
+  });
+
   it("프레임이 들어오면 정상 배지와 LIVE, 현재 수심을 보여 준다", async () => {
     // given
     mediaServer();

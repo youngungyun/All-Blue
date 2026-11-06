@@ -1,7 +1,9 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { useQueryClient } from "@tanstack/react-query";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { invalidateConnectionHistory } from "../../api/connections";
 import { server } from "../../mocks/server";
 import { renderWithProviders } from "../../test/render";
 import AdminPage from "./AdminPage";
@@ -13,7 +15,24 @@ function metric(name: string): string | null {
   return screen.getByText(name).nextElementSibling?.textContent ?? null;
 }
 
+/** 타임라인 툴팁의 줄별 글자 */
+function tooltipLines(tooltip: HTMLElement): (string | null)[] {
+  return Array.from(
+    tooltip.querySelectorAll("span"),
+    (line) => line.textContent,
+  );
+}
+
+/** 시계를 멈춘다. 타임라인 창이 밀리지 않아 양 끝 눈금 수가 흔들리지 않는다. 타이머는 그대로 돈다. */
+function freezeClock() {
+  vi.useFakeTimers({ toFake: ["Date"] });
+}
+
 describe("AdminPage", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("연결 상태 요약 지표 4개를 보여 준다", async () => {
     // given
     // when
@@ -53,6 +72,56 @@ describe("AdminPage", () => {
     expect(metric("평균 / 최대 끊김 시간")).toBe("-");
   });
 
+  it("연결 이벤트로 요약 값이 바뀌면 카드 배경 강조가 돈다", async () => {
+    // given
+    const user = userEvent.setup();
+    const body = (count: number) => ({
+      uptime_ratio: 0.9,
+      disconnect_count: count,
+      avg_disconnect_ms: 1000,
+      max_disconnect_ms: 1000,
+      last_disconnect: null,
+    });
+    let count = 1;
+    server.use(
+      http.get(`${BASE}/api/connections/summary`, () =>
+        HttpResponse.json(body(count)),
+      ),
+    );
+    function Refetch() {
+      const queryClient = useQueryClient();
+      return (
+        <button
+          type="button"
+          onClick={() => invalidateConnectionHistory(queryClient)}
+        >
+          새 이벤트
+        </button>
+      );
+    }
+    renderWithProviders(
+      <>
+        <AdminPage />
+        <Refetch />
+      </>,
+    );
+    await screen.findByText("가동률");
+    const highlight = () =>
+      screen
+        .getByRole("heading", { name: "연결 상태 요약" })
+        .closest("section")
+        ?.querySelector(".animate-highlight-fade") ?? null;
+    const afterLoad = highlight();
+
+    // when
+    count = 2;
+    await user.click(screen.getByRole("button", { name: "새 이벤트" }));
+
+    // then
+    expect(afterLoad).toBeNull();
+    await waitFor(() => expect(highlight()).not.toBeNull());
+  });
+
   it("상태가 이어진 구간을 최신순으로, 상태·지속 시간·기간 순서로 보여 준다", async () => {
     // given
     // when
@@ -70,11 +139,13 @@ describe("AdminPage", () => {
       );
     expect(rows).toEqual([
       ["정상", "4시간 35분", "10-19 05:56:15 ~ 진행 중"],
-      ["끊김", "43분", "10-19 05:13:03 ~ 10-19 05:56:15"],
-      ["정상", "41분", "10-19 04:32:00 ~ 10-19 05:13:03"],
+      ["끊김", "43분 12초", "10-19 05:13:03 ~ 10-19 05:56:15"],
+      ["정상", "41분 3초", "10-19 04:32:00 ~ 10-19 05:13:03"],
     ]);
     expect(
-      screen.getByLabelText("끊김 · 10-19 05:13:03 ~ 10-19 05:56:15"),
+      screen.getByLabelText(
+        "끊김 · 10-19 05:13:03 ~ 10-19 05:56:15 · 43분 12초",
+      ),
     ).toBeDefined();
   });
 
@@ -83,16 +154,122 @@ describe("AdminPage", () => {
     const user = userEvent.setup();
     renderWithProviders(<AdminPage />);
     const bar = await screen.findByLabelText(
-      "끊김 · 10-19 05:13:03 ~ 10-19 05:56:15",
+      "끊김 · 10-19 05:13:03 ~ 10-19 05:56:15 · 43분 12초",
     );
 
     // when
     await user.pointer({ keys: "[TouchA>]", target: bar });
 
     // then
-    expect((await screen.findByRole("tooltip")).textContent).toBe(
-      "끊김 · 10-19 05:13:03 ~ 10-19 05:56:15",
+    expect(tooltipLines(await screen.findByRole("tooltip"))).toEqual([
+      "끊김",
+      "10-19 05:13:03 ~ 10-19 05:56:15",
+      "43분 12초",
+    ]);
+  });
+
+  it("진행 중인 구간의 툴팁은 끝 시각 대신 진행 중과 지속 시간을 보여 준다", async () => {
+    // given
+    const user = userEvent.setup();
+    renderWithProviders(<AdminPage />);
+    const bar = await screen.findByLabelText(
+      "정상 · 10-19 05:56:15 ~ 진행 중 · 4시간 35분",
     );
+
+    // when
+    await user.pointer({ keys: "[TouchA>]", target: bar });
+
+    // then
+    expect(tooltipLines(await screen.findByRole("tooltip"))).toEqual([
+      "정상",
+      "10-19 05:56:15 ~ 진행 중",
+      "4시간 35분",
+    ]);
+  });
+
+  it("확대 버튼을 누르면 대화상자가 열리고 닫기로 닫힌다", async () => {
+    // given
+    freezeClock();
+    const user = userEvent.setup();
+    renderWithProviders(<AdminPage />);
+
+    // when
+    await user.click(
+      await screen.findByRole("button", { name: "확대해서 보기" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "연결 상태 타임라인",
+    });
+    const ticks = within(dialog).getAllByText(/^\d{2}:\d{2}$/);
+    await user.click(within(dialog).getByRole("button", { name: "닫기" }));
+
+    // then
+    expect(ticks).toHaveLength(36);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("확대 대화상자에서 표시 범위를 바꾸면 눈금 간격이 바뀐다", async () => {
+    // given
+    freezeClock();
+    const user = userEvent.setup();
+    renderWithProviders(<AdminPage />);
+    await user.click(
+      await screen.findByRole("button", { name: "확대해서 보기" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    const ticks = () => within(dialog).getAllByText(/^\d{2}:\d{2}$/).length;
+    const range = within(dialog).getByRole("radiogroup", { name: "표시 범위" });
+
+    // when
+    const oneHour = ticks();
+    await user.click(within(range).getByRole("radio", { name: "10분" }));
+
+    // then
+    expect(oneHour).toBe(36);
+    expect(
+      within(range)
+        .getAllByRole("radio")
+        .map((radio) => radio.textContent),
+    ).toEqual(["1시간", "10분"]);
+    expect(ticks()).toBe(361);
+  });
+
+  it("대화상자 안의 구간을 눌러도 닫히지 않는다", async () => {
+    // given
+    const user = userEvent.setup();
+    renderWithProviders(<AdminPage />);
+
+    // when
+    await user.click(
+      await screen.findByRole("button", { name: "확대해서 보기" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByLabelText(
+        "끊김 · 10-19 05:13:03 ~ 10-19 05:56:15 · 43분 12초",
+      ),
+    );
+
+    // then
+    expect(screen.getByRole("dialog")).toBe(dialog);
+    expect(dialog.textContent).toContain(
+      "좌우로 스크롤하고, 구간에 마우스를 올리거나 꾹 누르면",
+    );
+  });
+
+  it("타임라인 구간을 눌러도 확대 대화상자가 열리지 않는다", async () => {
+    // given
+    const user = userEvent.setup();
+    renderWithProviders(<AdminPage />);
+    const bar = await screen.findByLabelText(
+      "끊김 · 10-19 05:13:03 ~ 10-19 05:56:15 · 43분 12초",
+    );
+
+    // when
+    await user.click(bar);
+
+    // then
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("연결 기록이 없으면 빈 상태를 보여 준다", async () => {
@@ -116,7 +293,7 @@ describe("AdminPage", () => {
     ).toBeDefined();
   });
 
-  it("타임라인을 불러오지 못하면 ProblemDetails를 보여 준다", async () => {
+  it("타임라인을 불러오지 못하면 서버 오류 내용 없이 안내를 보여 준다", async () => {
     // given
     server.use(
       http.get(`${BASE}/api/connections/timeline`, () =>
@@ -131,9 +308,9 @@ describe("AdminPage", () => {
     renderWithProviders(<AdminPage />);
 
     // then
-    expect((await screen.findByText(/DB 오류/)).textContent).toContain(
-      "HTTP 500",
-    );
+    expect(await screen.findByText("불러오지 못했습니다")).toBeDefined();
+    expect(screen.queryByText(/DB 오류/)).toBeNull();
+    expect(screen.queryByText(/HTTP 500/)).toBeNull();
   });
 
   it("리플레이 슬라이더로 옮기면 그 시각의 수심과 RC 명령을 보여 준다", async () => {

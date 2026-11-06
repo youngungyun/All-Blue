@@ -9,7 +9,13 @@ import QueryBoundary from "../../components/QueryBoundary";
 import Skeleton from "../../components/Skeleton";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import { cn } from "../../lib/cn";
-import { HEAT_LEVEL_CLASS, heatmapRows, heatMax } from "../../lib/heatmap";
+import { increased, useChangeCount } from "../../hooks/useChangeCount";
+import {
+  HEAT_LEVEL_CLASS,
+  heatmapRows,
+  heatMax,
+  heatTotal,
+} from "../../lib/heatmap";
 import HeatmapCell from "./HeatmapCell";
 import { RANGE_OPTIONS, SPECIES_OPTIONS } from "./options";
 import type { SpeciesFilter } from "./useStatsFilters";
@@ -28,6 +34,7 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
  * 시간대(0~23시)별 수거 히트맵. Figma 통계 "시간대별 수거 히트맵"(67:1750)
  *
  * 7일은 날짜별로 7줄, 30일은 세로로 너무 길어지지 않게 와이어프레임처럼 같은 요일·시간대를 더해 요일(월~일) 7줄로 그린다.
+ * 새 수거로 합계가 늘면 카드 배경이 잠시 강조된다.
  * 칸에 마우스를 올리거나 칸을 꾹 누르면 값을 툴팁으로 보여 준다. 30일 칸은 여러 날을 합친 값이라 툴팁에 합계라고 적는다.
  * 라이브러리 없이 표로 그린다. 날짜(요일)가 행 머리글, 시간이 열 머리글이라 스크린 리더가 칸마다 날짜·시간·수를 읽는다.
  * 표는 카드 폭에 맞추고 칸은 정사각형으로 줄인다. 데스크톱(추이 카드와 나란히)에서는 카드 높이를 채운다.
@@ -43,11 +50,17 @@ export default function CollectionHeatmapCard({
     range,
     species === "all" ? null : species,
   );
+  // 기간·종을 바꿔 다른 데이터를 볼 때는 돌지 않는다.
+  const highlightCount = useChangeCount(
+    heatmap.data && heatTotal(heatmap.data.rows),
+    { scope: `${range}:${species}`, isChanged: increased },
+  );
 
   return (
     <Card
       title="시간대별 수거 히트맵"
       className={className}
+      highlightCount={highlightCount}
       actions={
         <>
           <SegmentedControl
