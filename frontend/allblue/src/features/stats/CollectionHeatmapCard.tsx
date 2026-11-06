@@ -1,9 +1,6 @@
 import { Tooltip } from "radix-ui";
 import { useCollectionHeatmap } from "../../api/collections";
-import type {
-  CollectionHeatmapResponse,
-  StatsRange,
-} from "../../api/collections";
+import type { CollectionHeatmapResponse } from "../../api/collections";
 import Card from "../../components/Card";
 import QueryBoundary from "../../components/QueryBoundary";
 import Skeleton from "../../components/Skeleton";
@@ -18,15 +15,7 @@ import {
 } from "../../lib/heatmap";
 import HeatmapCell from "./HeatmapCell";
 import { RANGE_OPTIONS, SPECIES_OPTIONS } from "./options";
-import type { SpeciesFilter } from "./useStatsFilters";
-
-type CollectionHeatmapCardProps = {
-  range: StatsRange;
-  onRangeChange: (range: StatsRange) => void;
-  species: SpeciesFilter;
-  onSpeciesChange: (species: SpeciesFilter) => void;
-  className?: string;
-};
+import { useHeatmapFilters } from "./useStatsFilters";
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
@@ -39,13 +28,9 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
  * 라이브러리 없이 표로 그린다. 날짜(요일)가 행 머리글, 시간이 열 머리글이라 스크린 리더가 칸마다 날짜·시간·수를 읽는다.
  * 표는 카드 폭에 맞추고 칸은 정사각형으로 줄인다. 데스크톱(추이 카드와 나란히)에서는 카드 높이를 채운다.
  */
-export default function CollectionHeatmapCard({
-  range,
-  onRangeChange,
-  species,
-  onSpeciesChange,
-  className,
-}: CollectionHeatmapCardProps) {
+export default function CollectionHeatmapCard() {
+  const [{ heatmapRange: range, heatmapSpecies: species }, setFilters] =
+    useHeatmapFilters();
   const heatmap = useCollectionHeatmap(
     range,
     species === "all" ? null : species,
@@ -59,7 +44,6 @@ export default function CollectionHeatmapCard({
   return (
     <Card
       title="시간대별 수거 히트맵"
-      className={className}
       highlightCount={highlightCount}
       actions={
         <>
@@ -67,13 +51,13 @@ export default function CollectionHeatmapCard({
             label="히트맵 종"
             value={species}
             options={SPECIES_OPTIONS}
-            onChange={onSpeciesChange}
+            onChange={(heatmapSpecies) => void setFilters({ heatmapSpecies })}
           />
           <SegmentedControl
             label="히트맵 기간"
             value={range}
             options={RANGE_OPTIONS}
-            onChange={onRangeChange}
+            onChange={(heatmapRange) => void setFilters({ heatmapRange })}
           />
         </>
       }
