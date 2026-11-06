@@ -7,6 +7,14 @@ import type { ServerLink } from "../stores/connectionStore";
 /** 상태 배지 색. `index.css`의 `ok`·`warn`·`bad`·`unknown` 토큰과 같다. */
 export type StatusTone = "ok" | "warn" | "bad" | "unknown";
 
+/** 상태 색 → 점·막대 배경 클래스. 배지 점과 연결 상태 타임라인 막대가 같은 색을 쓴다. */
+export const TONE_DOT_CLASS: Record<StatusTone, string> = {
+  ok: "bg-ok",
+  warn: "bg-warn",
+  bad: "bg-bad",
+  unknown: "bg-unknown",
+};
+
 /** 배지에 그릴 색과 글자. 색만으로 구분하지 않도록 글자를 항상 함께 쓴다. */
 export type StatusView = { tone: StatusTone; label: string };
 
@@ -42,6 +50,18 @@ export const RC_COMMAND_CHIPS: { command: RcCommand; label: string }[] = [
   { command: "up", label: "상승" },
   { command: "down", label: "하강" },
 ];
+
+/**
+ * RC 명령의 표시 이름.
+ *
+ * @returns 칩에 없는 명령(`no_signal`)이면 `"RC 신호 없음"`
+ */
+export function rcLabel(command: RcCommand): string {
+  return (
+    RC_COMMAND_CHIPS.find((chip) => chip.command === command)?.label ??
+    "RC 신호 없음"
+  );
+}
 
 /** 카메라 영상 상태 → 배지. Figma 상태 정의(2:2)의 "영상 스트리밍" */
 export const VIDEO_STATUS_VIEW: Record<VideoStatus, StatusView> = {

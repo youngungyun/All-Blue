@@ -9,8 +9,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.ssafy.allblue.common.domain.ConnectionState;
 import com.ssafy.allblue.connection.entity.ConnectionEvent;
-import com.ssafy.allblue.connection.entity.ConnectionEvent.State;
 
 class ConnectionEventSegmentBuilderTest {
 
@@ -26,32 +26,32 @@ class ConnectionEventSegmentBuilderTest {
 
 		// then
 		assertThat(segments).containsExactly(
-			new ConnectionEventSegment(State.UNKNOWN, FROM, null));
+			new ConnectionEventSegment(ConnectionState.UNKNOWN, FROM, null));
 	}
 
 	@DisplayName("이벤트는 없고 직전 이벤트만 있으면 그 상태로 from부터 진행 중인 구간 하나를 만든다.")
 	@Test
 	void buildsSegmentWithBeforeStateWhenNoEvents() {
 		// given
-		var before = ConnectionEvent.of(FROM.minusSeconds(3600), State.NORMAL);
+		var before = ConnectionEvent.of(FROM.minusSeconds(3600), ConnectionState.NORMAL);
 
 		// when
 		var segments = builder.build(List.of(), Optional.of(before), FROM);
 
 		// then
 		assertThat(segments).containsExactly(
-			new ConnectionEventSegment(State.NORMAL, FROM, null));
+			new ConnectionEventSegment(ConnectionState.NORMAL, FROM, null));
 	}
 
 	@DisplayName("이벤트 시각을 경계로 구간이 나뉘고 마지막 구간만 end가 null이다.")
 	@Test
 	void splitsSegmentsAtEachEvent() {
 		// given
-		var before = ConnectionEvent.of(FROM.minusSeconds(60), State.DISCONNECTED);
+		var before = ConnectionEvent.of(FROM.minusSeconds(60), ConnectionState.DISCONNECTED);
 		var events = List.of(
-			ConnectionEvent.of(FROM.plusSeconds(10), State.NORMAL),
-			ConnectionEvent.of(FROM.plusSeconds(20), State.DELAYED),
-			ConnectionEvent.of(FROM.plusSeconds(30), State.DISCONNECTED)
+			ConnectionEvent.of(FROM.plusSeconds(10), ConnectionState.NORMAL),
+			ConnectionEvent.of(FROM.plusSeconds(20), ConnectionState.DELAYED),
+			ConnectionEvent.of(FROM.plusSeconds(30), ConnectionState.DISCONNECTED)
 		);
 
 		// when
@@ -59,10 +59,10 @@ class ConnectionEventSegmentBuilderTest {
 
 		// then
 		assertThat(segments).containsExactly(
-			new ConnectionEventSegment(State.DISCONNECTED, FROM, FROM.plusSeconds(10)),
-			new ConnectionEventSegment(State.NORMAL, FROM.plusSeconds(10), FROM.plusSeconds(20)),
-			new ConnectionEventSegment(State.DELAYED, FROM.plusSeconds(20), FROM.plusSeconds(30)),
-			new ConnectionEventSegment(State.DISCONNECTED, FROM.plusSeconds(30), null)
+			new ConnectionEventSegment(ConnectionState.DISCONNECTED, FROM, FROM.plusSeconds(10)),
+			new ConnectionEventSegment(ConnectionState.NORMAL, FROM.plusSeconds(10), FROM.plusSeconds(20)),
+			new ConnectionEventSegment(ConnectionState.DELAYED, FROM.plusSeconds(20), FROM.plusSeconds(30)),
+			new ConnectionEventSegment(ConnectionState.DISCONNECTED, FROM.plusSeconds(30), null)
 		);
 	}
 
@@ -71,15 +71,15 @@ class ConnectionEventSegmentBuilderTest {
 	void fillsLeadingGapWithUnknownWhenNoBefore() {
 		// given
 		var events = List.of(
-			ConnectionEvent.of(FROM.plusSeconds(10), State.NORMAL));
+			ConnectionEvent.of(FROM.plusSeconds(10), ConnectionState.NORMAL));
 
 		// when
 		var segments = builder.build(events, Optional.empty(), FROM);
 
 		// then
 		assertThat(segments).containsExactly(
-			new ConnectionEventSegment(State.UNKNOWN, FROM, FROM.plusSeconds(10)),
-			new ConnectionEventSegment(State.NORMAL, FROM.plusSeconds(10), null)
+			new ConnectionEventSegment(ConnectionState.UNKNOWN, FROM, FROM.plusSeconds(10)),
+			new ConnectionEventSegment(ConnectionState.NORMAL, FROM.plusSeconds(10), null)
 		);
 	}
 
@@ -87,15 +87,15 @@ class ConnectionEventSegmentBuilderTest {
 	@Test
 	void skipsZeroLengthSegmentWhenFirstEventIsAtFrom() {
 		// given
-		var before = ConnectionEvent.of(FROM.minusSeconds(60), State.DISCONNECTED);
-		var events = List.of(ConnectionEvent.of(FROM, State.NORMAL));
+		var before = ConnectionEvent.of(FROM.minusSeconds(60), ConnectionState.DISCONNECTED);
+		var events = List.of(ConnectionEvent.of(FROM, ConnectionState.NORMAL));
 
 		// when
 		var segments = builder.build(events, Optional.of(before), FROM);
 
 		// then
 		assertThat(segments).containsExactly(
-			new ConnectionEventSegment(State.NORMAL, FROM, null));
+			new ConnectionEventSegment(ConnectionState.NORMAL, FROM, null));
 	}
 
 	@DisplayName("같은 시각의 이벤트가 연달아 오면 길이 0인 구간을 만들지 않고 마지막 이벤트의 상태가 남는다.")
@@ -103,8 +103,8 @@ class ConnectionEventSegmentBuilderTest {
 	void keepsLastStateWhenEventsShareSameTime() {
 		// given
 		var events = List.of(
-			ConnectionEvent.of(FROM.plusSeconds(10), State.DELAYED),
-			ConnectionEvent.of(FROM.plusSeconds(10), State.NORMAL)
+			ConnectionEvent.of(FROM.plusSeconds(10), ConnectionState.DELAYED),
+			ConnectionEvent.of(FROM.plusSeconds(10), ConnectionState.NORMAL)
 		);
 
 		// when
@@ -112,8 +112,8 @@ class ConnectionEventSegmentBuilderTest {
 
 		// then
 		assertThat(segments).containsExactly(
-			new ConnectionEventSegment(State.UNKNOWN, FROM, FROM.plusSeconds(10)),
-			new ConnectionEventSegment(State.NORMAL, FROM.plusSeconds(10), null)
+			new ConnectionEventSegment(ConnectionState.UNKNOWN, FROM, FROM.plusSeconds(10)),
+			new ConnectionEventSegment(ConnectionState.NORMAL, FROM.plusSeconds(10), null)
 		);
 	}
 
@@ -122,9 +122,9 @@ class ConnectionEventSegmentBuilderTest {
 	void segmentsAreContiguous() {
 		// given
 		var events = List.of(
-			ConnectionEvent.of(FROM.plusSeconds(5), State.DELAYED),
-			ConnectionEvent.of(FROM.plusSeconds(9), State.DISCONNECTED),
-			ConnectionEvent.of(FROM.plusSeconds(15), State.NORMAL)
+			ConnectionEvent.of(FROM.plusSeconds(5), ConnectionState.DELAYED),
+			ConnectionEvent.of(FROM.plusSeconds(9), ConnectionState.DISCONNECTED),
+			ConnectionEvent.of(FROM.plusSeconds(15), ConnectionState.NORMAL)
 		);
 
 		// when

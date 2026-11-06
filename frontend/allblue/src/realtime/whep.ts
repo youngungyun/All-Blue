@@ -4,7 +4,7 @@
  * - `connecting`: 미디어 서버에 붙는 중(첫 프레임 전)
  * - `live`: 새 프레임이 들어오고 있음
  * - `stalled`: 연결은 살아 있지만 새 프레임이 2초 넘게 없음(Figma "영상 정지")
- * - `failed`: 연결 실패·끊김. 잠시 뒤 다시 붙는다.
+ * - `failed`: 연결 실패·끊김. 일정 간격으로 다시 붙으며, 다시 붙는 동안에도 `failed`를 유지하다가 첫 프레임이 들어오면 `live`가 된다.
  * - `unsupported`: 브라우저가 WebRTC를 지원하지 않음. 다시 붙지 않는다.
  *
  * @see docs/communication_spec.md "카메라 영상 실시간 스트리밍 명세서"
@@ -42,9 +42,18 @@ type WhepOptions = {
   onStream: (stream: MediaStream | null) => void;
   /** 기본값은 `new RTCPeerConnection`. 브라우저가 지원하지 않으면 null을 돌려준다. */
   createPeerConnection?: () => PeerConnectionLike | null;
+  /** 첫 연결을 언제 시작할지 정한다. 기본값은 브라우저가 한가할 때(`scheduleWhenIdle`). 테스트에서 바꾼다. */
+  scheduleConnect?: ScheduleConnect;
   fetchFn?: typeof fetch;
   now?: () => number;
 };
+
+/**
+ * `run`을 나중에 부르도록 예약한다.
+ *
+ * @returns 예약을 취소하는 함수
+ */
+export type ScheduleConnect = (run: () => void) => () => void;
 
 /** 열린 영상 연결을 다루는 손잡이 */
 export type WhepHandle = {
@@ -68,29 +77,54 @@ export const RETRY_MAX_MS = 10_000;
 const DISCONNECTED_GRACE_MS = 3_000;
 /** 후보 수집(ICE gathering)을 기다리는 최대 시간. 넘으면 모은 후보만으로 보낸다. */
 const ICE_GATHER_TIMEOUT_MS = 2_000;
+/** 브라우저가 계속 바빠도 첫 연결을 이 시간 안에는 시작한다. 관제 화면이라 영상을 오래 미루지 않는다. */
+export const CONNECT_IDLE_TIMEOUT_MS = 1_000;
+
+/**
+ * 브라우저가 한가할 때 `run`을 부른다. `requestIdleCallback`이 없는 브라우저(Safari)는 다음 태스크로 미룬다.
+ *
+ * 첫 `new RTCPeerConnection()`은 메인 스레드를 오래 막을 수 있어서(측정: 약 1초) 첫 화면을 그리는 동안에는 만들지 않는다.
+ */
+export const scheduleWhenIdle: ScheduleConnect = (run) => {
+  if (typeof requestIdleCallback === "function") {
+    const id = requestIdleCallback(run, { timeout: CONNECT_IDLE_TIMEOUT_MS });
+    return () => cancelIdleCallback(id);
+  }
+  const id = setTimeout(run, 0);
+  return () => clearTimeout(id);
+};
 
 const defaultCreatePeerConnection = (): PeerConnectionLike | null =>
   typeof RTCPeerConnection === "undefined"
     ? null
     : new RTCPeerConnection({ bundlePolicy: "max-bundle" });
 
+/** 스트림 경로 기본값. 운영 로봇 카메라가 송출하는 경로다. */
+export const DEFAULT_STREAM_PATH = "robot-cam";
+
 /**
- * 로봇 카메라 WHEP 주소. `VITE_MEDIA_BASE_URL` 뒤에 스트림 경로 `robot-cam`을 붙인다.
+ * 로봇 카메라 WHEP 주소. `VITE_MEDIA_BASE_URL` 뒤에 스트림 경로(`VITE_MEDIA_STREAM_PATH`, 기본 `robot-cam`)를 붙인다.
+ * 같은 미디어 서버를 쓰는 dev 대시보드는 `robot-cam-dev`처럼 다른 경로를 본다.
  *
- * @returns 환경 변수가 없으면 null
+ * @param baseUrl 미디어 서버 주소
+ * @param streamPath 스트림 경로. 비어 있으면 기본값
+ * @returns 미디어 서버 주소가 없으면 null
  */
 export function robotCamWhepUrl(
   baseUrl: string | undefined = import.meta.env.VITE_MEDIA_BASE_URL,
+  streamPath: string | undefined = import.meta.env.VITE_MEDIA_STREAM_PATH,
 ): string | null {
   if (!baseUrl) {
     return null;
   }
-  return `${baseUrl.replace(/\/+$/, "")}/robot-cam/whep`;
+  const path = streamPath?.replace(/^\/+|\/+$/g, "") || DEFAULT_STREAM_PATH;
+  return `${baseUrl.replace(/\/+$/, "")}/${path}/whep`;
 }
 
 /**
  * 미디어 서버에서 카메라 영상을 WHEP로 받아 재생한다(받기 전용).
  *
+ * - 시작: 첫 연결은 첫 화면을 그린 뒤로 미룬다(`scheduleWhenIdle`). 재시도와 네트워크 복구는 미루지 않는다.
  * - 연결: SDP offer를 `POST`(`application/sdp`)하고 201 응답의 answer를 적용한다.
  *   후보는 한꺼번에 보낸다(trickle ICE를 쓰지 않음). 응답의 `Location`은 세션 주소라 닫을 때 `DELETE`한다.
  * - 상태: 재생 여부가 아니라 WebRTC 통계의 디코딩한 프레임 수로 판단한다. 사용자가 일시정지해도 "영상 정지"가 되지 않는다.
@@ -102,6 +136,7 @@ export function openWhep({
   onStatus,
   onStream,
   createPeerConnection = defaultCreatePeerConnection,
+  scheduleConnect = scheduleWhenIdle,
   fetchFn = (input, init) => fetch(input, init),
   now = () => Date.now(),
 }: WhepOptions): WhepHandle {
@@ -179,7 +214,10 @@ export function openWhep({
     }
     const pc = created;
     peer = pc;
-    setStatus("connecting");
+    // 실패한 뒤 다시 붙는 동안에는 "끊김"을 유지한다. 첫 프레임이 들어오면 live가 된다.
+    if (status !== "failed") {
+      setStatus("connecting");
+    }
 
     pc.addTransceiver("video", { direction: "recvonly" });
     pc.addEventListener("track", (event) => {
@@ -282,11 +320,12 @@ export function openWhep({
   }
 
   window.addEventListener("online", handleOnline);
-  void connect();
+  const cancelFirstConnect = scheduleConnect(() => void connect());
 
   return {
     close() {
       closed = true;
+      cancelFirstConnect();
       clearTimeout(retryTimer);
       window.removeEventListener("online", handleOnline);
       teardown();

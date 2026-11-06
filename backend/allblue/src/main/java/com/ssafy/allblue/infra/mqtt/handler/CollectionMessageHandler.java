@@ -1,30 +1,28 @@
 package com.ssafy.allblue.infra.mqtt.handler;
 
 import java.time.Instant;
-import java.util.Locale;
 
 import org.eclipse.paho.mqttv5.common.MqttMessage;
+import org.springframework.core.retry.RetryException;
+import org.springframework.core.retry.RetryTemplate;
 import org.springframework.stereotype.Component;
 
 import com.ssafy.allblue.collection.service.CollectionService;
-import com.ssafy.allblue.common.domain.Species;
+import com.ssafy.allblue.infra.mqtt.MqttPayloadParser;
 import com.ssafy.allblue.infra.mqtt.MqttTopics;
 import com.ssafy.allblue.infra.mqtt.dto.CollectionPayload;
 
-import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.json.JsonMapper;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class CollectionMessageHandler implements MqttMessageHandler {
 
-	private final JsonMapper mapper;
-	private final Validator validator;
+	private final MqttPayloadParser parser;
 	private final CollectionService service;
+	private final RetryTemplate retryTemplate;
 
 	@Override
 	public String topic() {
@@ -33,27 +31,26 @@ public class CollectionMessageHandler implements MqttMessageHandler {
 
 	@Override
 	public void handle(MqttMessage message) {
-		CollectionPayload payload;
-		Species species;
-		try {
-			payload = mapper.readValue(message.getPayload(), CollectionPayload.class);
-			if (!validator.validate(payload).isEmpty()) {
-				throw new IllegalArgumentException();
-			}
-			species = Species.valueOf(payload.species().toUpperCase(Locale.ROOT));
-		} catch (JacksonException | IllegalArgumentException e) {
-			// 토픽 이름만 로그에 출력한다.
-			log.atWarn()
-				.addKeyValue("topic", topic())
-				.log("Mqtt Payload Invalid");
-			return;
-		}
-		service.record(
-			payload.eventId(),
-			Instant.ofEpochMilli(payload.ts()),
-			species,
-			payload.depthM()
-		);
+		parser.parse(topic(), message,
+				CollectionPayload.class)
+			.ifPresent(this::record);
 	}
 
+	/**
+	 * 수거 이벤트 저장 중 예외 발생 시 재시도 하는 메서드
+	 */
+	private void record(CollectionPayload payload) {
+		try {
+			retryTemplate.execute(() -> {
+				service.record(payload.eventId(), Instant.ofEpochMilli(payload.ts()),
+					payload.species(), payload.depthM());
+				return null;
+			});
+		} catch (RetryException e) {
+			log.atError()
+				.addKeyValue("event_id", payload.eventId())
+				.setCause(e.getLastException())
+				.log("Collection Record Failed");
+		}
+	}
 }

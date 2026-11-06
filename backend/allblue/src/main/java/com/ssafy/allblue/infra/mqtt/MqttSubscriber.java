@@ -1,5 +1,6 @@
 package com.ssafy.allblue.infra.mqtt;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -38,6 +39,12 @@ public class MqttSubscriber implements MqttCallback, SmartLifecycle {
 
 	// MQTT 접속 재시도 시간
 	private static final long CONNECT_RETRY_SECONDS = 5;
+
+	// 서버 종료 시 핸들링 스레드를 기다리는 시간
+	private static final long STOP_WAIT_SECONDS = 10L;
+
+	// MQTT 5.0: 0x80 이상의 reason code는 실패를 뜻한다.
+	private static final int SUBACK_FAILURE = 0x80;
 
 	private final MqttClient client;
 	private final MqttConnectionOptions options;
@@ -95,7 +102,7 @@ public class MqttSubscriber implements MqttCallback, SmartLifecycle {
 		}
 		try {
 			client.connect(options);
-		} catch (MqttException e) {
+		} catch (MqttException | RuntimeException e) {
 			log.atWarn()
 				.setCause(e)
 				.log("Mqtt Connect Failed");
@@ -104,24 +111,31 @@ public class MqttSubscriber implements MqttCallback, SmartLifecycle {
 	}
 
 	/**
-	 * 각 토픽 구독
-	 *
-	 * 구독 실패 시 재시도하지 않으므로 ERROR 로그를 남긴다.
+	 * 토픽을 구독한다.
+	 * 실패 시 재시도한다.
 	 */
 	private void subscribe() {
-		var subscriptions = handlers.keySet().stream()
-			.map(topic -> new MqttSubscription(topic, properties.qos()))
-			.toArray(MqttSubscription[]::new);
+		if (!running) {
+			return;
+		}
 		try {
-			client.subscribe(subscriptions);
-			log.atInfo()
-				.addKeyValue("topics", handlers.keySet())
-				.log("Mqtt Subscribed");
-		} catch (MqttException e) {
-			log.atError()
+			var token = client.subscribe(subscriptions());
+			var codes = token.getReasonCodes();
+			if (codes == null || Arrays.stream(codes).allMatch(code -> code < SUBACK_FAILURE)) {
+				log.atInfo()
+					.addKeyValue("topics", handlers.keySet())
+					.log("Mqtt Subscribed");
+				return;
+			}
+			log.atWarn()
+				.addKeyValue("reason_codes", Arrays.toString(codes))
+				.log("Mqtt Subscribe Rejected");
+		} catch (MqttException | RuntimeException e) {
+			log.atWarn()
 				.setCause(e)
 				.log("Mqtt Subscribe Failed");
 		}
+		retrySubscribe();
 	}
 
 	@Override
@@ -163,7 +177,7 @@ public class MqttSubscriber implements MqttCallback, SmartLifecycle {
 		try {
 			handler.handle(message);
 		} catch (RuntimeException e) {
-			log.atWarn()
+			log.atError()
 				.addKeyValue("topic", topic)
 				.setCause(e)
 				.log("Mqtt Message Handling Failed");
@@ -174,6 +188,8 @@ public class MqttSubscriber implements MqttCallback, SmartLifecycle {
 	public void disconnected(MqttDisconnectResponse disconnectResponse) {
 		log.atInfo()
 			.addKeyValue("reason", disconnectResponse.getReasonString())
+			.addKeyValue("return_code", disconnectResponse.getReturnCode())
+			.setCause(disconnectResponse.getException())
 			.log("Mqtt Disconnected");
 	}
 
@@ -202,6 +218,12 @@ public class MqttSubscriber implements MqttCallback, SmartLifecycle {
 			if (client.isConnected()) {
 				client.disconnect();
 			}
+		} catch (MqttException e) {
+			log.atWarn()
+				.setCause(e)
+				.log("Mqtt Disconnect Failed");
+		}
+		try {
 			client.close();
 		} catch (MqttException e) {
 			log.atWarn()
@@ -209,10 +231,44 @@ public class MqttSubscriber implements MqttCallback, SmartLifecycle {
 				.log("Mqtt Close Failed");
 		}
 		executors.values().forEach(ExecutorService::shutdown);
+		awaitExecutors();
 	}
 
 	@Override
 	public boolean isRunning() {
 		return running;
+	}
+
+	private MqttSubscription[] subscriptions() {
+		return handlers.keySet().stream()
+			.map(topic -> new MqttSubscription(topic, properties.qos()))
+			.toArray(MqttSubscription[]::new);
+	}
+
+	private void retrySubscribe() {
+		if (running && client.isConnected()) {
+			connectExecutor.schedule(this::subscribe, CONNECT_RETRY_SECONDS, TimeUnit.SECONDS);
+		}
+	}
+
+	private void awaitExecutors() {
+		long deadline = System.nanoTime()
+			+ TimeUnit.SECONDS.toNanos(STOP_WAIT_SECONDS);
+		for (var entry : executors.entrySet()) {
+			try {
+				long remaining = Math.max(deadline - System.nanoTime(), 0L);
+				if (!entry.getValue().awaitTermination(remaining, TimeUnit.NANOSECONDS)) {
+					var dropped = entry.getValue().shutdownNow().size();
+					log.atWarn()
+						.addKeyValue("topic", entry.getKey())
+						.addKeyValue("dropped", dropped)
+						.log("Mqtt Executor Not Terminated");
+				}
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				executors.values().forEach(ExecutorService::shutdownNow);
+				return;
+			}
+		}
 	}
 }

@@ -77,9 +77,4 @@ public class Collection {
 			.imageKey(imageKey)
 			.build();
 	}
-
-	public void attachImage(String imageKey) {
-		this.imageKey = imageKey;
-	}
-
 }

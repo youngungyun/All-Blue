@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { RobotState } from "../api/robots";
+import { toEpochMs } from "../lib/time";
 
 type RobotStateStore = {
   /** 가장 최근 로봇 상태. 아직 받지 못했으면 null */
@@ -21,7 +22,7 @@ export const useRobotStateStore = create<RobotStateStore>()((set) => ({
   receive: (state) =>
     set((current) =>
       current.latest !== null &&
-      Date.parse(state.ts) <= Date.parse(current.latest.ts)
+      toEpochMs(state.ts) <= toEpochMs(current.latest.ts)
         ? current
         : { latest: state },
     ),

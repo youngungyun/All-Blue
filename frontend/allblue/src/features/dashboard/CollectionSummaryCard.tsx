@@ -1,10 +1,10 @@
-import { useCollectionSummary } from "../../api/collections";
-import type { CollectionSummaryResponse } from "../../api/collections";
+import { SPECIES, useCollectionSummary } from "../../api/collections";
+import type { CollectionSummaryResponse, Species } from "../../api/collections";
 import Card from "../../components/Card";
-import ErrorState from "../../components/ErrorState";
-import LoadingState from "../../components/LoadingState";
-import Skeleton from "../../components/Skeleton";
+import QueryBoundary from "../../components/QueryBoundary";
+import SkeletonRows from "../../components/SkeletonRows";
 import RollingNumber from "../../components/RollingNumber";
+import { increased, useChangeCount } from "../../hooks/useChangeCount";
 import { cn } from "../../lib/cn";
 import { SPECIES_LABEL } from "../../lib/labels";
 
@@ -16,34 +16,34 @@ type CollectionSummaryCardProps = {
  * 오늘·이번 주 수거 요약. Figma 메인 "수거 요약"(67:356)
  *
  * 새 수거가 오면 SSE `collection` 이벤트가 쿼리를 무효화하고, 바뀐 숫자는 위로 올라가며 바뀐다(`RollingNumber`).
+ * 이때 카드 배경도 강조색에서 원래 색으로 돌아온다. 숫자가 늘 때만 돌므로 알림을 꺼도 동작한다.
  * 0건은 빈 상태 문구 대신 0을 그대로 보여 준다(관제 화면에서 "아직 없음"도 정보다).
  */
 export default function CollectionSummaryCard({
   className,
 }: CollectionSummaryCardProps) {
   const summary = useCollectionSummary();
+  // 이번 주 합계로 본다. 오늘 합계는 자정에 0으로 돌아가지만 새 수거가 늘 때는 둘 다 는다.
+  const highlightCount = useChangeCount(summary.data?.this_week.total, {
+    isChanged: increased,
+  });
 
   return (
-    <Card title="수거 요약" className={className}>
-      {summary.isPending ? (
-        <LoadingState
-          skeleton={
-            <div className="flex flex-col gap-3">
-              {Array.from({ length: 4 }, (_, index) => (
-                <Skeleton key={index} className="h-10" />
-              ))}
-            </div>
-          }
-        />
-      ) : summary.isError ? (
-        <ErrorState
-          error={summary.error}
-          onRetry={() => void summary.refetch()}
-          retrying={summary.isFetching}
-        />
-      ) : (
-        <SummaryBody summary={summary.data} />
-      )}
+    <Card
+      title="수거 요약"
+      className={className}
+      highlightCount={highlightCount}
+    >
+      <QueryBoundary
+        query={summary}
+        skeleton={
+          <div className="flex flex-col gap-3">
+            <SkeletonRows count={4} className="h-10" />
+          </div>
+        }
+      >
+        {(data) => <SummaryBody summary={data} />}
+      </QueryBoundary>
     </Card>
   );
 }
@@ -73,7 +73,7 @@ function SummaryBody({ summary }: { summary: CollectionSummaryResponse }) {
             </tr>
           </thead>
           <tbody>
-            {(["starfish", "sea_urchin"] as const).map((species) => (
+            {SPECIES.map((species) => (
               <tr key={species} className="border-b border-border">
                 <th scope="row" className="py-3 text-left font-normal">
                   <SpeciesName species={species} />
@@ -122,7 +122,7 @@ function TotalTile({ label, count }: { label: string; count: number }) {
 }
 
 /** 종 이름. 차트 색 점을 붙이되 색만으로 구분하지 않도록 이름을 함께 쓴다. */
-function SpeciesName({ species }: { species: "starfish" | "sea_urchin" }) {
+function SpeciesName({ species }: { species: Species }) {
   return (
     <span className="inline-flex items-center gap-2">
       <span

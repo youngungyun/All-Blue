@@ -2,19 +2,20 @@ import { useQuery } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { apiGet } from "./client";
 
+/** 로봇 연결 상태 값 목록. 범례와 응답 값 검증에 쓴다. */
+export const CONNECTION_STATES = [
+  "normal",
+  "delayed",
+  "disconnected",
+  "unknown",
+] as const;
+
 /**
  * 로봇 연결 상태. `"unknown"`은 서버가 판단할 수 없던 상태(서버 중지·재시작 직후)다.
  *
  * @see docs/communication_spec.md "4-2-2. connection", "3-10. 연결 상태 타임라인"
  */
-export type ConnectionState = "normal" | "delayed" | "disconnected" | "unknown";
-
-const CONNECTION_STATES: readonly ConnectionState[] = [
-  "normal",
-  "delayed",
-  "disconnected",
-  "unknown",
-];
+export type ConnectionState = (typeof CONNECTION_STATES)[number];
 
 /**
  * 서버가 보낸 연결 상태 문자열을 `ConnectionState`로 맞춘다.
@@ -55,6 +56,20 @@ export const connectionKeys = {
   summary: () => [...connectionKeys.all, "summary"] as const,
   timeline: () => [...connectionKeys.all, "timeline"] as const,
 };
+
+/**
+ * 연결 상태 요약과 타임라인을 무효화해 화면에 있는 것은 다시 받게 한다.
+ * SSE `connection` 이벤트 때 쓴다. 최근 상태(latest)는 이벤트 값으로 바로 맞추므로 포함하지 않는다.
+ */
+export function invalidateConnectionHistory(queryClient: QueryClient) {
+  void queryClient.invalidateQueries({ queryKey: connectionKeys.summary() });
+  void queryClient.invalidateQueries({ queryKey: connectionKeys.timeline() });
+}
+
+/** 연결 상태 쿼리(최근 상태, 요약, 타임라인)를 모두 무효화한다. SSE 재연결 때 쓴다. */
+export function invalidateAllConnections(queryClient: QueryClient) {
+  void queryClient.invalidateQueries({ queryKey: connectionKeys.all });
+}
 
 /**
  * 가장 최근의 로봇 연결 상태를 가져온다.
@@ -103,7 +118,7 @@ export function useLatestConnection() {
 }
 
 /**
- * `GET /api/connections/summary` 응답. 최근 24시간 기준이다.
+ * `GET /api/connections/summary` 응답. 최근 6시간 기준이다.
  *
  * @see docs/communication_spec.md "3-9. 연결 상태 요약"
  */
@@ -134,7 +149,7 @@ export type ConnectionSegment = {
 };
 
 /**
- * `GET /api/connections/timeline` 응답. 최근 24시간을 상태별 구간으로 나눈다. 구간 상태는 맞춘 값(소문자)이다.
+ * `GET /api/connections/timeline` 응답. 최근 6시간을 상태별 구간으로 나눈다. 구간 상태는 맞춘 값(소문자)이다.
  *
  * @see docs/communication_spec.md "3-10. 연결 상태 타임라인"
  */
@@ -150,7 +165,7 @@ type ConnectionTimelineBody = Omit<ConnectionTimelineResponse, "segments"> & {
 };
 
 /**
- * 최근 24시간 연결 상태 요약을 가져온다.
+ * 최근 6시간 연결 상태 요약을 가져온다.
  *
  * @throws {ApiError} 응답이 2xx가 아닐 때
  */
@@ -161,7 +176,7 @@ export function fetchConnectionSummary(
 }
 
 /**
- * 최근 24시간 연결 상태 타임라인을 가져온다.
+ * 최근 6시간 연결 상태 타임라인을 가져온다.
  *
  * @returns 모르는 상태 값의 구간은 `"unknown"`으로 둔다.
  * @throws {ApiError} 응답이 2xx가 아닐 때

@@ -44,4 +44,48 @@ describe("DateRangePicker", () => {
         .getAttribute("aria-disabled"),
     ).toBe("true");
   });
+
+  it("초기화를 누르면 고른 기간을 비우고 팝오버는 열어 둔다", async () => {
+    // given
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <DateRangePicker
+        label="기간"
+        value={{
+          from: kstDateToDate("2026-10-12"),
+          to: kstDateToDate("2026-10-19"),
+        }}
+        onChange={onChange}
+      />,
+    );
+    await user.click(
+      screen.getByRole("button", { name: "기간 2026-10-12 ~ 2026-10-19" }),
+    );
+
+    // when
+    await user.click(screen.getByRole("button", { name: "기간 초기화" }));
+
+    // then
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(undefined);
+    expect(screen.getByRole("button", { name: "기간 초기화" })).toBeDefined();
+  });
+
+  it("고른 기간이 없으면 초기화를 누를 수 없다", async () => {
+    // given
+    const user = userEvent.setup();
+    render(
+      <DateRangePicker label="기간" value={undefined} onChange={vi.fn()} />,
+    );
+
+    // when
+    await user.click(screen.getByRole("button", { name: "기간 기간 선택" }));
+
+    // then
+    expect(
+      screen
+        .getByRole("button", { name: "기간 초기화" })
+        .hasAttribute("disabled"),
+    ).toBe(true);
+  });
 });

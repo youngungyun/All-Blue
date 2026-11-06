@@ -43,14 +43,16 @@ pnpm preview   # 빌드 결과를 로컬에서 확인
 `VITE_` 접두사가 붙은 변수만 클라이언트 코드(`import.meta.env`)에서 읽을 수 있습니다.
 이 값들은 빌드 결과물에 그대로 포함되므로, 비밀 값(토큰, 비밀번호 등)은 넣지 않습니다.
 
-| 변수                  | 설명                                                | 로컬 기본값             |
-| --------------------- | --------------------------------------------------- | ----------------------- |
-| `VITE_API_BASE_URL`   | 백엔드 API 주소 (REST `/api/**`, SSE `/api/stream`) | 빈 값                   |
-| `VITE_MEDIA_BASE_URL` | 카메라 영상 미디어 서버 주소 (WebRTC/WHEP)          | `http://localhost:8889` |
+| 변수                     | 설명                                                | 로컬 기본값             |
+| ------------------------ | --------------------------------------------------- | ----------------------- |
+| `VITE_API_BASE_URL`      | 백엔드 API 주소 (REST `/api/**`, SSE `/api/stream`) | 빈 값                   |
+| `VITE_MEDIA_BASE_URL`    | 카메라 영상 미디어 서버 주소 (WebRTC/WHEP)          | `http://localhost:8889` |
+| `VITE_MEDIA_STREAM_PATH` | 미디어 서버에서 볼 스트림 경로                      | 빈 값(`robot-cam`)      |
 
 - 서버(develop, main)의 값은 Jenkins Credentials의 Secret file로 주입하며 빌드할 때 `.env.production.local`로 복사됩니다.
   - `VITE_API_BASE_URL`은 비워 둡니다. nginx가 같은 주소의 `/api`를 백엔드로 넘깁니다.
   - `VITE_MEDIA_BASE_URL`은 `https://all-blue.duckdns.org`입니다. 대시보드가 HTTPS라서 미디어 서버도 HTTPS여야 합니다.
+  - `VITE_MEDIA_STREAM_PATH`는 main이 `robot-cam`(로봇 카메라, 비워 둬도 됨), develop이 `robot-cam-dev`입니다. 같은 미디어 서버에서 경로로 나눕니다.
 - 로컬에서도 `VITE_API_BASE_URL`은 비워 둡니다. `pnpm dev`가 `/api` 요청을 `http://localhost:8080`(백엔드)으로 넘깁니다(`vite.config.ts`의 `server.proxy`). 주소를 직접 넣으면 브라우저가 CORS로 막습니다.
 - 로컬 값은 `.env.local`에 둡니다. `.env`, `.env.*`는 gitignore 대상이고, `.env.example`만 커밋합니다.
 - 변수를 추가하면 `.env.example`과 이 표를 함께 갱신하세요.
@@ -90,19 +92,23 @@ frontend/allblue
 
 ## 스크립트
 
-| 스크립트             | 설명                                                                     |
-| -------------------- | ------------------------------------------------------------------------ |
-| `pnpm dev`           | 개발 서버 실행 (HMR)                                                     |
-| `pnpm build`         | `tsc -b`로 타입 검사 후 `dist/`에 프로덕션 빌드                          |
-| `pnpm typecheck`     | 타입 검사만 (`tsc -b`)                                                   |
-| `pnpm lint`          | ESLint 검사                                                              |
-| `pnpm format`        | Prettier로 전체 포맷                                                     |
-| `pnpm format:check`  | 포맷 검사만                                                              |
-| `pnpm test`          | Vitest 한 번 실행                                                        |
-| `pnpm test:watch`    | Vitest 감시 모드                                                         |
-| `pnpm test:coverage` | 테스트 + 커버리지 (라인 50% 미만이면 실패, 리포트 `coverage/index.html`) |
-| `pnpm preview`       | 빌드 결과 로컬 미리보기                                                  |
-| `pnpm lighthouse`    | 빌드 후 Lighthouse 측정, 리포트 `reports/lighthouse.html`                |
+| 스크립트              | 설명                                                                          |
+| --------------------- | ----------------------------------------------------------------------------- |
+| `pnpm dev`            | 개발 서버 실행 (HMR)                                                          |
+| `pnpm build`          | `tsc -b`로 타입 검사 후 `dist/`에 프로덕션 빌드                               |
+| `pnpm typecheck`      | 타입 검사만 (`tsc -b`)                                                        |
+| `pnpm lint`           | ESLint 검사                                                                   |
+| `pnpm format`         | Prettier로 전체 포맷                                                          |
+| `pnpm format:check`   | 포맷 검사만                                                                   |
+| `pnpm test`           | Vitest 한 번 실행                                                             |
+| `pnpm test:watch`     | Vitest 감시 모드                                                              |
+| `pnpm test:coverage`  | 테스트 + 커버리지 (라인 50% 미만이면 실패, 리포트 `coverage/index.html`)      |
+| `pnpm preview`        | 빌드 결과 로컬 미리보기                                                       |
+| `pnpm lighthouse`     | 빌드 후 Lighthouse 측정, 리포트 `reports/lighthouse.html`                     |
+| `pnpm lighthouse:win` | Windows(PowerShell)용 `pnpm lighthouse`, 같은 리포트를 만듭니다               |
+| `pnpm analyze`        | 번들 분석 리포트 `reports/bundle.html`(treemap), `reports/bundle.json`        |
+| `pnpm perf:measure`   | Lighthouse 5회 중앙값과 번들 크기를 `reports/perf/<라벨>.json`으로 저장       |
+| `pnpm perf:compare`   | 두 측정 결과를 비교, 절차는 [성능 측정 절차](docs/performance-measurement.md) |
 
 - 커밋이나 MR 전에 `pnpm lint`, `pnpm format:check`, `pnpm test:coverage`, `pnpm build`가 통과하는지 확인하세요.
 
@@ -150,19 +156,17 @@ pnpm lighthouse
 
 ### Windows
 
-`pnpm lighthouse` 스크립트는 macOS, Linux의 셸 문법으로 쓰여 있습니다. Windows에서는 Git Bash나 WSL에서 실행하거나, PowerShell에서 아래 순서로 직접 실행합니다. `.env.local`이 있어야 합니다([로컬 실행](#로컬-실행)의 2단계).
+`pnpm lighthouse` 스크립트는 macOS, Linux의 셸 문법으로 쓰여 있습니다. Windows에서는 PowerShell용 스크립트를 씁니다.
 
 ```powershell
-pnpm build
-pnpm preview --port 4173 --strictPort   # 이 터미널은 그대로 둡니다
+pnpm lighthouse:win
 ```
 
-```powershell
-# 다른 터미널
-pnpm dlx lighthouse@12.6.1 http://localhost:4173 --output html --output-path ./reports/lighthouse.html
-```
+- `scripts/lighthouse.ps1`이 `pnpm lighthouse`와 같은 순서(빌드, preview, 측정, preview 종료)로 실행하고 `reports/lighthouse.html`을 만듭니다. `.env.local`은 필요 없습니다.
+- Windows에서는 `$env:VITE_API_BASE_URL = ""`가 변수를 지워 버려서, 스크립트가 프로세스 시작 정보로 빈 값을 넘깁니다.
+- Windows PowerShell 5.1과 PowerShell 7 모두에서 동작합니다.
 
-측정이 끝나면 preview 터미널에서 `Ctrl+C`로 서버를 종료합니다.
+Git Bash나 WSL에서는 `pnpm lighthouse`도 그대로 쓸 수 있습니다.
 
 ### 주의할 점
 

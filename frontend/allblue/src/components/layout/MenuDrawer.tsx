@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useRef } from "react";
-import logo from "../../assets/logo.png";
+import logo from "../../assets/logo.webp";
 import SidebarNav from "./SidebarNav";
 
 type MenuDrawerProps = {

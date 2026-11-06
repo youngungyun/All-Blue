@@ -3,13 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "../mocks/server";
 import { createFakePeers, fakeMediaStream } from "../test/fakePeerConnection";
 import {
+  CONNECT_IDLE_TIMEOUT_MS,
   DEAD_MS,
   openWhep,
   robotCamWhepUrl,
+  scheduleWhenIdle,
   STALL_MS,
   STATS_INTERVAL_MS,
 } from "./whep";
-import type { VideoStatus, WhepHandle } from "./whep";
+import type { ScheduleConnect, VideoStatus, WhepHandle } from "./whep";
 
 const WHEP_URL = "http://localhost:8889/robot-cam/whep";
 
@@ -45,7 +47,15 @@ function mediaServer({ postStatus = 201 }: { postStatus?: number } = {}) {
 
 let handle: WhepHandle | null = null;
 
-function open() {
+/** 첫 연결을 미루지 않는다. 연결 자체를 확인하는 테스트에서 쓴다. */
+const connectNow: ScheduleConnect = (run) => {
+  run();
+  return () => {};
+};
+
+function open({
+  scheduleConnect = connectNow,
+}: { scheduleConnect?: ScheduleConnect } = {}) {
   const fake = createFakePeers();
   const statuses: VideoStatus[] = [];
   const streams: (MediaStream | null)[] = [];
@@ -54,6 +64,7 @@ function open() {
     onStatus: (status) => statuses.push(status),
     onStream: (stream) => streams.push(stream),
     createPeerConnection: fake.createPeerConnection,
+    scheduleConnect,
   });
   return { ...fake, statuses, streams, handle };
 }
@@ -158,7 +169,8 @@ describe("openWhep", () => {
     expect(streams.at(-1)).toBeNull();
     expect(media.deletes()).toBe(1);
     expect(peers).toHaveLength(2);
-    expect(statuses.at(-1)).toBe("connecting");
+    // 다시 붙는 동안에도 끊김을 유지한다(연결 중으로 돌아가지 않음).
+    expect(statuses).toEqual(["connecting", "live", "stalled", "failed"]);
   });
 
   it("첫 프레임이 10초 안에 오지 않아도 다시 붙는다", async () => {
@@ -327,6 +339,101 @@ describe("openWhep", () => {
     // then
     expect(statuses).toEqual(["unsupported"]);
   });
+
+  it("예약한 시점이 오기 전에는 연결을 만들지 않고, 시점이 오면 연결한다", async () => {
+    // given
+    const media = mediaServer();
+    let run: () => void = () => {};
+    const { peers } = open({
+      scheduleConnect: (scheduled) => {
+        run = scheduled;
+        return () => {};
+      },
+    });
+    await settle();
+    const peersBeforeRun = peers.length;
+
+    // when
+    run();
+    await settle();
+
+    // then
+    expect(peersBeforeRun).toBe(0);
+    expect(peers).toHaveLength(1);
+    expect(media.offers).toHaveLength(1);
+  });
+
+  it("예약한 시점이 오기 전에 close하면 예약을 취소한다", () => {
+    // given
+    mediaServer();
+    const cancel = vi.fn();
+    const { handle: opened } = open({ scheduleConnect: () => cancel });
+
+    // when
+    opened.close();
+
+    // then
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+});
+
+describe("scheduleWhenIdle", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("requestIdleCallback이 있으면 제한 시간과 함께 예약하고, 취소하면 예약을 지운다", () => {
+    // given
+    const requestIdle = vi.fn<typeof requestIdleCallback>(() => 7);
+    const cancelIdle = vi.fn();
+    vi.stubGlobal("requestIdleCallback", requestIdle);
+    vi.stubGlobal("cancelIdleCallback", cancelIdle);
+    const run = vi.fn();
+
+    // when
+    const cancel = scheduleWhenIdle(run);
+    cancel();
+
+    // then
+    expect(requestIdle).toHaveBeenCalledWith(run, {
+      timeout: CONNECT_IDLE_TIMEOUT_MS,
+    });
+    expect(cancelIdle).toHaveBeenCalledWith(7);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("requestIdleCallback이 없으면 다음 태스크로 미룬다", () => {
+    // given
+    vi.stubGlobal("requestIdleCallback", undefined);
+    const run = vi.fn();
+
+    // when
+    scheduleWhenIdle(run);
+    const calledAtOnce = run.mock.calls.length;
+    vi.advanceTimersByTime(0);
+
+    // then
+    expect(calledAtOnce).toBe(0);
+    expect(run).toHaveBeenCalledOnce();
+  });
+
+  it("requestIdleCallback이 없어도 취소하면 부르지 않는다", () => {
+    // given
+    vi.stubGlobal("requestIdleCallback", undefined);
+    const run = vi.fn();
+
+    // when
+    const cancel = scheduleWhenIdle(run);
+    cancel();
+    vi.advanceTimersByTime(0);
+
+    // then
+    expect(run).not.toHaveBeenCalled();
+  });
 });
 
 describe("robotCamWhepUrl", () => {
@@ -334,10 +441,20 @@ describe("robotCamWhepUrl", () => {
     // given
     // when
     // then
-    expect(robotCamWhepUrl("https://all-blue.duckdns.org/")).toBe(
+    expect(robotCamWhepUrl("https://all-blue.duckdns.org/", "")).toBe(
       "https://all-blue.duckdns.org/robot-cam/whep",
     );
-    expect(robotCamWhepUrl("http://localhost:8889")).toBe(WHEP_URL);
+    expect(robotCamWhepUrl("http://localhost:8889", "")).toBe(WHEP_URL);
+  });
+
+  it("스트림 경로를 주면 그 경로를 쓰고, 앞뒤 /는 지운다", () => {
+    // given
+    // when
+    // then
+    expect(
+      robotCamWhepUrl("https://all-blue.duckdns.org", "/robot-cam-dev/"),
+    ).toBe("https://all-blue.duckdns.org/robot-cam-dev/whep");
+    expect(robotCamWhepUrl("http://localhost:8889", "")).toBe(WHEP_URL);
   });
 
   it("주소가 없으면 null을 돌려준다", () => {

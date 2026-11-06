@@ -29,6 +29,30 @@ describe("RobotStateCard", () => {
     );
   });
 
+  it("상태를 받기 전에도 자세 영역은 자세 정보 없음을 보여 주고, 각도와 RC 명령 자리만 로딩 상태로 둔다", () => {
+    // given
+    // when
+    render(<RobotStateCard />);
+
+    // then
+    expect(screen.getByText("자세 정보 없음")).toBeDefined();
+    expect(screen.queryByText("roll", { selector: "dt" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "RC 명령" })).toBeNull();
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+  });
+
+  it("첫 상태를 받으면 각도와 RC 명령이 로딩 상태를 대신한다", () => {
+    // given
+    render(<RobotStateCard />);
+
+    // when
+    act(() => useRobotStateStore.getState().receive(STATE));
+
+    // then
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("list", { name: "RC 명령" })).toBeDefined();
+  });
+
   it("쿼터니언으로 계산한 roll·pitch·yaw를 보여 준다", () => {
     // given
     render(<RobotStateCard />);

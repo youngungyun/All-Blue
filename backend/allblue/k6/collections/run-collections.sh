@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 수거 기록 API(목록, 요약) 응답 속도 측정 (macOS, Linux). 시드 데이터를 넣고 k6를 실행한 뒤 리포트를
+# 수거 기록 API(목록, 요약, 추이, 히트맵) 응답 속도 측정 (macOS, Linux). 시드 데이터를 넣고 k6를 실행한 뒤 리포트를
 # k6/collections/results/에 저장하고, 끝나면 시드한 데이터를 정리한다.
 #
 # 사용법: ./k6/collections/run-collections.sh [시드 건수=10000] [엔드포인트별 요청 횟수=100] [라벨]

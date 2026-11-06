@@ -5,14 +5,38 @@ import { ko } from "date-fns/locale";
 /** 표시 시간대. 서버 시각은 오프셋이 있어 브라우저 시간대와 상관없이 KST로 바꿔 표시한다. */
 export const KST = "Asia/Seoul";
 
+/** `"yyyy-MM-dd"` 형식의 날짜 문자열 */
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
 /**
- * ISO 8601 시각을 KST 기준 `"yyyy-MM-dd HH:mm:ss"`로 표시한다.
+ * 시각을 KST로 바꿔 `pattern`으로 표시한다.
+ *
+ * @returns 해석할 수 없으면 `"-"`
+ */
+function formatKst(value: Date | number | string, pattern: string): string {
+  const date =
+    typeof value === "string"
+      ? new TZDate(value, KST)
+      : new TZDate(new Date(value), KST);
+  return isValid(date) ? format(date, pattern) : "-";
+}
+
+/**
+ * ISO 8601 시각을 에포크 밀리초로 바꾼다. 시각 비교나 막대 위치 계산처럼 숫자가 필요할 때 쓴다.
+ *
+ * @returns 해석할 수 없으면 `NaN`
+ */
+export function toEpochMs(iso: string): number {
+  return Date.parse(iso);
+}
+
+/**
+ * ISO 8601 시각을 KST 기준 `"yyyy-MM-dd HH:mm:ss.SSS"`로 표시한다.
  *
  * @returns 해석할 수 없으면 `"-"`
  */
 export function formatKstDateTime(iso: string): string {
-  const date = new TZDate(iso, KST);
-  return isValid(date) ? format(date, "yyyy-MM-dd HH:mm:ss.SSS") : "-";
+  return formatKst(iso, "yyyy-MM-dd HH:mm:ss.SSS");
 }
 
 /**
@@ -21,8 +45,7 @@ export function formatKstDateTime(iso: string): string {
  * @returns 유효하지 않은 날짜면 `"-"`
  */
 export function formatKstDate(date: Date): string {
-  const kstDate = new TZDate(date, KST);
-  return isValid(kstDate) ? format(kstDate, "yyyy-MM-dd") : "-";
+  return formatKst(date, "yyyy-MM-dd");
 }
 
 /**
@@ -31,8 +54,7 @@ export function formatKstDate(date: Date): string {
  * @returns 해석할 수 없으면 `"-"`
  */
 export function formatKstTime(iso: string): string {
-  const date = new TZDate(iso, KST);
-  return isValid(date) ? format(date, "HH:mm:ss") : "-";
+  return formatKst(iso, "HH:mm:ss");
 }
 
 /**
@@ -56,7 +78,17 @@ export function formatKstClock(date: Date): string {
  * @returns 해석할 수 없으면 `"-"`
  */
 export function formatAgo(iso: string, now: number): string {
-  const time = Date.parse(iso);
+  return formatAgoOfMs(toEpochMs(iso), now);
+}
+
+/**
+ * 에포크 밀리초 시각이 지금보다 얼마나 지났는지 `formatAgo`와 같은 형식으로 표시한다. 리플레이 재생 위치처럼 이미 숫자인 시각에 쓴다.
+ *
+ * @param time 측정 시각(ms)
+ * @param now 기준 시각(ms). 보통 `Date.now()`
+ * @returns 해석할 수 없으면 `"-"`
+ */
+export function formatAgoOfMs(time: number, now: number): string {
   if (Number.isNaN(time)) {
     return "-";
   }
@@ -76,8 +108,7 @@ export function formatAgo(iso: string, now: number): string {
  * @returns 해석할 수 없으면 `"-"`
  */
 export function formatKstSeconds(iso: string): string {
-  const date = new TZDate(iso, KST);
-  return isValid(date) ? format(date, "yyyy-MM-dd HH:mm:ss") : "-";
+  return formatKst(iso, "yyyy-MM-dd HH:mm:ss");
 }
 
 /**
@@ -85,7 +116,7 @@ export function formatKstSeconds(iso: string): string {
  * 날짜만 있는 값은 `new Date()`로 바꾸면 UTC 자정이 되므로 문자열로 다룬다.
  */
 export function formatMonthDay(date: string): string {
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.slice(5) : date;
+  return DATE_ONLY.test(date) ? date.slice(5) : date;
 }
 
 /**
@@ -115,7 +146,7 @@ export function kstDateDaysAgo(days: number, now: Date = new Date()): string {
  * @returns 형식이 틀리면 undefined
  */
 export function kstDateToDate(date: string): Date | undefined {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+  if (!DATE_ONLY.test(date)) {
     return undefined;
   }
   // 오프셋 없는 문자열은 실행 환경 시간대로 읽혀서(UTC인 CI에서 9시간 어긋남) KST 오프셋을 직접 붙인다. KST는 서머타임이 없다.
@@ -129,22 +160,34 @@ export function kstDateToDate(date: string): Date | undefined {
  * @returns 해석할 수 없으면 `"-"`
  */
 export function formatKstMonthDayTime(iso: string): string {
-  const date = new TZDate(iso, KST);
-  return isValid(date) ? format(date, "MM-dd HH:mm:ss") : "-";
+  return formatKst(iso, "MM-dd HH:mm:ss");
+}
+
+/**
+ * 에포크 밀리초를 KST 기준 `"MM-dd HH:mm:ss"`로 표시한다. 시간에 따라 밀리는 타임라인 범위에 쓴다.
+ *
+ * @returns 해석할 수 없으면 `"-"`
+ */
+export function formatKstMonthDayTimeOfMs(ms: number): string {
+  return formatKst(ms, "MM-dd HH:mm:ss");
 }
 
 /**
  * 에포크 밀리초를 KST 기준 `"HH:mm:ss"`로 표시한다. 리플레이 재생 위치에 쓴다.
+ *
+ * @returns 해석할 수 없으면 `"-"`
  */
 export function formatKstTimeOfMs(ms: number): string {
-  return format(new TZDate(ms, KST), "HH:mm:ss");
+  return formatKst(ms, "HH:mm:ss");
 }
 
 /**
  * 에포크 밀리초를 KST 기준 `"HH:mm"`로 표시한다. 리플레이 시간 축에 쓴다.
+ *
+ * @returns 해석할 수 없으면 `"-"`
  */
 export function formatKstHourMinuteOfMs(ms: number): string {
-  return format(new TZDate(ms, KST), "HH:mm");
+  return formatKst(ms, "HH:mm");
 }
 
 /**

@@ -18,6 +18,8 @@ import { robotToThreeQuaternion } from "../lib/attitude";
 type RobotModelViewerProps = {
   /** 로봇 자세. null이면 회전 없이 둔다(흐리게 보이는 것은 부모가 정한다). */
   q: Quaternion | null;
+  /** 모델을 불러와 장면에 올리면 부른다. 부모가 모델을 기다리는 동안의 스피너를 걷는다. */
+  onReady: () => void;
   /** 모델을 불러오지 못하거나 WebGL을 만들 수 없으면 부른다. 부모가 CSS 상자로 바꿔 보여 준다. */
   onFail: () => void;
 };
@@ -34,7 +36,11 @@ const VIEW_DIRECTION = new Vector3(0.75, 0.55, 1).normalize();
  * - 0.5초마다 자세가 바뀌므로 매 프레임 그리지 않고, 자세·크기가 바뀔 때만 한 번 그린다.
  * - 화면에서 사라지면 렌더러와 모델의 GPU 자원을 정리한다.
  */
-export default function RobotModelViewer({ q, onFail }: RobotModelViewerProps) {
+export default function RobotModelViewer({
+  q,
+  onReady,
+  onFail,
+}: RobotModelViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   /** 장면을 다시 그리는 함수와 모델 회전용 노드. 자세 effect가 쓴다. */
   const sceneRef = useRef<{ render: () => void; pivot: Group } | null>(null);
@@ -143,6 +149,12 @@ export default function RobotModelViewer({ q, onFail }: RobotModelViewerProps) {
       renderer.domElement.remove();
     };
   }, []);
+
+  useEffect(() => {
+    if (loaded) {
+      onReady();
+    }
+  }, [loaded, onReady]);
 
   // 자세가 바뀌면 모델만 돌리고 한 번 그린다.
   useEffect(() => {

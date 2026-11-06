@@ -1,4 +1,5 @@
 import { cn } from "../lib/cn";
+import { TONE_DOT_CLASS } from "../lib/labels";
 import type { StatusTone } from "../lib/labels";
 
 type StatusBadgeProps = {
@@ -10,11 +11,11 @@ type StatusBadgeProps = {
   className?: string;
 };
 
-const TONE_CLASS: Record<StatusTone, { badge: string; dot: string }> = {
-  ok: { badge: "border-ok bg-ok-subtle", dot: "bg-ok" },
-  warn: { badge: "border-warn bg-warn-subtle", dot: "bg-warn" },
-  bad: { badge: "border-bad bg-bad-subtle", dot: "bg-bad" },
-  unknown: { badge: "border-unknown bg-unknown-subtle", dot: "bg-unknown" },
+const BADGE_CLASS: Record<StatusTone, string> = {
+  ok: "border-ok bg-ok-subtle",
+  warn: "border-warn bg-warn-subtle",
+  bad: "border-bad bg-bad-subtle",
+  unknown: "border-unknown bg-unknown-subtle",
 };
 
 /** 연결·스트리밍 상태 배지. Figma "상태 배지 컴포넌트"(2:4) */
@@ -24,13 +25,13 @@ export default function StatusBadge({
   beating = false,
   className,
 }: StatusBadgeProps) {
-  const dot = TONE_CLASS[tone].dot;
+  const dot = TONE_DOT_CLASS[tone];
 
   return (
     <span
       className={cn(
         "inline-flex h-5 shrink-0 items-center gap-1 rounded-full border px-2 text-caption font-bold whitespace-nowrap text-fg",
-        TONE_CLASS[tone].badge,
+        BADGE_CLASS[tone],
         className,
       )}
     >

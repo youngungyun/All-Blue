@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 
@@ -29,6 +30,8 @@ import org.springframework.web.multipart.MultipartFile;
 import com.ssafy.allblue.common.error.BusinessException;
 import com.ssafy.allblue.common.error.ErrorCode;
 import com.ssafy.allblue.infra.storage.ImageStorage;
+
+import software.amazon.awssdk.core.exception.SdkClientException;
 
 @ExtendWith(MockitoExtension.class)
 class RobotImageServiceTest {
@@ -74,21 +77,39 @@ class RobotImageServiceTest {
 		assertInvalidRequest(image(contentType, JPEG));
 	}
 
-	@DisplayName("이미지를 읽지 못하면 INTERNAL_SERVER_ERROR를 던진다.")
+	@DisplayName("이미지를 읽지 못하면 원인 예외를 담아 INTERNAL_SERVER_ERROR를 던진다.")
 	@Test
 	void failsWhenImageUnreadable() throws IOException {
 		// given
 		var image = mock(MultipartFile.class);
+		var cause = new IOException("broken");
 		given(image.isEmpty()).willReturn(false);
 		given(image.getContentType()).willReturn("image/jpeg");
-		given(image.getInputStream()).willThrow(new IOException("broken"));
+		given(image.getInputStream()).willThrow(cause);
 
 		// when & then
 		assertThatThrownBy(() -> service.upload(EVENT_ID, image))
 			.isInstanceOf(BusinessException.class)
+			.hasCause(cause)
 			.extracting(e -> ((BusinessException)e).getErrorCode())
 			.isEqualTo(ErrorCode.INTERNAL_SERVER_ERROR);
 		then(storage).should(never()).upload(anyString(), any(), anyLong(), anyString());
+	}
+
+	@DisplayName("S3 저장에 실패하면 원인 예외를 담아 STORAGE_UNAVAILABLE을 던진다.")
+	@Test
+	void failsWhenStorageUnavailable() {
+		// given
+		var cause = SdkClientException.create("s3 down");
+		given(storage.collectionImageKey(EVENT_ID)).willReturn("local/" + EVENT_ID + ".jpg");
+		willThrow(cause).given(storage).upload(anyString(), any(InputStream.class), anyLong(), anyString());
+
+		// when & then
+		assertThatThrownBy(() -> service.upload(EVENT_ID, image("image/jpeg", JPEG)))
+			.isInstanceOf(BusinessException.class)
+			.hasCause(cause)
+			.extracting(e -> ((BusinessException)e).getErrorCode())
+			.isEqualTo(ErrorCode.STORAGE_UNAVAILABLE);
 	}
 
 	void assertInvalidRequest(MultipartFile image) {

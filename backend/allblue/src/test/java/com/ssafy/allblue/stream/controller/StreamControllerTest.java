@@ -30,12 +30,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.ssafy.allblue.collection.event.CollectionSavedEvent;
+import com.ssafy.allblue.common.domain.ConnectionState;
 import com.ssafy.allblue.common.domain.Quaternion;
 import com.ssafy.allblue.common.domain.RcCommand;
 import com.ssafy.allblue.common.domain.Species;
 import com.ssafy.allblue.config.JacksonConfig;
 import com.ssafy.allblue.config.properties.StreamProperties;
-import com.ssafy.allblue.connection.entity.ConnectionEvent;
 import com.ssafy.allblue.connection.event.ConnectionStateChangedEvent;
 import com.ssafy.allblue.robot.event.RobotStateSavedEvent;
 import com.ssafy.allblue.stream.StreamEventNames;
@@ -164,7 +164,7 @@ class StreamControllerTest {
 		var response = connect();
 
 		// when
-		publisher.publishEvent(new ConnectionStateChangedEvent(ConnectionEvent.State.DISCONNECTED, NOW));
+		publisher.publishEvent(new ConnectionStateChangedEvent(ConnectionState.DISCONNECTED, NOW));
 
 		// then
 		awaitBodyContains(response, "event:connection");
@@ -200,7 +200,7 @@ class StreamControllerTest {
 		var second = connect();
 
 		// when
-		publisher.publishEvent(new ConnectionStateChangedEvent(ConnectionEvent.State.NORMAL, NOW));
+		publisher.publishEvent(new ConnectionStateChangedEvent(ConnectionState.NORMAL, NOW));
 
 		// then
 		awaitBodyContains(first, "event:connection");

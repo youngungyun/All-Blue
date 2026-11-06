@@ -19,6 +19,7 @@ class ErrorCodeTest {
 		"404, NOT_FOUND",
 		"405, METHOD_NOT_ALLOWED",
 		"500, INTERNAL_SERVER_ERROR",
+		"502, STORAGE_UNAVAILABLE",
 		"409, INVALID_REQUEST", // 일치하는 코드가 없는 4XX
 		"503, INTERNAL_SERVER_ERROR" // 일치하는 코드가 없는 5XX
 	})

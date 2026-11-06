@@ -22,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.ssafy.allblue.common.domain.Quaternion;
 import com.ssafy.allblue.common.domain.RcCommand;
+import com.ssafy.allblue.infra.mqtt.MqttPayloadParser;
 import com.ssafy.allblue.infra.mqtt.MqttTopics;
 import com.ssafy.allblue.robot.service.RobotStateService;
 
@@ -50,7 +51,8 @@ class RobotStateMessageHandlerTest {
 		var mapper = JsonMapper.builder()
 			.propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
 			.build();
-		handler = new RobotStateMessageHandler(mapper, VALIDATOR_FACTORY.getValidator(), service);
+		var parser = new MqttPayloadParser(mapper, VALIDATOR_FACTORY.getValidator());
+		handler = new RobotStateMessageHandler(parser, service);
 	}
 
 	@AfterAll
@@ -102,6 +104,22 @@ class RobotStateMessageHandlerTest {
 		then(service).should().record(Instant.ofEpochMilli(TS), 2.35f, QUATERNION, RcCommand.NO_SIGNAL);
 	}
 
+	@DisplayName("rc는 대소문자를 가리지 않는다.")
+	@ParameterizedTest
+	@ValueSource(strings = {"no_signal", "NO_SIGNAL", "No_Signal"})
+	void recordsRcIgnoringCase(String rc) {
+		// given
+		var message = message("""
+			{"ts": %d, "depth_m": 2.35, "q": %s, "rc": "%s"}
+			""".formatted(TS, Q_JSON, rc));
+
+		// when
+		handler.handle(message);
+
+		// then
+		then(service).should().record(Instant.ofEpochMilli(TS), 2.35f, QUATERNION, RcCommand.NO_SIGNAL);
+	}
+
 	@DisplayName("depth_m이 null이거나 없어도 저장을 맡긴다.")
 	@ParameterizedTest
 	@ValueSource(strings = {
@@ -137,6 +155,9 @@ class RobotStateMessageHandlerTest {
 	@ValueSource(strings = {
 		"not-json",
 		"",
+		"null",
+		"{\"ts\": 1760834100000, \"rc\": 0}",
+		"{\"ts\": 1760834100000, \"rc\": 1}",
 		"{\"depth_m\": 2.35, \"rc\": \"stop\"}",
 		"{\"ts\": 1760834100000, \"depth_m\": 2.35}",
 		"{\"ts\": \"abc\", \"depth_m\": 2.35, \"rc\": \"stop\"}",

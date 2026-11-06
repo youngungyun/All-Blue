@@ -22,14 +22,16 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.ssafy.allblue.collection.dto.request.CollectionExportRequest;
+import com.ssafy.allblue.collection.service.CollectionExportService;
 import com.ssafy.allblue.collection.service.CollectionService;
+import com.ssafy.allblue.collection.service.CollectionStatsService;
 import com.ssafy.allblue.common.error.BusinessException;
 import com.ssafy.allblue.common.error.ErrorCode;
 import com.ssafy.allblue.config.JacksonConfig;
 
 /**
  * CSV 내보내기 응답(헤더, 비동기 스트리밍, 응답 전 검증 오류)을 확인한다.
- * CSV 내용은 {@code CollectionServiceTest}에서 확인하므로 서비스는 mock으로 둔다.
+ * CSV 내용은 {@code CollectionExportServiceTest}에서 확인하므로 서비스는 mock으로 둔다.
  */
 @WebMvcTest(CollectionController.class)
 @Import(JacksonConfig.class)
@@ -41,16 +43,22 @@ class CollectionControllerTest {
 	@MockitoBean
 	CollectionService service;
 
+	@MockitoBean
+	CollectionStatsService statsService;
+
+	@MockitoBean
+	CollectionExportService exportService;
+
 	@DisplayName("CSV를 첨부 파일(UTF-8)로 비동기 스트리밍해 응답한다.")
 	@Test
 	void streamsCsvAsAttachment() throws Exception {
 		// given
-		given(service.exportFilename()).willReturn("collections-20261019-093500.csv");
+		given(exportService.exportFilename()).willReturn("collections-20261019-093500.csv");
 		willAnswer(invocation -> {
 			OutputStream out = invocation.getArgument(1);
 			out.write("id\r\n1\r\n".getBytes(StandardCharsets.UTF_8));
 			return null;
-		}).given(service).writeCsv(any(CollectionExportRequest.class), any(OutputStream.class));
+		}).given(exportService).writeCsv(any(CollectionExportRequest.class), any(OutputStream.class));
 
 		// when
 		var started = mvc.perform(get("/api/collections/export").param("species", "STARFISH"))
@@ -72,7 +80,7 @@ class CollectionControllerTest {
 	void rejectsReversedRangeBeforeStreaming() throws Exception {
 		// given
 		willThrow(new BusinessException(ErrorCode.INVALID_REQUEST, "from은 to보다 같거나 먼저여야 합니다."))
-			.given(service).validateExport(any(CollectionExportRequest.class));
+			.given(exportService).validateExport(any(CollectionExportRequest.class));
 
 		// when
 		var response = mvc.perform(get("/api/collections/export")

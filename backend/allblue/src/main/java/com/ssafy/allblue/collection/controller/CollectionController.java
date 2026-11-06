@@ -21,7 +21,9 @@ import com.ssafy.allblue.collection.dto.response.CollectionHeatmapResponse;
 import com.ssafy.allblue.collection.dto.response.CollectionPageResponse;
 import com.ssafy.allblue.collection.dto.response.CollectionSummaryResponse;
 import com.ssafy.allblue.collection.dto.response.CollectionTrendResponse;
+import com.ssafy.allblue.collection.service.CollectionExportService;
 import com.ssafy.allblue.collection.service.CollectionService;
+import com.ssafy.allblue.collection.service.CollectionStatsService;
 import com.ssafy.allblue.common.domain.Range;
 import com.ssafy.allblue.common.domain.Species;
 
@@ -37,6 +39,8 @@ import lombok.RequiredArgsConstructor;
 public class CollectionController {
 
 	private final CollectionService service;
+	private final CollectionStatsService statsService;
+	private final CollectionExportService exportService;
 
 	@Operation(summary = "정렬 및 페이지 조건에 맞는 수거 기록 페이지 응답한다.")
 	@GetMapping
@@ -58,27 +62,27 @@ public class CollectionController {
 		@Valid @ModelAttribute CollectionExportRequest request
 	) {
 		// 응답 전 검증
-		service.validateExport(request);
-		var filename = service.exportFilename();
+		exportService.validateExport(request);
+		var filename = exportService.exportFilename();
 		return ResponseEntity.ok()
 			.contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
 			.header(HttpHeaders.CONTENT_DISPOSITION,
 				ContentDisposition.attachment().filename(filename,
 						StandardCharsets.UTF_8)
 					.build().toString())
-			.body(out -> service.writeCsv(request, out));
+			.body(out -> exportService.writeCsv(request, out));
 	}
 
 	@Operation(summary = "오늘과 이번 주의 수거 기록 요약을 응답한다.")
 	@GetMapping("/summary")
 	public CollectionSummaryResponse getCollectionSummary() {
-		return service.getSummary();
+		return statsService.getSummary();
 	}
 
 	@Operation(summary = "수거 추이 그래프용 데이터 조회")
 	@GetMapping("/trend")
 	public CollectionTrendResponse getCollectionTrend(@RequestParam Range range) {
-		return service.getCollectionTrend(range);
+		return statsService.getCollectionTrend(range);
 	}
 
 	@Operation(summary = "수거 히트맵용 데이터 조회")
@@ -86,6 +90,6 @@ public class CollectionController {
 	public CollectionHeatmapResponse getCollectionHeatmap(
 		@RequestParam Range range,
 		@RequestParam(required = false) Species species) {
-		return service.getCollectionHeatmap(range, species);
+		return statsService.getCollectionHeatmap(range, species);
 	}
 }

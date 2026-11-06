@@ -44,10 +44,13 @@ public class RobotStateService {
 			return;
 		}
 
-		int inserted = repository.insertIfAbsent(measuredAt,
-			quaternion == null ? null : quaternion.w(), quaternion == null ? null : quaternion.x(),
-			quaternion == null ? null : quaternion.y(), quaternion == null ? null : quaternion.z(),
-			depthM, rc.name());
+		int inserted;
+		if (quaternion == null) {
+			inserted = repository.insertIfAbsent(measuredAt, null, null, null, null, depthM, rc.name());
+		} else {
+			inserted = repository.insertIfAbsent(measuredAt, quaternion.w(), quaternion.x(), quaternion.y(),
+				quaternion.z(), depthM, rc.name());
+		}
 		if (inserted == 0) {
 			log.atDebug()
 				.log("Robot State Duplicated");
