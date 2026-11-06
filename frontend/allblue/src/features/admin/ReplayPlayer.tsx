@@ -22,7 +22,7 @@ const TICK_COUNT = 7;
  * 받은 샘플을 시간 순서대로 다시 재생한다. 위는 자세 3D 뷰어, 아래는 조작 줄과 재생 위치 슬라이더.
  * 영역을 누르거나 그 안에 포커스가 있으면 Space·K로 재생·정지한다.
  *
- * 재생 중에는 화면 프레임마다 다시 그려지므로, 샘플 전체에서 뽑는 값(시각 배열, 눈금)은 샘플이 바뀔 때만 계산한다.
+ * 재생 중에는 보여 줄 샘플이나 표시 초가 바뀔 때마다 다시 그려지므로, 샘플 전체에서 뽑는 값(시각 배열, 눈금)은 샘플 목록이 바뀔 때만 계산한다.
  */
 export default function ReplayPlayer({ samples }: ReplayPlayerProps) {
   const times = useMemo(
@@ -35,7 +35,7 @@ export default function ReplayPlayer({ samples }: ReplayPlayerProps) {
     () => timeTicks(startMs, endMs, TICK_COUNT),
     [startMs, endMs],
   );
-  const player = useReplayPlayer(startMs, endMs);
+  const player = useReplayPlayer(times);
   const stageRef = useRef<HTMLDivElement>(null);
   const playable = endMs > startMs;
   useStageHotkeys(stageRef, { onTogglePlay: playable ? player.toggle : null });

@@ -3,7 +3,7 @@ server:
   shutdown: graceful
   compression:
     enabled: true
-    mime-types: applcation/json,text/csv
+    mime-types: application/json,text/csv
     min-response-size: 1KB
 
 spring:

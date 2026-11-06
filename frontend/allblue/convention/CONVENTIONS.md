@@ -110,7 +110,7 @@ export function usePing() {
 - 2xx가 아니면 `client.ts`가 `ApiError`를 던집니다. 원본 오류 응답은 `error.problem`(`ProblemDetails`)에 있습니다.
 - 백엔드 오류 코드는 `error.problem.code`(`ErrorCode`)입니다. 코드별 처리는 `isApiErrorCode(error, "NOT_FOUND")`로 합니다.
 - `ErrorCode`는 백엔드 `common/error/ErrorCode.java`와 같은 값을 유지합니다. 백엔드에 코드가 추가되면 같이 추가합니다.
-- 화면에서는 `<ErrorState error={query.error} />`로 보여 줍니다. 오류 문구를 화면마다 따로 만들지 않습니다.
+- 화면에서는 `<ErrorState onRetry={...} />`로 고정 안내 문구만 보여 줍니다. 서버 오류 내용(`title`, `detail`, 상태 코드)은 화면에 보여 주지 않고, 오류 문구를 화면마다 따로 만들지 않습니다.
 - 재시도는 `queryClient.ts`가 정합니다. 4xx는 재시도하지 않고, 5xx와 네트워크 오류만 2번 재시도합니다. 훅마다 `retry`를 바꾸지 않습니다.
 
 ### 1-8. query key

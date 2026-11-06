@@ -8,7 +8,6 @@
               bg-accent, text-ok, bg-bad-subtle, fill-starfish, bg-heat-3 ...
    ========================================================================= */
 
-@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap");
 @import "tailwindcss";
 
 /* dark: 변형 — data-theme="dark" 이거나, 속성이 없고 OS가 다크일 때 */
@@ -179,7 +178,7 @@
 
   /* 글꼴 */
   --font-sans:
-    "Noto Sans KR", ui-sans-serif, system-ui, -apple-system,
+    "Pretendard Variable", ui-sans-serif, system-ui, -apple-system,
     "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
@@ -234,8 +233,8 @@
   /* 숫자가 바뀔 때(수거 요약): 기존 숫자는 위로 빠지고 새 숫자가 아래에서 올라온다. */
   --animate-roll-out: roll-out 200ms var(--ease-standard) forwards;
   --animate-roll-in: roll-in 200ms var(--ease-standard);
-  /* 새로 생긴 줄(연결 상태 이력): 강조색 배경으로 나타났다가 몇 초에 걸쳐 원래 배경으로 돌아온다. 한 번만 돈다. */
-  --animate-highlight-fade: highlight-fade 5s ease-in forwards;
+  /* 새 데이터 강조(연결 상태 이력의 새 줄, 실시간으로 바뀌는 카드): 강조색 배경으로 나타났다가 2초에 걸쳐 원래 배경으로 돌아온다. 한 번만 돈다. */
+  --animate-highlight-fade: highlight-fade 2s ease-in forwards;
 
   @keyframes highlight-fade {
     0%,

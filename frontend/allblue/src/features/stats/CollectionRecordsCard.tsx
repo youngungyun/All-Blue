@@ -8,19 +8,17 @@ import SegmentedControl from "../../components/ui/SegmentedControl";
 import { cn } from "../../lib/cn";
 import { collectionExportUrl } from "../../api/collections";
 import { formatKstDate, kstDateToDate, kstToday } from "../../lib/time";
+import { useNotificationStore } from "../../stores/notificationStore";
 import CollectionExportLink from "./CollectionExportLink";
 import CollectionRecordsTable from "./CollectionRecordsTable";
 import LiveSyncIndicator from "./LiveSyncIndicator";
 import { ORDER_OPTIONS, SPECIES_OPTIONS } from "./options";
 import QuickRangeButtons from "./QuickRangeButtons";
 import { useCollectionPaging } from "./useCollectionPaging";
+import { useCollectionParam, useRecordsFilters } from "./useStatsFilters";
 import type { RecordsFilters } from "./useStatsFilters";
 
 type CollectionRecordsCardProps = {
-  filters: RecordsFilters;
-  onFiltersChange: (next: Partial<RecordsFilters>) => void;
-  /** 상세 보기 버튼을 누르면 그 기록의 id로 부른다. */
-  onOpen: (id: number) => void;
   className?: string;
 };
 
@@ -37,11 +35,17 @@ const PAGER_BUTTON_CLASS =
  * - 새 수거는 SSE가 쿼리를 무효화해 다시 받고, 헤더 알림에서 아직 확인하지 않은 기록에는 "신규"를 붙인다.
  */
 export default function CollectionRecordsCard({
-  filters,
-  onFiltersChange,
-  onOpen,
   className,
 }: CollectionRecordsCardProps) {
+  const [filters, setFilters] = useRecordsFilters();
+  const [, setCollection] = useCollectionParam();
+  const markRead = useNotificationStore((state) => state.markRead);
+  const onFiltersChange = (next: Partial<RecordsFilters>) =>
+    void setFilters(next);
+  const onOpen = (id: number) => {
+    markRead(id);
+    void setCollection({ collection: id });
+  };
   const { params, records, page, pageIndex, hasNext, goPrevious, goNext } =
     useCollectionPaging(filters);
 

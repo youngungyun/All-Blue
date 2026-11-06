@@ -3,9 +3,11 @@ import { useConnectionSummary } from "../../api/connections";
 import type { ConnectionSummaryResponse } from "../../api/connections";
 import Card from "../../components/Card";
 import QueryBoundary from "../../components/QueryBoundary";
+import Skeleton from "../../components/Skeleton";
 import SkeletonRows from "../../components/SkeletonRows";
 import RollingNumber from "../../components/RollingNumber";
 import StatusBadge from "../../components/StatusBadge";
+import { useChangeCount } from "../../hooks/useChangeCount";
 import { useNow } from "../../hooks/useNow";
 import { cn } from "../../lib/cn";
 import { formatDuration, formatRatioPercent } from "../../lib/format";
@@ -13,21 +15,31 @@ import { formatKstMonthDayTime, toEpochMs } from "../../lib/time";
 
 /**
  * 최근 6시간 연결 상태 요약 지표 4개. Figma 관리자 "연결 상태 요약"(67:2484)
- * SSE `connection` 이벤트가 오면 쿼리가 무효화되어 다시 받고, 바뀐 숫자는 위로 올라가며 바뀐다(`RollingNumber`).
+ * SSE `connection` 이벤트가 오면 쿼리가 무효화되어 다시 받고, 바뀐 숫자는 위로 올라가며 바뀐다(`RollingNumber`). 값이 바뀌면 카드 배경도 잠시 강조된다.
  */
 export default function ConnectionSummaryCard() {
   const summary = useConnectionSummary();
+  const highlightCount = useChangeCount(
+    summary.data && JSON.stringify(summary.data),
+  );
 
   return (
     <Card
       title="연결 상태 요약"
+      highlightCount={highlightCount}
       actions={<span className="text-caption text-fg-muted">최근 6시간</span>}
     >
       <QueryBoundary
         query={summary}
         skeleton={
+          // 데이터가 와도 아래 카드가 밀리지 않도록 지표 칸과 같은 배치·높이로 둔다.
           <div className="grid grid-cols-2 gap-3 desktop:grid-cols-4">
-            <SkeletonRows count={4} className="h-24 rounded-card" />
+            <SkeletonRows
+              count={2}
+              className="h-20.5 rounded-card tablet:h-24.5 desktop:h-28.5"
+            />
+            <Skeleton className="col-span-2 h-20.5 rounded-card tablet:h-24.5 desktop:col-span-1 desktop:h-28.5" />
+            <Skeleton className="col-span-2 h-25.5 rounded-card tablet:h-28.5 desktop:col-span-1" />
           </div>
         }
       >

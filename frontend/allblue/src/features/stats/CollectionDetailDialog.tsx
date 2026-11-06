@@ -10,21 +10,15 @@ import { formatDepth } from "../../lib/format";
 import { SPECIES_LABEL } from "../../lib/labels";
 import { formatKstSeconds } from "../../lib/time";
 import CollectionImage from "./CollectionImage";
-
-type CollectionDetailDialogProps = {
-  /** 열 기록의 id. null이면 닫혀 있다. */
-  id: number | null;
-  onClose: () => void;
-};
+import { useCollectionParam } from "./useStatsFilters";
 
 /**
  * 수거 기록 상세와 수거 당시 이미지. Figma "상태 · 수거 이미지 모달"(67:9030)
- * id는 URL(`collection`)에서 와서, 알림을 눌러 들어와도 바로 열린다.
+ * id는 URL(`collection`)에서 와서, 알림을 눌러 들어와도 바로 열린다. 값이 없으면 닫혀 있다.
  */
-export default function CollectionDetailDialog({
-  id,
-  onClose,
-}: CollectionDetailDialogProps) {
+export default function CollectionDetailDialog() {
+  const [{ collection: id }, setCollection] = useCollectionParam();
+  const onClose = () => void setCollection({ collection: null });
   const detail = useCollectionDetail(id);
 
   return (

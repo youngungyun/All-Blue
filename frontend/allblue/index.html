@@ -9,6 +9,13 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>All Blue</title>
+    <!-- 로고는 JS가 실행돼야 <img>가 생겨서 늦게 받는다. 첫 화면의 LCP 요소라 미리 받는다. -->
+    <link
+      rel="preload"
+      as="image"
+      href="/src/assets/logo.webp"
+      fetchpriority="high"
+    />
     <script>
       // 사용자가 라이트/다크를 직접 골랐으면 첫 화면 전에 적용한다. 시스템 설정은 CSS가 처리한다.
       // 저장 키는 src/stores/themeStore.ts의 THEME_STORAGE_KEY와 같아야 한다.

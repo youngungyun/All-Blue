@@ -7,6 +7,7 @@ import {
   formatKstDateTime,
   formatKstHourMinuteOfMs,
   formatKstMonthDayTime,
+  formatKstMonthDayTimeOfMs,
   formatKstSeconds,
   formatKstTime,
   formatKstTimeOfMs,
@@ -221,6 +222,7 @@ describe("formatKstTimeOfMs / formatKstHourMinuteOfMs", () => {
     // then
     expect(formatKstTimeOfMs(ms)).toBe("10:07:15");
     expect(formatKstHourMinuteOfMs(ms)).toBe("10:07");
+    expect(formatKstMonthDayTimeOfMs(ms)).toBe("10-19 10:07:15");
   });
 
   it("해석할 수 없는 값이면 -를 돌려준다", () => {
@@ -229,6 +231,7 @@ describe("formatKstTimeOfMs / formatKstHourMinuteOfMs", () => {
     // then
     expect(formatKstTimeOfMs(Number.NaN)).toBe("-");
     expect(formatKstHourMinuteOfMs(Number.NaN)).toBe("-");
+    expect(formatKstMonthDayTimeOfMs(Number.NaN)).toBe("-");
   });
 });
 

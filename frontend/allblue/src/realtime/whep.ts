@@ -42,9 +42,18 @@ type WhepOptions = {
   onStream: (stream: MediaStream | null) => void;
   /** 기본값은 `new RTCPeerConnection`. 브라우저가 지원하지 않으면 null을 돌려준다. */
   createPeerConnection?: () => PeerConnectionLike | null;
+  /** 첫 연결을 언제 시작할지 정한다. 기본값은 브라우저가 한가할 때(`scheduleWhenIdle`). 테스트에서 바꾼다. */
+  scheduleConnect?: ScheduleConnect;
   fetchFn?: typeof fetch;
   now?: () => number;
 };
+
+/**
+ * `run`을 나중에 부르도록 예약한다.
+ *
+ * @returns 예약을 취소하는 함수
+ */
+export type ScheduleConnect = (run: () => void) => () => void;
 
 /** 열린 영상 연결을 다루는 손잡이 */
 export type WhepHandle = {
@@ -68,6 +77,22 @@ export const RETRY_MAX_MS = 10_000;
 const DISCONNECTED_GRACE_MS = 3_000;
 /** 후보 수집(ICE gathering)을 기다리는 최대 시간. 넘으면 모은 후보만으로 보낸다. */
 const ICE_GATHER_TIMEOUT_MS = 2_000;
+/** 브라우저가 계속 바빠도 첫 연결을 이 시간 안에는 시작한다. 관제 화면이라 영상을 오래 미루지 않는다. */
+export const CONNECT_IDLE_TIMEOUT_MS = 1_000;
+
+/**
+ * 브라우저가 한가할 때 `run`을 부른다. `requestIdleCallback`이 없는 브라우저(Safari)는 다음 태스크로 미룬다.
+ *
+ * 첫 `new RTCPeerConnection()`은 메인 스레드를 오래 막을 수 있어서(측정: 약 1초) 첫 화면을 그리는 동안에는 만들지 않는다.
+ */
+export const scheduleWhenIdle: ScheduleConnect = (run) => {
+  if (typeof requestIdleCallback === "function") {
+    const id = requestIdleCallback(run, { timeout: CONNECT_IDLE_TIMEOUT_MS });
+    return () => cancelIdleCallback(id);
+  }
+  const id = setTimeout(run, 0);
+  return () => clearTimeout(id);
+};
 
 const defaultCreatePeerConnection = (): PeerConnectionLike | null =>
   typeof RTCPeerConnection === "undefined"
@@ -99,6 +124,7 @@ export function robotCamWhepUrl(
 /**
  * 미디어 서버에서 카메라 영상을 WHEP로 받아 재생한다(받기 전용).
  *
+ * - 시작: 첫 연결은 첫 화면을 그린 뒤로 미룬다(`scheduleWhenIdle`). 재시도와 네트워크 복구는 미루지 않는다.
  * - 연결: SDP offer를 `POST`(`application/sdp`)하고 201 응답의 answer를 적용한다.
  *   후보는 한꺼번에 보낸다(trickle ICE를 쓰지 않음). 응답의 `Location`은 세션 주소라 닫을 때 `DELETE`한다.
  * - 상태: 재생 여부가 아니라 WebRTC 통계의 디코딩한 프레임 수로 판단한다. 사용자가 일시정지해도 "영상 정지"가 되지 않는다.
@@ -110,6 +136,7 @@ export function openWhep({
   onStatus,
   onStream,
   createPeerConnection = defaultCreatePeerConnection,
+  scheduleConnect = scheduleWhenIdle,
   fetchFn = (input, init) => fetch(input, init),
   now = () => Date.now(),
 }: WhepOptions): WhepHandle {
@@ -293,11 +320,12 @@ export function openWhep({
   }
 
   window.addEventListener("online", handleOnline);
-  void connect();
+  const cancelFirstConnect = scheduleConnect(() => void connect());
 
   return {
     close() {
       closed = true;
+      cancelFirstConnect();
       clearTimeout(retryTimer);
       window.removeEventListener("online", handleOnline);
       teardown();

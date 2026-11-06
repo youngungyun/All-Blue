@@ -82,6 +82,12 @@ function stage() {
 describe("CameraCard", () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    // 첫 연결을 미루는 동작은 whep.test.ts에서 확인한다. 여기서는 카드가 그려지면 바로 연결한다.
+    vi.stubGlobal("requestIdleCallback", (run: () => void) => {
+      run();
+      return 0;
+    });
+    vi.stubGlobal("cancelIdleCallback", () => {});
     vi.spyOn(console, "warn").mockImplementation(() => {
       // 실패 경로를 일부러 만든다.
     });
@@ -91,6 +97,7 @@ describe("CameraCard", () => {
     cleanup();
     await vi.advanceTimersByTimeAsync(0);
     await vi.advanceTimersByTimeAsync(0);
+    vi.unstubAllGlobals();
     vi.useRealTimers();
     // 전체화면 테스트가 jsdom에 붙인 함수를 다음 테스트에 남기지 않는다.
     Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
@@ -107,6 +114,29 @@ describe("CameraCard", () => {
     // then
     expect(badge()).toBe("연결 중");
     expect(screen.getByRole("img", { name: "영상 연결 중" })).toBeDefined();
+  });
+
+  it("영상을 불러오는 중이거나 연결에 실패하면 수심을 보여 주지 않는다", async () => {
+    // given
+    act(() =>
+      useRobotStateStore.getState().receive({
+        ts: "2026-10-19T09:35:00.000+09:00",
+        depth_m: 12.44,
+        q: null,
+        rc: "stop",
+      }),
+    );
+    mediaServer(404);
+
+    // when
+    renderCard();
+    const connecting = screen.queryByText(/^수심/);
+    await advance();
+
+    // then
+    expect(connecting).toBeNull();
+    expect(badge()).toBe("끊김");
+    expect(screen.queryByText(/^수심/)).toBeNull();
   });
 
   it("프레임이 들어오면 정상 배지와 LIVE, 현재 수심을 보여 준다", async () => {

@@ -164,6 +164,15 @@ export function formatKstMonthDayTime(iso: string): string {
 }
 
 /**
+ * 에포크 밀리초를 KST 기준 `"MM-dd HH:mm:ss"`로 표시한다. 시간에 따라 밀리는 타임라인 범위에 쓴다.
+ *
+ * @returns 해석할 수 없으면 `"-"`
+ */
+export function formatKstMonthDayTimeOfMs(ms: number): string {
+  return formatKst(ms, "MM-dd HH:mm:ss");
+}
+
+/**
  * 에포크 밀리초를 KST 기준 `"HH:mm:ss"`로 표시한다. 리플레이 재생 위치에 쓴다.
  *
  * @returns 해석할 수 없으면 `"-"`

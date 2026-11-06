@@ -4,6 +4,7 @@ import Card from "../../components/Card";
 import QueryBoundary from "../../components/QueryBoundary";
 import SkeletonRows from "../../components/SkeletonRows";
 import RollingNumber from "../../components/RollingNumber";
+import { increased, useChangeCount } from "../../hooks/useChangeCount";
 import { cn } from "../../lib/cn";
 import { SPECIES_LABEL } from "../../lib/labels";
 
@@ -15,15 +16,24 @@ type CollectionSummaryCardProps = {
  * 오늘·이번 주 수거 요약. Figma 메인 "수거 요약"(67:356)
  *
  * 새 수거가 오면 SSE `collection` 이벤트가 쿼리를 무효화하고, 바뀐 숫자는 위로 올라가며 바뀐다(`RollingNumber`).
+ * 이때 카드 배경도 강조색에서 원래 색으로 돌아온다. 숫자가 늘 때만 돌므로 알림을 꺼도 동작한다.
  * 0건은 빈 상태 문구 대신 0을 그대로 보여 준다(관제 화면에서 "아직 없음"도 정보다).
  */
 export default function CollectionSummaryCard({
   className,
 }: CollectionSummaryCardProps) {
   const summary = useCollectionSummary();
+  // 이번 주 합계로 본다. 오늘 합계는 자정에 0으로 돌아가지만 새 수거가 늘 때는 둘 다 는다.
+  const highlightCount = useChangeCount(summary.data?.this_week.total, {
+    isChanged: increased,
+  });
 
   return (
-    <Card title="수거 요약" className={className}>
+    <Card
+      title="수거 요약"
+      className={className}
+      highlightCount={highlightCount}
+    >
       <QueryBoundary
         query={summary}
         skeleton={

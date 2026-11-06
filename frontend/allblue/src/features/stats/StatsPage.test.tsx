@@ -1,7 +1,9 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
+import { invalidateCollections } from "../../api/collections";
 import { server } from "../../mocks/server";
 import { renderWithProviders } from "../../test/render";
 import { kstDateDaysAgo } from "../../lib/time";
@@ -70,8 +72,10 @@ describe("StatsPage", () => {
     expect(
       await screen.findByText("기간 합계 11마리 (불가사리 8, 성게 3)"),
     ).toBeDefined();
-    expect(await screen.findByTitle("10-15 9시 · 4건")).toBeDefined();
-    expect(screen.getByTitle("10-21 14시 · 아직 지나지 않음")).toBeDefined();
+    expect(await screen.findByLabelText("10-15 9시 · 4건")).toBeDefined();
+    expect(
+      screen.getByLabelText("10-21 14시 · 아직 지나지 않음"),
+    ).toBeDefined();
     await screen.findByText("2026-10-19 09:35:00");
     expect(recordRows()).toEqual([
       ["2026-10-19 09:35:00", "불가사리", "2.4 m", "상세 보기"],
@@ -176,7 +180,7 @@ describe("StatsPage", () => {
       }),
     );
     renderWithProviders(<StatsPage />, { route: "/" });
-    await screen.findByTitle("10-19 9시 · 3건");
+    await screen.findByLabelText("10-19 9시 · 3건");
 
     // when
     await user.click(
@@ -188,9 +192,115 @@ describe("StatsPage", () => {
 
     // then
     expect(
-      await screen.findByTitle("월요일 9시 · 5건 (최근 30일 합계)"),
+      await screen.findByLabelText("월요일 9시 · 5건 (최근 30일 합계)"),
     ).toBeDefined();
     expect(ranges).toEqual(["7d", "30d"]);
+  });
+
+  it("히트맵 칸을 꾹 누르면 값을 툴팁으로 보여 준다", async () => {
+    // given
+    const user = userEvent.setup();
+    renderWithProviders(<StatsPage />, { route: "/" });
+    const cell = await screen.findByLabelText("10-15 9시 · 4건");
+
+    // when
+    await user.pointer({ keys: "[TouchA>]", target: cell });
+
+    // then
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      "10-15 9시 · 4건",
+    );
+  });
+
+  it("내보낼 기록이 없을 때 비활성 링크를 꾹 누르면 이유를 툴팁으로 알린다", async () => {
+    // given
+    const user = userEvent.setup();
+    server.use(
+      http.get(`${BASE}/api/collections`, () =>
+        HttpResponse.json({ items: [], next_cursor: null }),
+      ),
+    );
+    renderWithProviders(<StatsPage />, { route: "/" });
+    await screen.findByText("조건에 맞는 수거 기록이 없습니다.");
+
+    // when
+    await user.pointer({
+      keys: "[TouchA>]",
+      target: screen.getByRole("link", { name: "CSV 내보내기" }),
+    });
+
+    // then
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      "내보낼 기록이 없습니다.",
+    );
+  });
+
+  it("새 수거로 추이 합계가 늘면 강조가 돌고, 기간을 바꿀 때는 돌지 않는다", async () => {
+    // given
+    const user = userEvent.setup();
+    const day = (total: number) => ({
+      date: "2026-10-19",
+      starfish: total,
+      sea_urchin: 0,
+      total,
+    });
+    let week = 3;
+    server.use(
+      http.get(`${BASE}/api/collections/trend`, ({ request }) => {
+        const range = new URL(request.url).searchParams.get("range");
+        return HttpResponse.json({
+          range,
+          days: [day(range === "30d" ? 50 : week)],
+        });
+      }),
+    );
+    function Refetch() {
+      const queryClient = useQueryClient();
+      return (
+        <button
+          type="button"
+          onClick={() => invalidateCollections(queryClient)}
+        >
+          새 수거
+        </button>
+      );
+    }
+    renderWithProviders(
+      <>
+        <StatsPage />
+        <Refetch />
+      </>,
+      { route: "/" },
+    );
+    const highlight = () =>
+      screen
+        .getByRole("heading", { name: "수거 추이" })
+        .closest("section")
+        ?.querySelector(".animate-highlight-fade") ?? null;
+    const trendRange = (name: string) =>
+      within(screen.getByRole("radiogroup", { name: "추이 기간" })).getByRole(
+        "radio",
+        { name },
+      );
+    await screen.findByText("기간 합계 3마리 (불가사리 3, 성게 0)");
+    const afterLoad = highlight();
+
+    // when
+    await user.click(trendRange("30일"));
+    await screen.findByText("기간 합계 50마리 (불가사리 50, 성게 0)");
+    const afterRange = highlight();
+    await user.click(trendRange("7일"));
+    await screen.findByText("기간 합계 3마리 (불가사리 3, 성게 0)");
+    const afterRangeBack = highlight();
+    week = 4;
+    await user.click(screen.getByRole("button", { name: "새 수거" }));
+
+    // then
+    expect(afterLoad).toBeNull();
+    expect(afterRange).toBeNull();
+    expect(afterRangeBack).toBeNull();
+    await screen.findByText("기간 합계 4마리 (불가사리 4, 성게 0)");
+    expect(highlight()).not.toBeNull();
   });
 
   it("CSV 내보내기 링크는 지금 고른 조건으로 내려받는다", async () => {
@@ -392,7 +502,7 @@ describe("StatsPage", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("목록을 불러오지 못하면 ProblemDetails를 보여 준다", async () => {
+  it("목록을 불러오지 못하면 서버 오류 내용 없이 안내를 보여 준다", async () => {
     // given
     server.use(
       http.get(`${BASE}/api/collections`, () =>
@@ -411,8 +521,8 @@ describe("StatsPage", () => {
     renderWithProviders(<StatsPage />, { route: "/" });
 
     // then
-    expect(
-      (await screen.findByText(/기간이 잘못되었습니다/)).textContent,
-    ).toContain("HTTP 400 · Bad Request");
+    expect(await screen.findByText("불러오지 못했습니다")).toBeDefined();
+    expect(screen.queryByText(/기간이 잘못되었습니다/)).toBeNull();
+    expect(screen.queryByText(/HTTP 400/)).toBeNull();
   });
 });

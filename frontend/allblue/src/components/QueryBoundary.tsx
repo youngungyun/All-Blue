@@ -32,7 +32,6 @@ export default function QueryBoundary<TData>({
   if (query.isError) {
     return (
       <ErrorState
-        error={query.error}
         onRetry={() => void query.refetch()}
         retrying={query.isFetching}
       />

@@ -9,6 +9,8 @@ type CardProps = {
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** 바뀐 횟수(`useChangeCount`). 늘어날 때마다 카드 배경이 강조색에서 원래 색으로 돌아온다. 없으면 강조하지 않는다. */
+  highlightCount?: number;
 };
 
 /** 화면의 카드 공통 틀. 제목으로 이름 붙은 영역(`section`)이라 스크린 리더가 영역 목록에서 찾을 수 있다. */
@@ -17,6 +19,7 @@ export default function Card({
   actions,
   children,
   className,
+  highlightCount,
 }: CardProps) {
   const titleId = useId();
 
@@ -25,9 +28,18 @@ export default function Card({
       aria-labelledby={titleId}
       className={cn(
         "flex min-w-0 flex-col gap-(--layout-card-gap) rounded-card border border-border bg-surface p-(--layout-card-padding)",
+        // 강조 배경을 카드 배경 위, 내용 아래에 깔기 위해 쌓임 맥락을 만든다.
+        highlightCount !== undefined && "relative isolate",
         className,
       )}
     >
+      {highlightCount !== undefined && highlightCount > 0 && (
+        <span
+          key={highlightCount}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 animate-highlight-fade rounded-card"
+        />
+      )}
       <header className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
         <h2 id={titleId} className="text-title font-bold text-fg">
           {title}

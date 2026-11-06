@@ -1,7 +1,9 @@
-import { screen, within } from "@testing-library/react";
+import { useQueryClient } from "@tanstack/react-query";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
+import { invalidateCollections } from "../../api/collections";
 import type { CollectionSummaryResponse } from "../../api/collections";
 import { server } from "../../mocks/server";
 import { renderWithProviders } from "../../test/render";
@@ -46,6 +48,59 @@ describe("CollectionSummaryCard", () => {
     ]);
   });
 
+  it("새 수거로 합계가 늘면 배경 강조가 돌고, 처음 받을 때와 늘지 않을 때는 돌지 않는다", async () => {
+    // given
+    const user = userEvent.setup();
+    const counts = (total: number) => ({
+      starfish: total,
+      sea_urchin: 0,
+      total,
+    });
+    const responses = [3, 3, 4];
+    server.use(
+      http.get(SUMMARY_URL, () => {
+        const total = responses.shift() ?? 4;
+        return HttpResponse.json({
+          today: counts(total),
+          this_week: counts(total),
+        });
+      }),
+    );
+    /** SSE `collection` 이벤트가 하는 것처럼 수거 쿼리를 무효화한다. */
+    function Refetch() {
+      const queryClient = useQueryClient();
+      return (
+        <button
+          type="button"
+          onClick={() => invalidateCollections(queryClient)}
+        >
+          새 수거
+        </button>
+      );
+    }
+    const { container } = renderWithProviders(
+      <>
+        <CollectionSummaryCard />
+        <Refetch />
+      </>,
+    );
+    const highlight = () => container.querySelector(".animate-highlight-fade");
+    await screen.findByRole("table");
+    const afterFirstLoad = highlight();
+    const refetch = screen.getByRole("button", { name: "새 수거" });
+
+    // when
+    await user.click(refetch);
+    await waitFor(() => expect(responses).toHaveLength(1));
+    const whenUnchanged = highlight();
+    await user.click(refetch);
+
+    // then
+    expect(afterFirstLoad).toBeNull();
+    expect(whenUnchanged).toBeNull();
+    await waitFor(() => expect(highlight()).not.toBeNull());
+  });
+
   it("수거가 없으면 0을 그대로 보여 준다", async () => {
     // given
     const empty = { starfish: 0, sea_urchin: 0, total: 0 };
@@ -72,7 +127,7 @@ describe("CollectionSummaryCard", () => {
     expect(screen.getByRole("status").textContent).toBe("불러오는 중...");
   });
 
-  it("실패하면 ProblemDetails를 보여 주고 다시 시도할 수 있다", async () => {
+  it("실패하면 서버 오류 내용 없이 안내를 보여 주고 다시 시도할 수 있다", async () => {
     // given
     const user = userEvent.setup();
     let calls = 0;
@@ -102,7 +157,9 @@ describe("CollectionSummaryCard", () => {
     await user.click(screen.getByRole("button", { name: "다시 시도" }));
 
     // then
-    expect(message).toContain("HTTP 503 · Service Unavailable · DB 점검 중");
+    expect(message).toContain("불러오지 못했습니다");
+    expect(message).not.toContain("DB 점검 중");
+    expect(message).not.toContain("HTTP 503");
     expect(await screen.findByRole("table")).toBeDefined();
   });
 });

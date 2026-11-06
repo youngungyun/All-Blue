@@ -43,6 +43,15 @@ export function heatMax(rows: { counts: (number | null)[] }[]): number {
   );
 }
 
+/** 히트맵 전체의 수거 수 합계. 지나지 않은 시간대(null)는 0으로 친다. */
+export function heatTotal(rows: { counts: (number | null)[] }[]): number {
+  return rows.reduce(
+    (total, row) =>
+      row.counts.reduce<number>((sum, count) => sum + (count ?? 0), total),
+    0,
+  );
+}
+
 /** 히트맵 세로축 요일 순서(월요일부터) */
 export const WEEKDAY_LABELS = [
   "월",

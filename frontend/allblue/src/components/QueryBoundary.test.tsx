@@ -63,9 +63,9 @@ describe("QueryBoundary", () => {
     };
     const user = userEvent.setup();
     renderProbe(flaky);
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      "네트워크 오류",
-    );
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("불러오지 못했습니다");
+    expect(alert.textContent).not.toContain("네트워크 오류");
 
     // when
     await user.click(screen.getByRole("button", { name: "다시 시도" }));
