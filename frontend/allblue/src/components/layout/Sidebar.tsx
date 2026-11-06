@@ -1,6 +1,6 @@
 import { ChevronsLeft, ChevronsRight } from "lucide-react";
-import icon from "../../assets/icon.png";
-import logo from "../../assets/logo.png";
+import icon from "../../assets/icon.webp";
+import logo from "../../assets/logo.webp";
 import { cn } from "../../lib/cn";
 import SidebarNav from "./SidebarNav";
 
