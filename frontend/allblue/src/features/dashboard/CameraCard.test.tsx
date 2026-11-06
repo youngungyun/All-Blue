@@ -82,6 +82,12 @@ function stage() {
 describe("CameraCard", () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    // 첫 연결을 미루는 동작은 whep.test.ts에서 확인한다. 여기서는 카드가 그려지면 바로 연결한다.
+    vi.stubGlobal("requestIdleCallback", (run: () => void) => {
+      run();
+      return 0;
+    });
+    vi.stubGlobal("cancelIdleCallback", () => {});
     vi.spyOn(console, "warn").mockImplementation(() => {
       // 실패 경로를 일부러 만든다.
     });
@@ -91,6 +97,7 @@ describe("CameraCard", () => {
     cleanup();
     await vi.advanceTimersByTimeAsync(0);
     await vi.advanceTimersByTimeAsync(0);
+    vi.unstubAllGlobals();
     vi.useRealTimers();
     // 전체화면 테스트가 jsdom에 붙인 함수를 다음 테스트에 남기지 않는다.
     Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
