@@ -8,7 +8,6 @@
               bg-accent, text-ok, bg-bad-subtle, fill-starfish, bg-heat-3 ...
    ========================================================================= */
 
-@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap");
 @import "tailwindcss";
 
 /* dark: 변형 — data-theme="dark" 이거나, 속성이 없고 OS가 다크일 때 */
@@ -179,7 +178,7 @@
 
   /* 글꼴 */
   --font-sans:
-    "Noto Sans KR", ui-sans-serif, system-ui, -apple-system,
+    "Pretendard Variable", ui-sans-serif, system-ui, -apple-system,
     "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
