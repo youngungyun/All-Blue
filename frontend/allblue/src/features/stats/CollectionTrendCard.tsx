@@ -90,6 +90,8 @@ function TrendChart({ trend }: { trend: CollectionTrendResponse }) {
       <div className="h-64" aria-hidden="true">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart
+            // 그래프를 스크린 리더에서 숨겼으므로, 읽히지 않는 곳에 키보드 포커스가 들어가지 않게 한다.
+            accessibilityLayer={false}
             data={trend.days}
             margin={{ top: 8, right: 8, bottom: 0, left: -16 }}
           >
