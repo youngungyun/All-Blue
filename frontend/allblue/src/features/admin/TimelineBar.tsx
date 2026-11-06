@@ -25,8 +25,16 @@ type TimelineBarProps = {
   barClassName?: string;
 };
 
-/** 막대 양 끝에서 이 비율(%) 안에 있는 눈금 글자는 가운데 정렬하지 않는다. */
-const EDGE_PERCENT = 2;
+/** 눈금 글자("00:00") 폭의 절반(rem). 글자 가운데가 막대 끝에서 이만큼은 떨어져야 글자가 밖으로 나가지 않는다. */
+const TICK_LABEL_HALF_WIDTH_REM = 1.05;
+
+/**
+ * 눈금의 가로 위치를 정수 px로 맞춘 CSS 값.
+ * 소수 px에 두면 브라우저가 픽셀에 맞추는 방향이 눈금마다 달라져, 선 굵기와 글자와의 간격이 들쭉날쭉해 보인다.
+ */
+function tickLeft(tick: number, startMs: number, endMs: number): string {
+  return `round(${timePercent(tick, startMs, endMs)}%, 1px)`;
+}
 
 /**
  * 마우스를 올렸거나, 눌렀거나(포커스), 툴팁이 열린(꾹 누르는 중) 구간의 테두리.
@@ -62,8 +70,7 @@ export default function TimelineBar({
         role="img"
         aria-label="로봇 연결 상태 막대. 자세한 내용은 아래 상태 이력에 있습니다."
         className={cn(
-          // 위아래 선으로 구간과 배경의 경계를 나눈다. 어두운 배경에서 색마다 끝선이 달라 보이는 것을 줄인다.
-          "relative h-6 overflow-hidden border-y border-border-strong bg-surface-muted",
+          "relative h-6 overflow-hidden bg-surface-muted",
           barClassName,
         )}
       >
@@ -87,35 +94,28 @@ export default function TimelineBar({
         {ticks.map((tick) => (
           <span
             key={tick}
-            className="pointer-events-none absolute inset-y-0 w-px -translate-x-1/2 bg-page"
-            style={{ left: `${timePercent(tick, liveStartMs, liveEndMs)}%` }}
+            className="pointer-events-none absolute inset-y-0 w-px bg-page"
+            style={{ left: tickLeft(tick, liveStartMs, liveEndMs) }}
           />
         ))}
       </div>
-      {/* 눈금 글자를 구분선과 같은 위치에 둔다. 막대 가장자리에 붙은 글자는 밖으로 나가지 않게 안쪽으로 민다. */}
+      {/* 눈금 글자를 구분선과 같은 위치에 둔다. 막대 끝에 붙은 글자만 밖으로 나가지 않을 만큼 안쪽으로 민다. 확대해 막대가 길어져도 민 거리는 같다. */}
       <div
         aria-hidden="true"
         className="relative h-4 text-caption text-fg-muted tabular-nums"
       >
-        {ticks.map((tick) => {
-          const percent = timePercent(tick, liveStartMs, liveEndMs);
-          return (
-            <span
-              key={tick}
-              className={cn(
-                "absolute top-0 whitespace-nowrap",
-                percent < EDGE_PERCENT
-                  ? "translate-x-0"
-                  : percent > 100 - EDGE_PERCENT
-                    ? "-translate-x-full"
-                    : "-translate-x-1/2",
-              )}
-              style={{ left: `${percent}%` }}
-            >
-              {formatKstHourMinuteOfMs(tick)}
-            </span>
-          );
-        })}
+        {ticks.map((tick) => (
+          <span
+            key={tick}
+            className="absolute top-0 -translate-x-1/2 whitespace-nowrap"
+            style={{
+              // 1px 선의 가운데(왼쪽 끝 + 0.5px)에 글자 가운데를 맞춘다.
+              left: `clamp(${TICK_LABEL_HALF_WIDTH_REM}rem, calc(${tickLeft(tick, liveStartMs, liveEndMs)} + 0.5px), calc(100% - ${TICK_LABEL_HALF_WIDTH_REM}rem))`,
+            }}
+          >
+            {formatKstHourMinuteOfMs(tick)}
+          </span>
+        ))}
       </div>
     </>
   );
