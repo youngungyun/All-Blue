@@ -70,8 +70,10 @@ describe("StatsPage", () => {
     expect(
       await screen.findByText("기간 합계 11마리 (불가사리 8, 성게 3)"),
     ).toBeDefined();
-    expect(await screen.findByTitle("10-15 9시 · 4건")).toBeDefined();
-    expect(screen.getByTitle("10-21 14시 · 아직 지나지 않음")).toBeDefined();
+    expect(await screen.findByLabelText("10-15 9시 · 4건")).toBeDefined();
+    expect(
+      screen.getByLabelText("10-21 14시 · 아직 지나지 않음"),
+    ).toBeDefined();
     await screen.findByText("2026-10-19 09:35:00");
     expect(recordRows()).toEqual([
       ["2026-10-19 09:35:00", "불가사리", "2.4 m", "상세 보기"],
@@ -176,7 +178,7 @@ describe("StatsPage", () => {
       }),
     );
     renderWithProviders(<StatsPage />, { route: "/" });
-    await screen.findByTitle("10-19 9시 · 3건");
+    await screen.findByLabelText("10-19 9시 · 3건");
 
     // when
     await user.click(
@@ -188,9 +190,47 @@ describe("StatsPage", () => {
 
     // then
     expect(
-      await screen.findByTitle("월요일 9시 · 5건 (최근 30일 합계)"),
+      await screen.findByLabelText("월요일 9시 · 5건 (최근 30일 합계)"),
     ).toBeDefined();
     expect(ranges).toEqual(["7d", "30d"]);
+  });
+
+  it("히트맵 칸을 꾹 누르면 값을 툴팁으로 보여 준다", async () => {
+    // given
+    const user = userEvent.setup();
+    renderWithProviders(<StatsPage />, { route: "/" });
+    const cell = await screen.findByLabelText("10-15 9시 · 4건");
+
+    // when
+    await user.pointer({ keys: "[TouchA>]", target: cell });
+
+    // then
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      "10-15 9시 · 4건",
+    );
+  });
+
+  it("내보낼 기록이 없을 때 비활성 링크를 꾹 누르면 이유를 툴팁으로 알린다", async () => {
+    // given
+    const user = userEvent.setup();
+    server.use(
+      http.get(`${BASE}/api/collections`, () =>
+        HttpResponse.json({ items: [], next_cursor: null }),
+      ),
+    );
+    renderWithProviders(<StatsPage />, { route: "/" });
+    await screen.findByText("조건에 맞는 수거 기록이 없습니다.");
+
+    // when
+    await user.pointer({
+      keys: "[TouchA>]",
+      target: screen.getByRole("link", { name: "CSV 내보내기" }),
+    });
+
+    // then
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      "내보낼 기록이 없습니다.",
+    );
   });
 
   it("CSV 내보내기 링크는 지금 고른 조건으로 내려받는다", async () => {

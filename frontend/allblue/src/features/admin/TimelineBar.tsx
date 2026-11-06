@@ -1,3 +1,5 @@
+import { Tooltip } from "radix-ui";
+import PressTooltip from "../../components/ui/PressTooltip";
 import { cn } from "../../lib/cn";
 import { tickPercent } from "../../lib/connectionTimeline";
 import type { SegmentBar } from "../../lib/connectionTimeline";
@@ -12,8 +14,8 @@ type TimelineBarProps = {
 };
 
 /**
- * 연결 상태 막대와 시간 축 눈금. 막대는 한눈에 보는 용도라 이름만 붙이고,
- * 자세한 내용은 같은 카드의 상태 이력 표가 글자로 전한다.
+ * 연결 상태 막대와 시간 축 눈금. 구간에 마우스를 올리거나 구간을 꾹 누르면 상태와 기간을 툴팁으로 보여 준다.
+ * 막대는 한눈에 보는 용도라 이름만 붙이고, 자세한 내용은 같은 카드의 상태 이력 표가 글자로 전한다.
  */
 export default function TimelineBar({ bars, ticks }: TimelineBarProps) {
   return (
@@ -23,25 +25,35 @@ export default function TimelineBar({ bars, ticks }: TimelineBarProps) {
         aria-label="로봇 연결 상태 막대. 자세한 내용은 아래 상태 이력에 있습니다."
         className="relative h-6 overflow-hidden bg-surface-muted"
       >
-        {bars.map((bar) => (
-          <span
-            key={bar.start}
-            title={`${ROBOT_CONNECTION_VIEW[bar.state].label} · ${formatKstMonthDayTime(bar.start)} ~ ${formatKstMonthDayTime(bar.end)}`}
-            className={cn(
-              "absolute inset-y-0",
-              TONE_DOT_CLASS[ROBOT_CONNECTION_VIEW[bar.state].tone],
-            )}
-            style={{
-              left: `${bar.leftPercent}%`,
-              width: `${bar.widthPercent}%`,
-            }}
-          />
-        ))}
+        <Tooltip.Provider delayDuration={200} disableHoverableContent>
+          {bars.map((bar) => {
+            const title = `${ROBOT_CONNECTION_VIEW[bar.state].label} · ${formatKstMonthDayTime(bar.start)} ~ ${formatKstMonthDayTime(bar.end)}`;
+            return (
+              <PressTooltip key={bar.start} content={title} side="top">
+                {/* 마우스·터치로 구간을 보는 막대다. 키보드와 스크린 리더는 아래 상태 이력 표를 쓴다. */}
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  aria-label={title}
+                  className={cn(
+                    "absolute inset-y-0 block cursor-pointer",
+                    TONE_DOT_CLASS[ROBOT_CONNECTION_VIEW[bar.state].tone],
+                  )}
+                  style={{
+                    left: `${bar.leftPercent}%`,
+                    width: `${bar.widthPercent}%`,
+                  }}
+                />
+              </PressTooltip>
+            );
+          })}
+        </Tooltip.Provider>
         {/* 1시간마다 세로 구분선. 양 끝은 막대 가장자리라 그리지 않는다. 색 막대 위에서도 보이게 페이지 배경색으로 긋는다. */}
         {ticks.slice(1, -1).map((tick, index) => (
           <span
             key={tick}
-            className="absolute inset-y-0 w-px -translate-x-1/2 bg-page"
+            className="pointer-events-none absolute inset-y-0 w-px -translate-x-1/2 bg-page"
             style={{ left: `${tickPercent(index + 1, ticks.length)}%` }}
           />
         ))}

@@ -74,8 +74,25 @@ describe("AdminPage", () => {
       ["정상", "41분", "10-19 04:32:00 ~ 10-19 05:13:03"],
     ]);
     expect(
-      screen.getByTitle("끊김 · 10-19 05:13:03 ~ 10-19 05:56:15"),
+      screen.getByLabelText("끊김 · 10-19 05:13:03 ~ 10-19 05:56:15"),
     ).toBeDefined();
+  });
+
+  it("타임라인 구간을 꾹 누르면 상태와 기간을 툴팁으로 보여 준다", async () => {
+    // given
+    const user = userEvent.setup();
+    renderWithProviders(<AdminPage />);
+    const bar = await screen.findByLabelText(
+      "끊김 · 10-19 05:13:03 ~ 10-19 05:56:15",
+    );
+
+    // when
+    await user.pointer({ keys: "[TouchA>]", target: bar });
+
+    // then
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      "끊김 · 10-19 05:13:03 ~ 10-19 05:56:15",
+    );
   });
 
   it("연결 기록이 없으면 빈 상태를 보여 준다", async () => {
