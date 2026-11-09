@@ -41,15 +41,15 @@ IntelliJ에서 실행할 때는 `.env`가 자동으로 로드되지 않으니, �
 
 ### 카메라 영상 테스트
 
-로컬 MediaMTX(`allblue-mediamtx`)는 인증 없이 송출과 재생이 가능합니다. 로봇 대신 테스트 영상을 `robot-cam` 경로로 보냅니다(`ffmpeg` 필요).
+로컬 MediaMTX(`allblue-mediamtx`)는 인증 없이 송출과 재생이 가능합니다. 로봇 대신 테스트 영상을 `robot-front` 경로로 보냅니다(`ffmpeg` 필요).
 
 ```bash
-ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -c:v libx264 -profile:v baseline -bf 0 -g 30 -b:v 2M -pix_fmt yuv420p -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:8554/robot-cam
+ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -c:v libx264 -profile:v baseline -bf 0 -g 30 -b:v 2M -pix_fmt yuv420p -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:8554/robot-front
 ```
 
 - 송출 주소는 `localhost`가 아니라 **`127.0.0.1`**로 씁니다. Windows에서 `localhost`가 IPv6(`::1`)로 먼저 해석되는데 컨테이너 포트는 IPv4(`127.0.0.1`)에만 열려 있어서, `ffmpeg`가 연결하지 못하고 멈춥니다.
 
-- 재생 확인: 브라우저에서 `http://localhost:8889/robot-cam/`
+- 재생 확인: 브라우저에서 `http://localhost:8889/robot-front/`
 - 프론트엔드의 `VITE_MEDIA_BASE_URL` 기본값(`http://localhost:8889`)이 이 서버를 가리킵니다.
 
 ### 로봇 heartbeat 테스트
