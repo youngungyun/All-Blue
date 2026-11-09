@@ -17,13 +17,14 @@ import {
 } from "../../test/fakePeerConnection";
 import CameraCard from "./CameraCard";
 
-const WHEP_URL = "http://localhost:8889/robot-cam/whep";
+const WHEP_URL = "http://localhost:8889/robot-front/whep";
+const BOTTOM_WHEP_URL = "http://localhost:8889/robot-bottom/whep";
 let sessionCount = 0;
 
 /** 미디어 서버가 `postStatus`로 응답하게 한다. */
 function mediaServer(postStatus = 201) {
   sessionCount += 1;
-  const sessionPath = `/robot-cam/whep/camera-${sessionCount}`;
+  const sessionPath = `/robot-front/whep/camera-${sessionCount}`;
   server.use(
     http.post(WHEP_URL, () =>
       postStatus === 201
@@ -72,7 +73,7 @@ function badge() {
 /** 영상 영역(전체화면이 되는 요소) */
 function stage() {
   const element =
-    screen.getByLabelText("로봇 카메라 실시간 영상").parentElement;
+    screen.getByLabelText("로봇 전방 카메라 실시간 영상").parentElement;
   if (element === null) {
     throw new Error("영상 영역이 없습니다.");
   }
@@ -375,5 +376,68 @@ describe("CameraCard", () => {
     // then
     expect(latest().closed).toBe(true);
     expect(latest().track.stopped).toBe(true);
+  });
+
+  it("처음에는 전방 카메라가 선택되어 있다", async () => {
+    // given
+    mediaServer();
+
+    // when
+    renderCard();
+    await advance();
+
+    // then
+    expect(
+      screen
+        .getByRole("radio", { name: "전방 카메라" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(
+      screen
+        .getByRole("radio", { name: "하단 카메라" })
+        .getAttribute("aria-checked"),
+    ).toBe("false");
+  });
+
+  it("하단 카메라를 고르면 전방 연결을 닫고 하단 스트림에 새로 붙는다", async () => {
+    // given
+    mediaServer();
+    let bottomRequests = 0;
+    server.use(
+      http.post(BOTTOM_WHEP_URL, () => {
+        bottomRequests += 1;
+        return new HttpResponse("v=0 answer", {
+          status: 201,
+          headers: { Location: "/robot-bottom/whep/camera-1" },
+        });
+      }),
+      http.delete("http://localhost:8889/robot-bottom/whep/camera-1", () =>
+        HttpResponse.text(""),
+      ),
+    );
+    const { peers, latest } = renderCard();
+    await advance();
+    latest().framesDecoded = 1;
+    await advance(STATS_INTERVAL_MS);
+    const frontPeer = peers[0];
+
+    // when
+    click(screen.getByRole("radio", { name: "하단 카메라" }));
+    // 새 연결의 첫 상태가 오기 전에도 전방의 "정상"이 남지 않는다.
+    const switching = badge();
+    await advance();
+
+    // then
+    expect(switching).toBe("연결 중");
+    expect(frontPeer?.closed).toBe(true);
+    expect(peers).toHaveLength(2);
+    expect(bottomRequests).toBe(1);
+    expect(
+      screen
+        .getByRole("radio", { name: "하단 카메라" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(screen.getByLabelText("로봇 하단 카메라 실시간 영상")).toBeDefined();
+    expect(screen.queryByLabelText("로봇 전방 카메라 실시간 영상")).toBeNull();
   });
 });

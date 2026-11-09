@@ -7,7 +7,8 @@ import QueryBoundary from "../../components/QueryBoundary";
 import Skeleton from "../../components/Skeleton";
 import SkeletonRows from "../../components/SkeletonRows";
 import { formatDepth } from "../../lib/format";
-import { SPECIES_LABEL } from "../../lib/labels";
+import { CAMERA_LABEL, SPECIES_LABEL } from "../../lib/labels";
+import type { CameraType } from "../../realtime/whep";
 import { formatKstSeconds } from "../../lib/time";
 import CollectionImage from "./CollectionImage";
 import { useCollectionParam } from "./useStatsFilters";
@@ -53,6 +54,7 @@ export default function CollectionDetailDialog() {
             skeleton={
               <div className="flex flex-col gap-4">
                 <Skeleton className="aspect-video rounded-card" />
+                <Skeleton className="aspect-video rounded-card" />
                 <SkeletonRows count={4} className="h-5" />
               </div>
             }
@@ -75,22 +77,60 @@ function describeDetail(detail: UseQueryResult<CollectionDetail, Error>) {
     : "수거 기록을 불러오는 중입니다.";
 }
 
+type CameraImageProps = {
+  camera: CameraType;
+  /** 이미지 주소. 이 카메라 이미지가 아직 없으면 null */
+  url: string | null;
+  /** 수거 시각 표시 문자열(KST). 이미지 대체 텍스트에 쓴다. */
+  collectedAt: string;
+  /** 종 표시 이름. 이미지 대체 텍스트에 쓴다. */
+  species: string;
+};
+
+/**
+ * 한 카메라의 수거 당시 이미지와 이름표. 이미지가 아직 없으면 그 칸만 안내 문구를 보여 준다.
+ * 두 카메라 이미지는 따로 도착하므로 한쪽만 있어도 다른 쪽은 정상으로 보인다.
+ */
+function CameraImage({ camera, url, collectedAt, species }: CameraImageProps) {
+  const label = `${CAMERA_LABEL[camera]} 카메라`;
+
+  return (
+    <figure className="flex flex-col gap-1.5">
+      <figcaption className="text-label font-bold text-fg">{label}</figcaption>
+      <div className="relative grid aspect-video place-items-center overflow-hidden rounded-card bg-media">
+        {url ? (
+          <CollectionImage
+            key={url}
+            src={url}
+            alt={`${collectedAt}에 수거한 ${species} (${label})`}
+          />
+        ) : (
+          <p className="text-body text-fg-muted">이미지가 아직 없습니다.</p>
+        )}
+      </div>
+    </figure>
+  );
+}
+
 function DetailBody({ detail }: { detail: CollectionDetail }) {
   const species = SPECIES_LABEL[detail.species];
   const collectedAt = formatKstSeconds(detail.collected_at);
 
   return (
     <>
-      <div className="relative grid aspect-video place-items-center overflow-hidden rounded-card bg-media">
-        {detail.image_url ? (
-          <CollectionImage
-            key={detail.image_url}
-            src={detail.image_url}
-            alt={`${collectedAt}에 수거한 ${species}`}
-          />
-        ) : (
-          <p className="text-body text-fg-muted">이미지가 아직 없습니다.</p>
-        )}
+      <div className="flex flex-col gap-3">
+        <CameraImage
+          camera="front"
+          url={detail.front_image_url}
+          collectedAt={collectedAt}
+          species={species}
+        />
+        <CameraImage
+          camera="bottom"
+          url={detail.bottom_image_url}
+          collectedAt={collectedAt}
+          species={species}
+        />
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-body">
         <dt className="text-fg-muted">수거 시각</dt>

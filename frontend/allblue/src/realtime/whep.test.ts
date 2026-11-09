@@ -13,7 +13,7 @@ import {
 } from "./whep";
 import type { ScheduleConnect, VideoStatus, WhepHandle } from "./whep";
 
-const WHEP_URL = "http://localhost:8889/robot-cam/whep";
+const WHEP_URL = "http://localhost:8889/robot-front/whep";
 
 /** 테스트마다 세션 주소를 다르게 한다. 앞 테스트가 닫으며 늦게 보낸 DELETE가 섞이지 않게 하려는 것이다. */
 let sessionCount = 0;
@@ -21,7 +21,7 @@ let sessionCount = 0;
 /** 미디어 서버 응답을 정하고, 받은 요청을 기록한다. */
 function mediaServer({ postStatus = 201 }: { postStatus?: number } = {}) {
   sessionCount += 1;
-  const sessionPath = `/robot-cam/whep/session-${sessionCount}`;
+  const sessionPath = `/robot-front/whep/session-${sessionCount}`;
   const offers: { contentType: string | null; body: string }[] = [];
   let deletes = 0;
   server.use(
@@ -437,14 +437,28 @@ describe("scheduleWhenIdle", () => {
 });
 
 describe("robotCamWhepUrl", () => {
-  it("미디어 서버 주소 뒤에 robot-cam WHEP 경로를 붙인다", () => {
+  it("미디어 서버 주소 뒤에 카메라별 기본 경로(전방 robot-front, 하단 robot-bottom)를 붙인다", () => {
     // given
     // when
     // then
-    expect(robotCamWhepUrl("https://all-blue.duckdns.org/", "")).toBe(
-      "https://all-blue.duckdns.org/robot-cam/whep",
+    expect(robotCamWhepUrl("front", "https://all-blue.duckdns.org/", "")).toBe(
+      "https://all-blue.duckdns.org/robot-front/whep",
     );
-    expect(robotCamWhepUrl("http://localhost:8889", "")).toBe(WHEP_URL);
+    expect(robotCamWhepUrl("front", "http://localhost:8889", "")).toBe(
+      WHEP_URL,
+    );
+    expect(robotCamWhepUrl("bottom", "http://localhost:8889", "")).toBe(
+      "http://localhost:8889/robot-bottom/whep",
+    );
+  });
+
+  it("카메라를 생략하면 전방 카메라 주소를 돌려준다", () => {
+    // given
+    // when
+    // then
+    expect(robotCamWhepUrl(undefined, "http://localhost:8889", "")).toBe(
+      WHEP_URL,
+    );
   });
 
   it("스트림 경로를 주면 그 경로를 쓰고, 앞뒤 /는 지운다", () => {
@@ -452,15 +466,25 @@ describe("robotCamWhepUrl", () => {
     // when
     // then
     expect(
-      robotCamWhepUrl("https://all-blue.duckdns.org", "/robot-cam-dev/"),
-    ).toBe("https://all-blue.duckdns.org/robot-cam-dev/whep");
-    expect(robotCamWhepUrl("http://localhost:8889", "")).toBe(WHEP_URL);
+      robotCamWhepUrl(
+        "front",
+        "https://all-blue.duckdns.org",
+        "/robot-front-dev/",
+      ),
+    ).toBe("https://all-blue.duckdns.org/robot-front-dev/whep");
+    expect(
+      robotCamWhepUrl(
+        "bottom",
+        "https://all-blue.duckdns.org",
+        "/robot-bottom-dev/",
+      ),
+    ).toBe("https://all-blue.duckdns.org/robot-bottom-dev/whep");
   });
 
   it("주소가 없으면 null을 돌려준다", () => {
     // given
     // when
     // then
-    expect(robotCamWhepUrl("")).toBeNull();
+    expect(robotCamWhepUrl("front", "")).toBeNull();
   });
 });

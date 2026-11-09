@@ -35,7 +35,7 @@ type ReceiverLike = {
 };
 
 type WhepOptions = {
-  /** WHEP 엔드포인트 전체 주소. 예: `http://localhost:8889/robot-cam/whep` */
+  /** WHEP 엔드포인트 전체 주소. 예: `http://localhost:8889/robot-front/whep` */
   url: string;
   onStatus: (status: VideoStatus) => void;
   /** 재생할 영상. 연결을 정리하면 null이 온다. */
@@ -99,25 +99,45 @@ const defaultCreatePeerConnection = (): PeerConnectionLike | null =>
     ? null
     : new RTCPeerConnection({ bundlePolicy: "max-bundle" });
 
-/** 스트림 경로 기본값. 운영 로봇 카메라가 송출하는 경로다. */
-export const DEFAULT_STREAM_PATH = "robot-cam";
+/** 로봇 카메라 종류. 전방과 하단 두 대다. */
+export type CameraType = "front" | "bottom";
+
+/** 카메라별 스트림 경로 기본값. 운영 로봇 카메라가 송출하는 경로다. */
+export const DEFAULT_STREAM_PATH: Record<CameraType, string> = {
+  front: "robot-front",
+  bottom: "robot-bottom",
+};
 
 /**
- * 로봇 카메라 WHEP 주소. `VITE_MEDIA_BASE_URL` 뒤에 스트림 경로(`VITE_MEDIA_STREAM_PATH`, 기본 `robot-cam`)를 붙인다.
- * 같은 미디어 서버를 쓰는 dev 대시보드는 `robot-cam-dev`처럼 다른 경로를 본다.
+ * 카메라별 스트림 경로 설정(`VITE_MEDIA_FRONT_STREAM_PATH`, `VITE_MEDIA_BOTTOM_STREAM_PATH`).
+ * 값이 없으면 undefined다. `import.meta.env`는 이름을 정적으로 써야 Vite가 치환하므로 변수마다 따로 읽는다.
+ */
+function configuredStreamPath(camera: CameraType): string | undefined {
+  return camera === "bottom"
+    ? import.meta.env.VITE_MEDIA_BOTTOM_STREAM_PATH
+    : import.meta.env.VITE_MEDIA_FRONT_STREAM_PATH;
+}
+
+/**
+ * 로봇 카메라 WHEP 주소. `VITE_MEDIA_BASE_URL` 뒤에 카메라별 스트림 경로를 붙인다.
+ * 경로는 전방 `robot-front`, 하단 `robot-bottom`이 기본이고,
+ * 같은 미디어 서버를 쓰는 dev 대시보드는 환경 변수로 `robot-front-dev`처럼 다른 경로를 본다.
  *
+ * @param camera 볼 카메라
  * @param baseUrl 미디어 서버 주소
- * @param streamPath 스트림 경로. 비어 있으면 기본값
+ * @param streamPath 스트림 경로. 비어 있으면 카메라별 설정, 그것도 없으면 기본값
  * @returns 미디어 서버 주소가 없으면 null
  */
 export function robotCamWhepUrl(
+  camera: CameraType = "front",
   baseUrl: string | undefined = import.meta.env.VITE_MEDIA_BASE_URL,
-  streamPath: string | undefined = import.meta.env.VITE_MEDIA_STREAM_PATH,
+  streamPath: string | undefined = configuredStreamPath(camera),
 ): string | null {
   if (!baseUrl) {
     return null;
   }
-  const path = streamPath?.replace(/^\/+|\/+$/g, "") || DEFAULT_STREAM_PATH;
+  const path =
+    streamPath?.replace(/^\/+|\/+$/g, "") || DEFAULT_STREAM_PATH[camera];
   return `${baseUrl.replace(/\/+$/, "")}/${path}/whep`;
 }
 

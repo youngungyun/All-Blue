@@ -102,8 +102,10 @@ export type CollectionListParams = {
 export type CollectionDetail = Collection & {
   /** 서버 수신 시각 (ISO 8601, KST 오프셋) */
   received_at: string;
-  /** 수거 이미지 주소. 이미지가 아직 없으면 null */
-  image_url: string | null;
+  /** 전방 카메라 수거 이미지 주소. 이미지가 아직 없으면 null */
+  front_image_url: string | null;
+  /** 하단 카메라 수거 이미지 주소. 이미지가 아직 없으면 null. 전방 이미지와 따로 도착하므로 한쪽만 있을 수 있다. */
+  bottom_image_url: string | null;
 };
 
 /**
