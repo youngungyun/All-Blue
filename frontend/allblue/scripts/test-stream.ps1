@@ -1,8 +1,10 @@
-# 로컬 개발용: 로봇 카메라 대신 테스트 영상을 MediaMTX의 robot-cam 경로로 송출한다.
-# 대시보드 카메라 카드(WHEP)가 이 영상을 받아 재생한다.
+# 로컬 개발용: 로봇 카메라 대신 테스트 영상을 MediaMTX에 송출한다.
+# 전방 카메라(robot-front)와 하단 카메라(robot-bottom) 두 경로로 동시에 보낸다.
+# 대시보드 카메라 카드(WHEP)가 이 영상을 받아 재생한다. 영상 왼쪽 위에 FRONT / BOTTOM이 찍혀 두 카메라를 구분할 수 있다.
 #
 # 사용법:
-#   .\scripts\test-stream.ps1 [-File <영상 파일>]
+#   .\scripts\test-stream.ps1 [-File <전방 영상 파일>] [-BottomFile <하단 영상 파일>]
+#   -File만 주면 두 카메라가 같은 파일을 보낸다.
 #
 # 테스트 패턴 (PATTERN 환경 변수):
 #   testsrc2     기본 테스트 패턴
@@ -18,11 +20,12 @@
 #   mandelbrot   프랙털 패턴
 #
 # 환경 변수:
-#   RTSP_URL  기본값: rtsp://127.0.0.1:8554/robot-cam
-#   SIZE      기본값: 1280x720
-#   FPS       기본값: 30
-#   BITRATE   기본값: 2M
-#   PATTERN   기본값: testsrc2
+#   FRONT_RTSP_URL   기본값: rtsp://127.0.0.1:8554/robot-front
+#   BOTTOM_RTSP_URL  기본값: rtsp://127.0.0.1:8554/robot-bottom
+#   SIZE             기본값: 1280x720
+#   FPS              기본값: 30
+#   BITRATE          기본값: 2M
+#   PATTERN          기본값: testsrc2
 #
 # 예시:
 #   .\scripts\test-stream.ps1
@@ -31,12 +34,14 @@
 #   $env:PATTERN = 'blue'; .\scripts\test-stream.ps1
 #   $env:PATTERN = 'smptehdbars'; $env:SIZE = '1920x1080'; .\scripts\test-stream.ps1
 #   .\scripts\test-stream.ps1 -File .\sample.mp4
+#   .\scripts\test-stream.ps1 -File .\front.mp4 -BottomFile .\bottom.mp4
 #
 # 영상 파일을 지정하면 PATTERN보다 영상 파일이 우선한다.
-# 송출이 끊기면 3초 뒤 재접속한다.
+# 송출이 끊기면 3초 뒤 카메라별로 재접속한다.
 
 param(
-  [string]$File
+  [string]$File,
+  [string]$BottomFile
 )
 
 $ErrorActionPreference = 'Stop'
@@ -50,7 +55,8 @@ function Get-Setting([string]$Name, [string]$Default) {
 }
 
 # 설정
-$rtspUrl = Get-Setting 'RTSP_URL' 'rtsp://127.0.0.1:8554/robot-cam'
+$frontUrl = Get-Setting 'FRONT_RTSP_URL' 'rtsp://127.0.0.1:8554/robot-front'
+$bottomUrl = Get-Setting 'BOTTOM_RTSP_URL' 'rtsp://127.0.0.1:8554/robot-bottom'
 $size = Get-Setting 'SIZE' '1280x720'
 $fps = Get-Setting 'FPS' '30'
 $bitrate = Get-Setting 'BITRATE' '2M'
@@ -62,14 +68,23 @@ if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
   throw 'ffmpeg가 필요합니다. (예: winget install Gyan.FFmpeg)'
 }
 
-if ($File -and -not (Test-Path -LiteralPath $File -PathType Leaf)) {
-  throw "영상 파일이 없습니다: $File"
+# 하단 파일을 주지 않으면 전방과 같은 파일을 쓴다.
+if ($File -and -not $BottomFile) {
+  $BottomFile = $File
+}
+if ($BottomFile -and -not $File) {
+  throw '-BottomFile만 지정할 수 없습니다. 전방 영상 파일(-File)도 함께 지정하세요.'
+}
+foreach ($path in @($File, $BottomFile)) {
+  if ($path -and -not (Test-Path -LiteralPath $path -PathType Leaf)) {
+    throw "영상 파일이 없습니다: $path"
+  }
 }
 
-# 입력 소스 구성
+# 입력 소스 구성 (파일이 없을 때 쓰는 테스트 패턴)
+$source = $null
 if ($File) {
-  $inputArgs = @('-stream_loop', '-1', '-i', $File)
-  Write-Host "Input: video file ($File)"
+  Write-Host "Input: video file (front=$File, bottom=$BottomFile)"
 } else {
   switch ($pattern) {
     { $_ -in @('testsrc', 'testsrc2', 'smptebars', 'smptehdbars') } {
@@ -98,60 +113,95 @@ if ($File) {
     }
   }
 
-  $inputArgs = @('-f', 'lavfi', '-i', $source)
   Write-Host "Pattern: $pattern"
 }
 
 # drawtext용 Windows 글꼴
 # 글꼴이 없으면 시각 표시 없이 송출한다.
-$filter = "scale=$size,fps=$fps"
 $font = Join-Path $env:WINDIR 'Fonts\consola.ttf'
-
-if (Test-Path -LiteralPath $font) {
-  # FFmpeg 필터 문법에서 ':'는 이스케이프하고 경로 구분자는 '/'로 쓴다.
-  $fontPath = ($font -replace '\\', '/') -replace ':', '\:'
-
-  $filter += ",drawtext=fontfile='${fontPath}':text='%{localtime\:%T}  frame %{n}'"
-  $filter += ':x=24:y=24:fontsize=40:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=8'
-} else {
+$hasFont = Test-Path -LiteralPath $font
+if (-not $hasFont) {
   Write-Host '글꼴 파일을 찾지 못해 시각 표시 없이 송출합니다.' -ForegroundColor DarkGray
 }
 
-# WebRTC 호환 H.264 설정
-# B프레임 없이 1초마다 키프레임을 생성한다.
-$ffmpegArgs = @(
-  '-hide_banner',
-  '-loglevel', 'warning',
-  '-stats',
-  '-re'
-) + $inputArgs + @(
-  '-an',
-  '-vf', $filter,
-  '-c:v', 'libx264',
-  '-preset', 'veryfast',
-  '-tune', 'zerolatency',
-  '-profile:v', 'baseline',
-  '-bf', '0',
-  '-g', $fps,
-  '-b:v', $bitrate,
-  '-pix_fmt', 'yuv420p',
-  '-f', 'rtsp',
-  '-rtsp_transport', 'tcp',
-  $rtspUrl
-)
+<#
+카메라 하나의 ffmpeg 인자를 만든다. 카메라 이름표(FRONT, BOTTOM)가 영상에 찍힌다.
+Start-Process는 인자를 따옴표 없이 이어 붙이므로 공백이 들어갈 수 있는 값(파일 경로, 필터)은 큰따옴표로 감싼다.
+#>
+function New-FfmpegArgs([string]$Label, [string]$Url, [string]$InputFile) {
+  $filter = "scale=$size,fps=$fps"
+  if ($hasFont) {
+    # FFmpeg 필터 문법에서 ':'는 이스케이프하고 경로 구분자는 '/'로 쓴다.
+    $fontPath = ($font -replace '\\', '/') -replace ':', '\:'
 
-# Ctrl+C로 종료할 때 별도 재접속은 하지 않는다.
-while ($true) {
-  Write-Host "Publishing to $rtspUrl ($size, ${fps}fps, $bitrate) ..."
-
-  & ffmpeg @ffmpegArgs
-
-  if ($LASTEXITCODE -eq 0) {
-    Write-Host 'FFmpeg exited normally.'
-  } else {
-    Write-Host "FFmpeg exited with code $LASTEXITCODE."
+    $filter += ",drawtext=fontfile='${fontPath}':text='${Label}  %{localtime\:%T}  frame %{n}'"
+    $filter += ':x=24:y=24:fontsize=40:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=8'
   }
 
-  Write-Host "Publishing stopped. Retrying in ${reconnectSeconds}s ... (Ctrl+C to stop)"
-  Start-Sleep -Seconds $reconnectSeconds
+  if ($InputFile) {
+    $inputArgs = @('-stream_loop', '-1', '-i', "`"$InputFile`"")
+  } else {
+    $inputArgs = @('-f', 'lavfi', '-i', "`"$source`"")
+  }
+
+  # WebRTC 호환 H.264 설정
+  # B프레임 없이 1초마다 키프레임을 생성한다.
+  # 두 송출의 진행 표시가 섞이지 않도록 -stats는 켜지 않는다.
+  return @(
+    '-hide_banner',
+    '-loglevel', 'warning',
+    '-nostats',
+    '-re'
+  ) + $inputArgs + @(
+    '-an',
+    '-vf', "`"$filter`"",
+    '-c:v', 'libx264',
+    '-preset', 'veryfast',
+    '-tune', 'zerolatency',
+    '-profile:v', 'baseline',
+    '-bf', '0',
+    '-g', $fps,
+    '-b:v', $bitrate,
+    '-pix_fmt', 'yuv420p',
+    '-f', 'rtsp',
+    '-rtsp_transport', 'tcp',
+    $Url
+  )
+}
+
+$streams = @(
+  @{ Label = 'FRONT'; Url = $frontUrl; File = $File }
+  @{ Label = 'BOTTOM'; Url = $bottomUrl; File = $BottomFile }
+)
+foreach ($stream in $streams) {
+  $stream.Args = New-FfmpegArgs $stream.Label $stream.Url $stream.File
+  $stream.Process = $null
+  $stream.RetryAt = [DateTime]::MinValue
+}
+
+# 두 송출을 각각 별도 프로세스로 띄우고, 끊긴 쪽만 3초 뒤 다시 붙인다.
+# Ctrl+C로 종료하면 finally에서 남은 ffmpeg를 모두 정리한다.
+try {
+  while ($true) {
+    foreach ($stream in $streams) {
+      if ($stream.Process -and $stream.Process.HasExited) {
+        Write-Host "[$($stream.Label)] FFmpeg exited with code $($stream.Process.ExitCode)."
+        Write-Host "[$($stream.Label)] Publishing stopped. Retrying in ${reconnectSeconds}s ... (Ctrl+C to stop)"
+        $stream.Process = $null
+        $stream.RetryAt = (Get-Date).AddSeconds($reconnectSeconds)
+      }
+
+      if (-not $stream.Process -and (Get-Date) -ge $stream.RetryAt) {
+        Write-Host "[$($stream.Label)] Publishing to $($stream.Url) ($size, ${fps}fps, $bitrate) ..."
+        $stream.Process = Start-Process -FilePath 'ffmpeg' -ArgumentList $stream.Args -NoNewWindow -PassThru
+      }
+    }
+    Start-Sleep -Milliseconds 500
+  }
+} finally {
+  foreach ($stream in $streams) {
+    if ($stream.Process -and -not $stream.Process.HasExited) {
+      Stop-Process -Id $stream.Process.Id -Force -ErrorAction SilentlyContinue
+    }
+  }
 }

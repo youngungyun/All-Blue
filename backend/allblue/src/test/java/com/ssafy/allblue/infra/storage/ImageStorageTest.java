@@ -16,10 +16,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.ssafy.allblue.common.domain.CameraType;
 import com.ssafy.allblue.config.properties.S3Properties;
 
 import io.awspring.cloud.s3.ObjectMetadata;
@@ -41,17 +44,21 @@ class ImageStorageTest {
 		storage = new ImageStorage(template, new S3Properties(BUCKET, "local", TTL));
 	}
 
-	@DisplayName("이미지 키는 {prefix}/{event_id}.jpg이다.")
-	@Test
-	void buildsCollectionImageKey() {
+	@DisplayName("이미지 키는 {prefix}/{event_id}_{카메라}.jpg이다.")
+	@ParameterizedTest
+	@CsvSource({
+		"FRONT, local/b7f1c2e0-4a3d-4f8b-9c21-5e6d7a8b9c0d_front.jpg",
+		"BOTTOM, local/b7f1c2e0-4a3d-4f8b-9c21-5e6d7a8b9c0d_bottom.jpg"
+	})
+	void buildsCollectionImageKey(CameraType type, String expected) {
 		// given
 		var eventId = UUID.fromString("b7f1c2e0-4a3d-4f8b-9c21-5e6d7a8b9c0d");
 
 		// when
-		var key = storage.collectionImageKey(eventId);
+		var key = storage.collectionImageKey(eventId, type);
 
 		// then
-		assertThat(key).isEqualTo("local/b7f1c2e0-4a3d-4f8b-9c21-5e6d7a8b9c0d.jpg");
+		assertThat(key).isEqualTo(expected);
 	}
 
 	@DisplayName("설정한 버킷에 크기와 타입을 담아 업로드한다.")

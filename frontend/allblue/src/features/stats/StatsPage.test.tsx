@@ -454,7 +454,7 @@ describe("StatsPage", () => {
     ).toBe("false");
   });
 
-  it("URL의 collection으로 상세를 바로 열고 수거 이미지를 보여 준다", async () => {
+  it("URL의 collection으로 상세를 바로 열고 전방·하단 카메라 수거 이미지를 함께 보여 준다", async () => {
     // given
     // when
     renderWithProviders(<StatsPage />, { route: "/?collection=1523" });
@@ -463,9 +463,52 @@ describe("StatsPage", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "수거 당시 이미지",
     });
-    const image = await within(dialog).findByRole("img");
-    expect(image.getAttribute("alt")).toBe(
-      "2026-10-19 09:35:00에 수거한 불가사리",
+    const front = await within(dialog).findByRole("img", {
+      name: "2026-10-19 09:35:00에 수거한 불가사리 (전방 카메라)",
+    });
+    const bottom = await within(dialog).findByRole("img", {
+      name: "2026-10-19 09:35:00에 수거한 불가사리 (하단 카메라)",
+    });
+    expect(front.getAttribute("src")).toBe(
+      "https://example.com/collections/1523_front.jpg",
+    );
+    expect(bottom.getAttribute("src")).toBe(
+      "https://example.com/collections/1523_bottom.jpg",
+    );
+  });
+
+  it("한쪽 카메라 이미지만 있으면 없는 쪽만 이미지가 아직 없다고 알린다", async () => {
+    // given
+    server.use(
+      http.get(`${BASE}/api/collections/1523`, () =>
+        HttpResponse.json({
+          id: 1523,
+          event_id: "a1c9e2f0-0000-4000-8000-000000000002",
+          collected_at: "2026-10-19T09:35:00.000+09:00",
+          received_at: "2026-10-19T09:35:00.180+09:00",
+          species: "starfish",
+          depth_m: 2.35,
+          front_image_url: "https://example.com/collections/1523_front.jpg",
+          bottom_image_url: null,
+        }),
+      ),
+    );
+
+    // when
+    renderWithProviders(<StatsPage />, { route: "/?collection=1523" });
+
+    // then
+    const dialog = await screen.findByRole("dialog", {
+      name: "수거 당시 이미지",
+    });
+    expect(
+      await within(dialog).findByRole("img", {
+        name: "2026-10-19 09:35:00에 수거한 불가사리 (전방 카메라)",
+      }),
+    ).toBeDefined();
+    expect(within(dialog).getAllByRole("img")).toHaveLength(1);
+    expect(within(dialog).getAllByText("이미지가 아직 없습니다.")).toHaveLength(
+      1,
     );
   });
 

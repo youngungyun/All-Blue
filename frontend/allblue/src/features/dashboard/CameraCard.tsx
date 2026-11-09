@@ -1,16 +1,21 @@
 import { Maximize, Minimize, Pause, Play } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import Card from "../../components/Card";
 import Spinner from "../../components/Spinner";
 import StatusBadge from "../../components/StatusBadge";
+import SegmentedControl from "../../components/ui/SegmentedControl";
 import { useFullscreen } from "../../hooks/useFullscreen";
 import { useStageHotkeys } from "../../hooks/useStageHotkeys";
 import { cn } from "../../lib/cn";
 import { formatDepth } from "../../lib/format";
-import { VIDEO_STATUS_VIEW } from "../../lib/labels";
+import { CAMERA_LABEL, VIDEO_STATUS_VIEW } from "../../lib/labels";
 import { useWhepStream } from "../../realtime/useWhepStream";
 import { robotCamWhepUrl } from "../../realtime/whep";
-import type { PeerConnectionLike, VideoStatus } from "../../realtime/whep";
+import type {
+  CameraType,
+  PeerConnectionLike,
+  VideoStatus,
+} from "../../realtime/whep";
 import { useRobotStateStore } from "../../stores/robotStateStore";
 import { useVideoPlayback } from "./useVideoPlayback";
 
@@ -28,8 +33,17 @@ const OVERLAY_CHIP =
 const HOVER_REVEAL =
   "opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100";
 
+/** 카메라 선택 버튼 목록. 순서는 전방, 하단이다. */
+const CAMERA_OPTIONS: readonly { value: CameraType; label: string }[] = [
+  { value: "front", label: `${CAMERA_LABEL.front} 카메라` },
+  { value: "bottom", label: `${CAMERA_LABEL.bottom} 카메라` },
+];
+
 /**
  * 로봇 카메라 실시간 영상(WebRTC, WHEP). Figma 메인 "카메라 실시간 스트리밍"(67:356), 전체화면(16:1517)
+ *
+ * 카메라는 전방·하단 중 하나를 헤더의 선택 버튼으로 고른다(처음에는 전방). 고르면 이전 연결을 닫고 그 카메라에 새로 붙는다.
+ * 연결은 한 번에 하나만 유지하므로 안 보는 카메라의 영상은 받지 않는다.
  *
  * 연결·재연결·영상 정지 판정은 `realtime/whep.ts`가 한다. 끊기면 스스로 다시 붙으므로 다시 연결 버튼은 두지 않는다.
  * 처음 연결하는 동안에는 스피너를, 연결에 실패하면(송출이 없는 경우 포함) 실패 메시지를 보여 주고, 다시 붙는 동안에도 "끊김"을 유지한다.
@@ -44,7 +58,8 @@ export default function CameraCard({
   className,
   createPeerConnection,
 }: CameraCardProps) {
-  const url = robotCamWhepUrl();
+  const [camera, setCamera] = useState<CameraType>("front");
+  const url = robotCamWhepUrl(camera);
   const { status, stream } = useWhepStream(url, { createPeerConnection });
   const stageRef = useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen(stageRef);
@@ -62,6 +77,14 @@ export default function CameraCard({
     <Card
       title="카메라 실시간 스트리밍"
       className={className}
+      titleAside={
+        <SegmentedControl
+          label="카메라 선택"
+          value={camera}
+          options={CAMERA_OPTIONS}
+          onChange={setCamera}
+        />
+      }
       actions={
         <>
           <span className="text-caption text-fg-muted">스트리밍 상태</span>
@@ -71,7 +94,7 @@ export default function CameraCard({
     >
       {/* 상태가 바뀔 때만 스크린 리더에 알린다. */}
       <p role="status" className="sr-only">
-        카메라 영상 상태: {view.label}
+        {CAMERA_LABEL[camera]} 카메라 영상 상태: {view.label}
       </p>
       {/* 영상 플레이어처럼 테마와 상관없이 어두운 배경을 쓴다. 전체화면에서도 글자가 보인다. */}
       <div
@@ -83,7 +106,7 @@ export default function CameraCard({
           autoPlay
           muted
           playsInline
-          aria-label="로봇 카메라 실시간 영상"
+          aria-label={`로봇 ${CAMERA_LABEL[camera]} 카메라 실시간 영상`}
           onPlay={onPlay}
           onPause={onPause}
           className={cn(

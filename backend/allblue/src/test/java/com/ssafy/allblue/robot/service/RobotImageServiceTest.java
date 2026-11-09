@@ -27,6 +27,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.ssafy.allblue.common.domain.CameraType;
 import com.ssafy.allblue.common.error.BusinessException;
 import com.ssafy.allblue.common.error.ErrorCode;
 import com.ssafy.allblue.infra.storage.ImageStorage;
@@ -45,36 +46,50 @@ class RobotImageServiceTest {
 	@InjectMocks
 	RobotImageService service;
 
-	static MockMultipartFile image(String contentType, byte[] content) {
-		return new MockMultipartFile("image", "collection.jpg", contentType, content);
+	static MockMultipartFile image(String name, String contentType, byte[] content) {
+		return new MockMultipartFile(name, "collection.jpg", contentType, content);
 	}
 
-	@DisplayName("JPEG 이미지는 event_id로 만든 키에 크기와 타입을 담아 업로드한다.")
+	static MockMultipartFile jpeg(String name) {
+		return image(name, "image/jpeg", JPEG);
+	}
+
+	void stubKeys() {
+		given(storage.collectionImageKey(EVENT_ID, CameraType.FRONT)).willReturn("local/" + EVENT_ID + "_front.jpg");
+		given(storage.collectionImageKey(EVENT_ID, CameraType.BOTTOM))
+			.willReturn("local/" + EVENT_ID + "_bottom.jpg");
+	}
+
+	@DisplayName("JPEG 이미지 두 장은 카메라별 키에 크기와 타입을 담아 각각 업로드한다.")
 	@Test
-	void uploadsJpegWithEventKey() {
+	void uploadsBothImagesWithCameraKeys() {
 		// given
-		given(storage.collectionImageKey(EVENT_ID)).willReturn("local/" + EVENT_ID + ".jpg");
+		stubKeys();
 
 		// when
-		service.upload(EVENT_ID, image("image/jpeg", JPEG));
+		service.upload(EVENT_ID, jpeg("front_image"), jpeg("bottom_image"));
 
 		// then
-		then(storage).should()
-			.upload(eq("local/" + EVENT_ID + ".jpg"), any(InputStream.class), eq((long)JPEG.length), eq("image/jpeg"));
+		then(storage).should().upload(eq("local/" + EVENT_ID + "_front.jpg"), any(InputStream.class),
+			eq((long)JPEG.length), eq("image/jpeg"));
+		then(storage).should().upload(eq("local/" + EVENT_ID + "_bottom.jpg"), any(InputStream.class),
+			eq((long)JPEG.length), eq("image/jpeg"));
 	}
 
-	@DisplayName("빈 파일이면 업로드하지 않고 INVALID_REQUEST를 던진다.")
+	@DisplayName("한쪽이라도 빈 파일이면 둘 다 업로드하지 않고 INVALID_REQUEST를 던진다.")
 	@Test
 	void rejectsEmptyFile() {
-		assertInvalidRequest(image("image/jpeg", new byte[0]));
+		assertInvalidRequest(image("front_image", "image/jpeg", new byte[0]), jpeg("bottom_image"));
+		assertInvalidRequest(jpeg("front_image"), image("bottom_image", "image/jpeg", new byte[0]));
 	}
 
-	@DisplayName("JPEG가 아니거나 타입이 없으면 업로드하지 않고 INVALID_REQUEST를 던진다.")
+	@DisplayName("한쪽이라도 JPEG가 아니거나 타입이 없으면 둘 다 업로드하지 않고 INVALID_REQUEST를 던진다.")
 	@ParameterizedTest
 	@NullSource
 	@ValueSource(strings = {"image/png", "application/octet-stream", "text/plain"})
 	void rejectsNonJpeg(String contentType) {
-		assertInvalidRequest(image(contentType, JPEG));
+		assertInvalidRequest(image("front_image", contentType, JPEG), jpeg("bottom_image"));
+		assertInvalidRequest(jpeg("front_image"), image("bottom_image", contentType, JPEG));
 	}
 
 	@DisplayName("이미지를 읽지 못하면 원인 예외를 담아 INTERNAL_SERVER_ERROR를 던진다.")
@@ -88,7 +103,7 @@ class RobotImageServiceTest {
 		given(image.getInputStream()).willThrow(cause);
 
 		// when & then
-		assertThatThrownBy(() -> service.upload(EVENT_ID, image))
+		assertThatThrownBy(() -> service.upload(EVENT_ID, image, jpeg("bottom_image")))
 			.isInstanceOf(BusinessException.class)
 			.hasCause(cause)
 			.extracting(e -> ((BusinessException)e).getErrorCode())
@@ -101,19 +116,19 @@ class RobotImageServiceTest {
 	void failsWhenStorageUnavailable() {
 		// given
 		var cause = SdkClientException.create("s3 down");
-		given(storage.collectionImageKey(EVENT_ID)).willReturn("local/" + EVENT_ID + ".jpg");
+		given(storage.collectionImageKey(EVENT_ID, CameraType.FRONT)).willReturn("local/" + EVENT_ID + "_front.jpg");
 		willThrow(cause).given(storage).upload(anyString(), any(InputStream.class), anyLong(), anyString());
 
 		// when & then
-		assertThatThrownBy(() -> service.upload(EVENT_ID, image("image/jpeg", JPEG)))
+		assertThatThrownBy(() -> service.upload(EVENT_ID, jpeg("front_image"), jpeg("bottom_image")))
 			.isInstanceOf(BusinessException.class)
 			.hasCause(cause)
 			.extracting(e -> ((BusinessException)e).getErrorCode())
 			.isEqualTo(ErrorCode.STORAGE_UNAVAILABLE);
 	}
 
-	void assertInvalidRequest(MultipartFile image) {
-		assertThatThrownBy(() -> service.upload(EVENT_ID, image))
+	void assertInvalidRequest(MultipartFile front, MultipartFile bottom) {
+		assertThatThrownBy(() -> service.upload(EVENT_ID, front, bottom))
 			.isInstanceOf(BusinessException.class)
 			.extracting(e -> ((BusinessException)e).getErrorCode())
 			.isEqualTo(ErrorCode.INVALID_REQUEST);

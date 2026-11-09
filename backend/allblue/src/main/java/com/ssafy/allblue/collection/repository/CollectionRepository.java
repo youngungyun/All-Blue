@@ -37,14 +37,17 @@ public interface CollectionRepository
 
 	@Transactional
 	@Query(value = """
-			INSERT INTO collections (event_id, collected_at, received_at, species, depth_m, image_key)
-				VALUES (:eventId, :collectedAt, :receivedAt, :species, :depthM, :imageKey)
+			INSERT INTO collections (event_id, collected_at, received_at, species, depth_m,
+					front_image_key, bottom_image_key)
+				VALUES (:eventId, :collectedAt, :receivedAt, :species, :depthM,
+					:frontImageKey, :bottomImageKey)
 				ON CONFLICT DO NOTHING
 				RETURNING *
 		""", nativeQuery = true)
 	Optional<Collection> insertIfAbsent(@Param("eventId") UUID eventId, @Param("collectedAt") Instant collectedAt,
 		@Param("receivedAt") Instant receivedAt, @Param("species") String species,
-		@Param("depthM") Float depthM, @Param("imageKey") String imageKey);
+		@Param("depthM") Float depthM, @Param("frontImageKey") String frontImageKey,
+		@Param("bottomImageKey") String bottomImageKey);
 
 	@Query(value = """
 			SELECT

@@ -1,7 +1,7 @@
 import type { Species } from "../api/collections";
 import type { ConnectionState } from "../api/connections";
 import type { RcCommand } from "../api/robots";
-import type { VideoStatus } from "../realtime/whep";
+import type { CameraType, VideoStatus } from "../realtime/whep";
 import type { ServerLink } from "../stores/connectionStore";
 
 /** 상태 배지 색. `index.css`의 `ok`·`warn`·`bad`·`unknown` 토큰과 같다. */
@@ -22,6 +22,12 @@ export type StatusView = { tone: StatusTone; label: string };
 export const SPECIES_LABEL: Record<Species, string> = {
   starfish: "불가사리",
   sea_urchin: "성게",
+};
+
+/** 카메라 표시 이름 */
+export const CAMERA_LABEL: Record<CameraType, string> = {
+  front: "전방",
+  bottom: "하단",
 };
 
 /** 로봇 연결 상태 → 배지 */

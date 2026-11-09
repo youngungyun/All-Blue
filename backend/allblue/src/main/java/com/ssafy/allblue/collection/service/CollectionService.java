@@ -22,6 +22,7 @@ import com.ssafy.allblue.collection.dto.response.CollectionPageResponse;
 import com.ssafy.allblue.collection.entity.Collection;
 import com.ssafy.allblue.collection.event.CollectionSavedEvent;
 import com.ssafy.allblue.collection.repository.CollectionRepository;
+import com.ssafy.allblue.common.domain.CameraType;
 import com.ssafy.allblue.common.domain.SortOrder;
 import com.ssafy.allblue.common.domain.Species;
 import com.ssafy.allblue.common.error.BusinessException;
@@ -96,17 +97,20 @@ public class CollectionService {
 			.receivedAt(collection.getReceivedAt())
 			.species(collection.getSpecies())
 			.depthM(collection.getDepthM())
-			.imageUrl(toImageUrl(collection.getImageKey()))
+			.frontImageUrl(toImageUrl(collection.getFrontImageKey()))
+			.bottomImageUrl(toImageUrl(collection.getBottomImageKey()))
 			.build();
 	}
 
 	/**
 	 * 수거 이벤트를 저장한다. 같은 event_id는 한 번만 저장한다.
-	 * 메타데이터와 이미지는 별도로 전송되므로 image_key는 나중에 따로 저장한다.
+	 * 메타데이터와 이미지는 별도로 전송되므로 두 카메라의 image key는 event_id로 미리 만들어 저장한다.
 	 */
 	public void record(UUID eventId, Instant collectedAt, Species species, Float depthM) {
 		repository.insertIfAbsent(eventId, collectedAt, Instant.now(clock),
-				species.name(), depthM, storage.collectionImageKey(eventId))
+				species.name(), depthM,
+				storage.collectionImageKey(eventId, CameraType.FRONT),
+				storage.collectionImageKey(eventId, CameraType.BOTTOM))
 			.ifPresentOrElse(
 				saved -> publisher.publishEvent(new CollectionSavedEvent(
 					saved.getId(), saved.getEventId(), saved.getCollectedAt(), saved.getSpecies(), saved.getDepthM()

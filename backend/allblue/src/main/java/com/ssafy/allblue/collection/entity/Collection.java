@@ -52,29 +52,34 @@ public class Collection {
 	@Column(name = "depth_m")
 	private Float depthM;
 
-	@Column(name = "image_key")
-	private String imageKey;
+	@Column(name = "front_image_key")
+	private String frontImageKey;
+
+	@Column(name = "bottom_image_key")
+	private String bottomImageKey;
 
 	@Builder(access = AccessLevel.PRIVATE)
 	private Collection(UUID eventId, Instant collectedAt, Instant receivedAt,
-		Species species, Float depthM, String imageKey) {
+		Species species, Float depthM, String frontImageKey, String bottomImageKey) {
 		this.eventId = eventId;
 		this.collectedAt = collectedAt;
 		this.receivedAt = receivedAt;
 		this.species = species;
 		this.depthM = depthM;
-		this.imageKey = imageKey;
+		this.frontImageKey = frontImageKey;
+		this.bottomImageKey = bottomImageKey;
 	}
 
 	public static Collection of(UUID eventId, Instant collectedAt, Instant receivedAt,
-		Species species, Float depthM, String imageKey) {
+		Species species, Float depthM, String frontImageKey, String bottomImageKey) {
 		return Collection.builder()
 			.eventId(Objects.requireNonNull(eventId))
 			.collectedAt(Objects.requireNonNull(collectedAt))
 			.receivedAt(Objects.requireNonNull(receivedAt))
 			.species(Objects.requireNonNull(species))
 			.depthM(depthM)
-			.imageKey(imageKey)
+			.frontImageKey(frontImageKey)
+			.bottomImageKey(bottomImageKey)
 			.build();
 	}
 }
