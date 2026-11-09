@@ -1,10 +1,12 @@
 package com.ssafy.allblue.infra.storage;
 
 import java.io.InputStream;
+import java.util.Locale;
 import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 
+import com.ssafy.allblue.common.domain.CameraType;
 import com.ssafy.allblue.config.properties.S3Properties;
 
 import io.awspring.cloud.s3.ObjectMetadata;
@@ -24,17 +26,13 @@ public class ImageStorage {
 	/**
 	 * 수거 이벤트의 event_id를 기반으로 image key를 만든다.
 	 */
-	public String collectionImageKey(UUID eventId) {
+	public String collectionImageKey(UUID eventId, CameraType type) {
 		return
-			"%s/%s.jpg".formatted(properties.keyPrefix(), eventId);
+			"%s/%s_%s.jpg".formatted(properties.keyPrefix(), eventId, type.name().toLowerCase(Locale.ROOT));
 	}
 
 	/**
 	 * S3에 파일을 업로드한다.
-	 * @param key image key
-	 * @param input 이미지 전송 stream
-	 * @param size 이미지 사이즈
-	 * @param contentType
 	 */
 	public void upload(String key, InputStream input, long size, String contentType) {
 		var metadata = ObjectMetadata.builder()

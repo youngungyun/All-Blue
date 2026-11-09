@@ -64,7 +64,7 @@ class CollectionExportServiceTest {
 	}
 
 	static Collection collection(long id, Instant collectedAt, Species species, Float depthM) {
-		var collection = Collection.of(UUID.randomUUID(), collectedAt, collectedAt, species, depthM, null);
+		var collection = Collection.of(UUID.randomUUID(), collectedAt, collectedAt, species, depthM, null, null);
 		ReflectionTestUtils.setField(collection, "id", id);
 		return collection;
 	}

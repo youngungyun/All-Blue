@@ -28,8 +28,9 @@ public class RobotImageController {
 	@PostMapping(value = "/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	public void upload(
 		@RequestParam("event_id") UUID eventId,
-		@RequestPart("image") MultipartFile image
+		@RequestPart("front_image") MultipartFile frontImage,
+		@RequestPart("bottom_image") MultipartFile bottomImage
 	) {
-		service.upload(eventId, image);
+		service.upload(eventId, frontImage, bottomImage);
 	}
 }

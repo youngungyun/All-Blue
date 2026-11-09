@@ -91,7 +91,7 @@ ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -c:v libx264 -profile:v bas
 - 주기는 30초입니다. `PERIOD_SECONDS=1 ./...sh` 또는 `-PeriodSeconds 1`로 바꿉니다.
 - 페이로드는 `{"event_id": <매번 새 UUID>, "ts": <발행 시각 에포크 밀리초>, "species": "starfish" | "sea_urchin", "depth_m": <1.000~20.000>}`입니다. 종과 수심은 매번 임의로 고릅니다.
 - 발행할 때마다 `[시각] sent #N, event_id=…, species=…, depth_m=…`를 출력합니다.
-- 이미지는 보내지 않으므로 상세 조회의 `image_url`은 `null`입니다.
+- 이미지는 보내지 않으므로 상세 조회의 `front_image_url`, `bottom_image_url`은 `null`입니다.
 - 접속 정보와 mosquitto_pub 선택 방식은 heartbeat 스크립트와 같습니다. 토픽 기본값만 `robot/collection`입니다.
 
 ### 로봇 상태 테스트

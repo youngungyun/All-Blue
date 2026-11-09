@@ -40,6 +40,7 @@ import com.ssafy.allblue.collection.dto.request.CollectionPageRequest;
 import com.ssafy.allblue.collection.entity.Collection;
 import com.ssafy.allblue.collection.event.CollectionSavedEvent;
 import com.ssafy.allblue.collection.repository.CollectionRepository;
+import com.ssafy.allblue.common.domain.CameraType;
 import com.ssafy.allblue.common.domain.SortOrder;
 import com.ssafy.allblue.common.domain.Species;
 import com.ssafy.allblue.common.error.BusinessException;
@@ -74,7 +75,7 @@ class CollectionServiceTest {
 	}
 
 	static Collection collection(long id, Instant collectedAt, Species species, Float depthM) {
-		var collection = Collection.of(UUID.randomUUID(), collectedAt, collectedAt, species, depthM, null);
+		var collection = Collection.of(UUID.randomUUID(), collectedAt, collectedAt, species, depthM, null, null);
 		ReflectionTestUtils.setField(collection, "id", id);
 		return collection;
 	}
@@ -279,11 +280,16 @@ class CollectionServiceTest {
 		void mapsAllFields() {
 			// given
 			var eventId = UUID.randomUUID();
-			var collection = Collection.of(eventId, T1, T2, Species.STARFISH, 2.35f, "collections/1522.jpg");
+			var collection = Collection.of(eventId, T1, T2, Species.STARFISH, 2.35f,
+				"collections/1522_front.jpg", "collections/1522_bottom.jpg");
 			ReflectionTestUtils.setField(collection, "id", 1522L);
 			given(repository.findById(1522L)).willReturn(Optional.of(collection));
-			given(storage.exists("collections/1522.jpg")).willReturn(true);
-			given(storage.presignedUrl("collections/1522.jpg")).willReturn("https://s3.example/collections/1522.jpg?sig");
+			given(storage.exists("collections/1522_front.jpg")).willReturn(true);
+			given(storage.exists("collections/1522_bottom.jpg")).willReturn(true);
+			given(storage.presignedUrl("collections/1522_front.jpg"))
+				.willReturn("https://s3.example/collections/1522_front.jpg?sig");
+			given(storage.presignedUrl("collections/1522_bottom.jpg"))
+				.willReturn("https://s3.example/collections/1522_bottom.jpg?sig");
 
 			// when
 			var response = service.getDetail(1522L);
@@ -295,7 +301,8 @@ class CollectionServiceTest {
 			assertThat(response.receivedAt()).isEqualTo(T2);
 			assertThat(response.species()).isEqualTo(Species.STARFISH);
 			assertThat(response.depthM()).isEqualTo(2.35f);
-			assertThat(response.imageUrl()).isEqualTo("https://s3.example/collections/1522.jpg?sig");
+			assertThat(response.frontImageUrl()).isEqualTo("https://s3.example/collections/1522_front.jpg?sig");
+			assertThat(response.bottomImageUrl()).isEqualTo("https://s3.example/collections/1522_bottom.jpg?sig");
 		}
 
 		@DisplayName("수심과 이미지가 없으면 null로 응답한다.")
@@ -309,7 +316,8 @@ class CollectionServiceTest {
 
 			// then
 			assertThat(response.depthM()).isNull();
-			assertThat(response.imageUrl()).isNull();
+			assertThat(response.frontImageUrl()).isNull();
+			assertThat(response.bottomImageUrl()).isNull();
 		}
 
 		@DisplayName("image_key가 없으면 S3를 조회하지 않는다.")
@@ -326,31 +334,55 @@ class CollectionServiceTest {
 			then(storage).should(never()).presignedUrl(anyString());
 		}
 
-		@DisplayName("image_key가 있어도 S3에 이미지가 아직 없으면 imageUrl은 null이다.")
+		@DisplayName("image_key가 있어도 S3에 이미지가 아직 없으면 이미지 URL은 null이다.")
 		@Test
 		void returnsNullUrlWhenImageNotUploaded() {
 			// given
-			var collection = Collection.of(UUID.randomUUID(), T1, T2, Species.STARFISH, 1.0f, "local/1.jpg");
+			var collection = Collection.of(UUID.randomUUID(), T1, T2, Species.STARFISH, 1.0f,
+				"local/1_front.jpg", "local/1_bottom.jpg");
 			ReflectionTestUtils.setField(collection, "id", 1L);
 			given(repository.findById(1L)).willReturn(Optional.of(collection));
-			given(storage.exists("local/1.jpg")).willReturn(false);
+			given(storage.exists(anyString())).willReturn(false);
 
 			// when
 			var response = service.getDetail(1L);
 
 			// then
-			assertThat(response.imageUrl()).isNull();
+			assertThat(response.frontImageUrl()).isNull();
+			assertThat(response.bottomImageUrl()).isNull();
 			then(storage).should(never()).presignedUrl(anyString());
 		}
 
-		@DisplayName("S3 조회가 실패해도 상세 조회는 실패하지 않고 imageUrl만 null로 응답한다.")
+		@DisplayName("한쪽 이미지만 S3에 있으면 있는 쪽만 URL을 응답한다.")
+		@Test
+		void returnsOnlyUploadedImageUrl() {
+			// given
+			var collection = Collection.of(UUID.randomUUID(), T1, T2, Species.STARFISH, 1.0f,
+				"local/1_front.jpg", "local/1_bottom.jpg");
+			ReflectionTestUtils.setField(collection, "id", 1L);
+			given(repository.findById(1L)).willReturn(Optional.of(collection));
+			given(storage.exists("local/1_front.jpg")).willReturn(true);
+			given(storage.exists("local/1_bottom.jpg")).willReturn(false);
+			given(storage.presignedUrl("local/1_front.jpg")).willReturn("https://s3.example/front?sig");
+
+			// when
+			var response = service.getDetail(1L);
+
+			// then
+			assertThat(response.frontImageUrl()).isEqualTo("https://s3.example/front?sig");
+			assertThat(response.bottomImageUrl()).isNull();
+			then(storage).should(never()).presignedUrl("local/1_bottom.jpg");
+		}
+
+		@DisplayName("S3 조회가 실패해도 상세 조회는 실패하지 않고 이미지 URL만 null로 응답한다.")
 		@Test
 		void returnsNullUrlWhenStorageFails() {
 			// given
-			var collection = Collection.of(UUID.randomUUID(), T1, T2, Species.STARFISH, 1.0f, "local/1.jpg");
+			var collection = Collection.of(UUID.randomUUID(), T1, T2, Species.STARFISH, 1.0f,
+				"local/1_front.jpg", "local/1_bottom.jpg");
 			ReflectionTestUtils.setField(collection, "id", 1L);
 			given(repository.findById(1L)).willReturn(Optional.of(collection));
-			given(storage.exists("local/1.jpg")).willThrow(SdkClientException.create("s3 down"));
+			given(storage.exists(anyString())).willThrow(SdkClientException.create("s3 down"));
 
 			// when
 			var response = service.getDetail(1L);
@@ -359,26 +391,29 @@ class CollectionServiceTest {
 			assertThat(response.id()).isEqualTo(1L);
 			assertThat(response.collectedAt()).isEqualTo(T1);
 			assertThat(response.species()).isEqualTo(Species.STARFISH);
-			assertThat(response.imageUrl()).isNull();
+			assertThat(response.frontImageUrl()).isNull();
+			assertThat(response.bottomImageUrl()).isNull();
 			then(storage).should(never()).presignedUrl(anyString());
 		}
 
-		@DisplayName("presigned URL을 만들지 못해도 상세 조회는 실패하지 않고 imageUrl만 null로 응답한다.")
+		@DisplayName("presigned URL을 만들지 못해도 상세 조회는 실패하지 않고 이미지 URL만 null로 응답한다.")
 		@Test
 		void returnsNullUrlWhenPresignFails() {
 			// given
-			var collection = Collection.of(UUID.randomUUID(), T1, T2, Species.STARFISH, 1.0f, "local/1.jpg");
+			var collection = Collection.of(UUID.randomUUID(), T1, T2, Species.STARFISH, 1.0f,
+				"local/1_front.jpg", "local/1_bottom.jpg");
 			ReflectionTestUtils.setField(collection, "id", 1L);
 			given(repository.findById(1L)).willReturn(Optional.of(collection));
-			given(storage.exists("local/1.jpg")).willReturn(true);
-			given(storage.presignedUrl("local/1.jpg")).willThrow(SdkClientException.create("sign failed"));
+			given(storage.exists(anyString())).willReturn(true);
+			given(storage.presignedUrl(anyString())).willThrow(SdkClientException.create("sign failed"));
 
 			// when
 			var response = service.getDetail(1L);
 
 			// then
 			assertThat(response.id()).isEqualTo(1L);
-			assertThat(response.imageUrl()).isNull();
+			assertThat(response.frontImageUrl()).isNull();
+			assertThat(response.bottomImageUrl()).isNull();
 		}
 
 		@DisplayName("id에 맞는 수거 기록이 없으면 NOT_FOUND를 던진다.")
@@ -409,18 +444,26 @@ class CollectionServiceTest {
 		 * INSERT ... RETURNING *으로 돌아오는 저장된 행
 		 */
 		Collection saved(long id, UUID eventId, Species species, Float depthM) {
-			var collection = Collection.of(eventId, T1, NOW, species, depthM, "local/" + eventId + ".jpg");
+			var collection = Collection.of(eventId, T1, NOW, species, depthM,
+				"local/" + eventId + "_front.jpg", "local/" + eventId + "_bottom.jpg");
 			ReflectionTestUtils.setField(collection, "id", id);
 			return collection;
 		}
 
-		@DisplayName("서버 수신 시각과 event_id로 만든 이미지 키를 함께 저장한다.")
+		void stubImageKeys(UUID eventId) {
+			given(storage.collectionImageKey(eventId, CameraType.FRONT))
+				.willReturn("local/" + eventId + "_front.jpg");
+			given(storage.collectionImageKey(eventId, CameraType.BOTTOM))
+				.willReturn("local/" + eventId + "_bottom.jpg");
+		}
+
+		@DisplayName("서버 수신 시각과 event_id로 만든 두 카메라의 이미지 키를 함께 저장한다.")
 		@Test
 		void insertsWithReceivedAtAndImageKey() {
 			// given
 			var eventId = UUID.randomUUID();
-			given(storage.collectionImageKey(eventId)).willReturn("local/" + eventId + ".jpg");
-			given(repository.insertIfAbsent(any(), any(), any(), any(), any(), any()))
+			stubImageKeys(eventId);
+			given(repository.insertIfAbsent(any(), any(), any(), any(), any(), any(), any()))
 				.willReturn(Optional.of(saved(1L, eventId, Species.SEA_URCHIN, 2.35f)));
 
 			// when
@@ -428,7 +471,8 @@ class CollectionServiceTest {
 
 			// then
 			then(repository).should()
-				.insertIfAbsent(eventId, T1, NOW, "SEA_URCHIN", 2.35f, "local/" + eventId + ".jpg");
+				.insertIfAbsent(eventId, T1, NOW, "SEA_URCHIN", 2.35f,
+					"local/" + eventId + "_front.jpg", "local/" + eventId + "_bottom.jpg");
 		}
 
 		@DisplayName("새로 저장하면 저장된 행의 id와 값으로 수거 이벤트를 발행한다.")
@@ -436,8 +480,8 @@ class CollectionServiceTest {
 		void publishesSavedEvent() {
 			// given
 			var eventId = UUID.randomUUID();
-			given(storage.collectionImageKey(eventId)).willReturn("local/" + eventId + ".jpg");
-			given(repository.insertIfAbsent(any(), any(), any(), any(), any(), any()))
+			stubImageKeys(eventId);
+			given(repository.insertIfAbsent(any(), any(), any(), any(), any(), any(), any()))
 				.willReturn(Optional.of(saved(1523L, eventId, Species.STARFISH, 2.35f)));
 
 			// when
@@ -453,8 +497,8 @@ class CollectionServiceTest {
 		void insertsNullDepth() {
 			// given
 			var eventId = UUID.randomUUID();
-			given(storage.collectionImageKey(eventId)).willReturn("local/" + eventId + ".jpg");
-			given(repository.insertIfAbsent(any(), any(), any(), any(), any(), any()))
+			stubImageKeys(eventId);
+			given(repository.insertIfAbsent(any(), any(), any(), any(), any(), any(), any()))
 				.willReturn(Optional.of(saved(1L, eventId, Species.STARFISH, null)));
 
 			// when
@@ -462,7 +506,8 @@ class CollectionServiceTest {
 
 			// then
 			then(repository).should()
-				.insertIfAbsent(eventId, T1, NOW, "STARFISH", null, "local/" + eventId + ".jpg");
+				.insertIfAbsent(eventId, T1, NOW, "STARFISH", null,
+					"local/" + eventId + "_front.jpg", "local/" + eventId + "_bottom.jpg");
 			then(publisher).should()
 				.publishEvent(new CollectionSavedEvent(1L, eventId, T1, Species.STARFISH, null));
 		}
@@ -472,8 +517,8 @@ class CollectionServiceTest {
 		void ignoresDuplicateEvent() {
 			// given
 			var eventId = UUID.randomUUID();
-			given(storage.collectionImageKey(eventId)).willReturn("local/" + eventId + ".jpg");
-			given(repository.insertIfAbsent(any(), any(), any(), any(), any(), any())).willReturn(Optional.empty());
+			stubImageKeys(eventId);
+			given(repository.insertIfAbsent(any(), any(), any(), any(), any(), any(), any())).willReturn(Optional.empty());
 
 			// when & then
 			assertThatCode(() -> serviceAtNow().record(eventId, T1, Species.STARFISH, 1.0f))

@@ -60,7 +60,7 @@ class CollectionQueryConditionsTest {
 
 	Collection save(Instant collectedAt, Species species) {
 		return repository.saveAndFlush(
-			Collection.of(UUID.randomUUID(), collectedAt, collectedAt, species, 3.5f, null));
+			Collection.of(UUID.randomUUID(), collectedAt, collectedAt, species, 3.5f, null, null));
 	}
 
 	Window<Collection> page(Instant from, Instant to, Species species,

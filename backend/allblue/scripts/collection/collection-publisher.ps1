@@ -7,8 +7,8 @@
 #   - ts: 발행 시각(에포크 밀리초)
 #   - species: "starfish" 또는 "sea_urchin" 중 임의
 #   - depth_m: 1.000~20.000 사이 임의 값
-# 이미지: images\{species}.jpg를 POST {API_BASE_URL}/api/robots/images 로 올린다(multipart: event_id, image).
-#         실패해도 발행은 계속한다. -NoImage면 올리지 않는다.
+# 이미지: images\{species}.jpg를 전면·하단 카메라 이미지로 같이 POST {API_BASE_URL}/api/robots/images 로 올린다
+#         (multipart: event_id, front_image, bottom_image). 실패해도 발행은 계속한다. -NoImage면 올리지 않는다.
 #
 # 사용법: .\collection-publisher.ps1      (종료: Ctrl+C)
 #         .\collection-publisher.ps1 -PeriodSeconds 1 -NoImage
@@ -77,9 +77,10 @@ Write-Host "Publishing collection events to '$topic' every ${PeriodSeconds}s. Ct
 			# 결과는 변수로 받는다. 그냥 두면 출력이 파이프로 흘러 MQTT 메시지가 된다.
 			$image = Join-Path $imageDir "$kind.jpg"
 			$status = & curl.exe -s -o NUL -w '%{http_code}' --max-time 10 `
-				-F "event_id=$eventId" -F "image=@$image;type=image/jpeg" "$apiBase/api/robots/images"
+				-F "event_id=$eventId" -F "front_image=@$image;type=image/jpeg" `
+					-F "bottom_image=@$image;type=image/jpeg" "$apiBase/api/robots/images"
 			if ($status -eq '200') {
-				Write-Host "  image uploaded ($kind.jpg)"
+				Write-Host "  images uploaded (front, bottom: $kind.jpg)"
 			} else {
 				Write-Host "  image upload failed (HTTP $status)"
 			}
