@@ -81,7 +81,8 @@ function HeatmapTable({ heatmap }: { heatmap: CollectionHeatmapResponse }) {
         태블릿보다 좁으면 24칸이 9px 안팎으로 줄어서, 표에 최소 폭(칸 약 16px)을 두고 가로로 넘겨 보게 한다.
         날짜(요일) 머리글은 넘겨도 왼쪽에 붙어 있다.
       */}
-      <div className="flex flex-1 flex-col overflow-x-auto">
+      {/* 태블릿 이상은 스크롤이 필요 없다. overflow를 풀어 둬야 데스크톱에서 카드 높이를 채울 때 세로 스크롤바·잘림이 생기지 않는다. */}
+      <div className="flex flex-1 flex-col overflow-x-auto tablet:overflow-visible">
         {/* 칸을 옮겨 다닐 때 옆 칸을 가리지 않도록 툴팁 내용 위에 머무르는 동작을 끈다. */}
         <Tooltip.Provider delayDuration={200} disableHoverableContent>
           <table className="w-full min-w-120 flex-1 table-fixed border-separate border-spacing-0.5 text-caption text-fg-muted tablet:min-w-0 tablet:border-spacing-1">
