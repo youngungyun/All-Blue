@@ -125,7 +125,7 @@ class CollectionCursorTest {
 		void createsFromEntity() {
 			// given
 			var collection = Collection.of(UUID.randomUUID(), COLLECTED_AT, COLLECTED_AT,
-				Species.STARFISH, 2.35f, null);
+				Species.STARFISH, 2.35f, null, null);
 			ReflectionTestUtils.setField(collection, "id", 1522L);
 
 			// when

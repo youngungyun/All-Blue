@@ -6,13 +6,8 @@ import QueryBoundary from "../../components/QueryBoundary";
 import Skeleton from "../../components/Skeleton";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import { cn } from "../../lib/cn";
-import { increased, useChangeCount } from "../../hooks/useChangeCount";
-import {
-  HEAT_LEVEL_CLASS,
-  heatmapRows,
-  heatMax,
-  heatTotal,
-} from "../../lib/heatmap";
+import { HEAT_LEVEL_CLASS, heatmapRows, heatMax } from "../../lib/heatmap";
+import { useStreamEventCount } from "../../realtime/useStreamEventCount";
 import HeatmapCell from "./HeatmapCell";
 import { RANGE_OPTIONS, SPECIES_OPTIONS } from "./options";
 import { useHeatmapFilters } from "./useStatsFilters";
@@ -35,10 +30,11 @@ export default function CollectionHeatmapCard() {
     range,
     species === "all" ? null : species,
   );
-  // 기간·종을 바꿔 다른 데이터를 볼 때는 돌지 않는다.
-  const highlightCount = useChangeCount(
-    heatmap.data && heatTotal(heatmap.data.rows),
-    { scope: `${range}:${species}`, isChanged: increased },
+  // 지금 고른 종의 수거일 때만 돈다.
+  const highlightCount = useStreamEventCount(
+    (notice) =>
+      notice.type === "collection" &&
+      (species === "all" || notice.event.species === species),
   );
 
   return (
@@ -80,11 +76,16 @@ function HeatmapTable({ heatmap }: { heatmap: CollectionHeatmapResponse }) {
   return (
     // 데스크톱에서는 옆의 수거 추이 카드와 높이가 같아지므로, 남는 높이를 표가 채운다.
     <div className="flex flex-1 flex-col gap-3">
-      {/* 표 폭을 카드에 맞추고(table-fixed) 칸은 정사각형으로 줄인다. 좁은 화면에서도 칸이 세로로 길쭉해지지 않는다. */}
-      <div className="flex flex-1 flex-col">
+      {/*
+        표 폭을 카드에 맞추고(table-fixed) 칸은 정사각형으로 줄인다. 좁은 화면에서도 칸이 세로로 길쭉해지지 않는다.
+        태블릿보다 좁으면 24칸이 9px 안팎으로 줄어서, 표에 최소 폭(칸 약 16px)을 두고 가로로 넘겨 보게 한다.
+        날짜(요일) 머리글은 넘겨도 왼쪽에 붙어 있다.
+      */}
+      {/* 태블릿 이상은 스크롤이 필요 없다. overflow를 풀어 둬야 데스크톱에서 카드 높이를 채울 때 세로 스크롤바·잘림이 생기지 않는다. */}
+      <div className="flex flex-1 flex-col overflow-x-auto tablet:overflow-visible">
         {/* 칸을 옮겨 다닐 때 옆 칸을 가리지 않도록 툴팁 내용 위에 머무르는 동작을 끈다. */}
         <Tooltip.Provider delayDuration={200} disableHoverableContent>
-          <table className="w-full flex-1 table-fixed border-separate border-spacing-0.5 text-caption text-fg-muted tablet:border-spacing-1">
+          <table className="w-full min-w-120 flex-1 table-fixed border-separate border-spacing-0.5 text-caption text-fg-muted tablet:min-w-0 tablet:border-spacing-1">
             <colgroup>
               <col className="w-10 tablet:w-12" />
             </colgroup>
@@ -94,7 +95,7 @@ function HeatmapTable({ heatmap }: { heatmap: CollectionHeatmapResponse }) {
             </caption>
             <thead>
               <tr>
-                <td />
+                <td className="sticky left-0 z-10 bg-surface" />
                 {HOURS.map((hour) => (
                   <th
                     key={hour}
@@ -115,7 +116,8 @@ function HeatmapTable({ heatmap }: { heatmap: CollectionHeatmapResponse }) {
                 <tr key={row.label}>
                   <th
                     scope="row"
-                    className="pr-2 text-right font-normal whitespace-nowrap tabular-nums"
+                    // 가로로 넘길 때 날짜가 칸에 가려지지 않게 카드 배경을 깔고 왼쪽에 붙인다.
+                    className="sticky left-0 z-10 bg-surface pr-2 text-right font-normal whitespace-nowrap tabular-nums"
                   >
                     {row.label}
                   </th>

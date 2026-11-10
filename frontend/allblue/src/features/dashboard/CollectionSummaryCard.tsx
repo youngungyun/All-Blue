@@ -4,9 +4,9 @@ import Card from "../../components/Card";
 import QueryBoundary from "../../components/QueryBoundary";
 import SkeletonRows from "../../components/SkeletonRows";
 import RollingNumber from "../../components/RollingNumber";
-import { increased, useChangeCount } from "../../hooks/useChangeCount";
 import { cn } from "../../lib/cn";
 import { SPECIES_LABEL } from "../../lib/labels";
+import { useStreamEventCount } from "../../realtime/useStreamEventCount";
 
 type CollectionSummaryCardProps = {
   className?: string;
@@ -23,10 +23,9 @@ export default function CollectionSummaryCard({
   className,
 }: CollectionSummaryCardProps) {
   const summary = useCollectionSummary();
-  // 이번 주 합계로 본다. 오늘 합계는 자정에 0으로 돌아가지만 새 수거가 늘 때는 둘 다 는다.
-  const highlightCount = useChangeCount(summary.data?.this_week.total, {
-    isChanged: increased,
-  });
+  const highlightCount = useStreamEventCount(
+    (notice) => notice.type === "collection",
+  );
 
   return (
     <Card

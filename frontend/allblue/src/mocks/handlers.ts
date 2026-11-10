@@ -106,7 +106,8 @@ const collectionPage = {
 const collectionDetail = {
   ...collectionPage.items[0],
   received_at: "2026-10-19T09:35:00.180+09:00",
-  image_url: "https://example.com/collections/1523.jpg",
+  front_image_url: "https://example.com/collections/1523_front.jpg",
+  bottom_image_url: "https://example.com/collections/1523_bottom.jpg",
 };
 
 /** 명세 3-7 예시 */

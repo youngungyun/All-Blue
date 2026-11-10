@@ -1,10 +1,17 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { invalidateConnectionHistory } from "../../api/connections";
 import { server } from "../../mocks/server";
+import { emitStreamNotice } from "../../realtime/streamNotices";
 import { renderWithProviders } from "../../test/render";
 import AdminPage from "./AdminPage";
 
@@ -46,7 +53,7 @@ describe("AdminPage", () => {
     expect(metric("마지막 끊김")).toContain("10-19 05:13:03");
   });
 
-  it("지금 끊겨 있으면 끊김 중 배지를, 기록이 없으면 -를 보여 준다", async () => {
+  it("지금 끊겨 있으면 끊긴 지 얼마나 됐는지를, 기록이 없으면 -를 보여 준다", async () => {
     // given
     server.use(
       http.get(`${BASE}/api/connections/summary`, () =>
@@ -67,12 +74,14 @@ describe("AdminPage", () => {
     renderWithProviders(<AdminPage />);
 
     // then
-    expect(await screen.findByText("끊김 중")).toBeDefined();
+    await screen.findByText("가동률");
+    expect(metric("마지막 끊김")).toMatch(/째$/);
+    expect(screen.queryByText("끊김 중")).toBeNull();
     expect(metric("가동률")).toBe("-");
     expect(metric("평균 / 최대 끊김 시간")).toBe("-");
   });
 
-  it("연결 이벤트로 요약 값이 바뀌면 카드 배경 강조가 돈다", async () => {
+  it("연결 이벤트가 오면 카드 배경 강조가 돌고, 이벤트 없이 값만 다시 받을 때는 돌지 않는다", async () => {
     // given
     const user = userEvent.setup();
     const body = (count: number) => ({
@@ -88,6 +97,7 @@ describe("AdminPage", () => {
         HttpResponse.json(body(count)),
       ),
     );
+    /** 화면에 다시 들어올 때처럼 이벤트 없이 요약을 다시 받는다. */
     function Refetch() {
       const queryClient = useQueryClient();
       return (
@@ -95,7 +105,7 @@ describe("AdminPage", () => {
           type="button"
           onClick={() => invalidateConnectionHistory(queryClient)}
         >
-          새 이벤트
+          다시 받기
         </button>
       );
     }
@@ -115,11 +125,23 @@ describe("AdminPage", () => {
 
     // when
     count = 2;
-    await user.click(screen.getByRole("button", { name: "새 이벤트" }));
+    await user.click(screen.getByRole("button", { name: "다시 받기" }));
+    await waitFor(() => expect(metric("끊김 횟수")).toBe("2회"));
+    const afterRefetch = highlight();
+    act(() =>
+      emitStreamNotice({
+        type: "connection",
+        event: {
+          state: "disconnected",
+          changed_at: "2026-10-19T10:32:20.000+09:00",
+        },
+      }),
+    );
 
     // then
     expect(afterLoad).toBeNull();
-    await waitFor(() => expect(highlight()).not.toBeNull());
+    expect(afterRefetch).toBeNull();
+    expect(highlight()).not.toBeNull();
   });
 
   it("상태가 이어진 구간을 최신순으로, 상태·지속 시간·기간 순서로 보여 준다", async () => {

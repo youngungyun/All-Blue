@@ -43,16 +43,18 @@ pnpm preview   # 빌드 결과를 로컬에서 확인
 `VITE_` 접두사가 붙은 변수만 클라이언트 코드(`import.meta.env`)에서 읽을 수 있습니다.
 이 값들은 빌드 결과물에 그대로 포함되므로, 비밀 값(토큰, 비밀번호 등)은 넣지 않습니다.
 
-| 변수                     | 설명                                                | 로컬 기본값             |
-| ------------------------ | --------------------------------------------------- | ----------------------- |
-| `VITE_API_BASE_URL`      | 백엔드 API 주소 (REST `/api/**`, SSE `/api/stream`) | 빈 값                   |
-| `VITE_MEDIA_BASE_URL`    | 카메라 영상 미디어 서버 주소 (WebRTC/WHEP)          | `http://localhost:8889` |
-| `VITE_MEDIA_STREAM_PATH` | 미디어 서버에서 볼 스트림 경로                      | 빈 값(`robot-cam`)      |
+| 변수                            | 설명                                                | 로컬 기본값             |
+| ------------------------------- | --------------------------------------------------- | ----------------------- |
+| `VITE_API_BASE_URL`             | 백엔드 API 주소 (REST `/api/**`, SSE `/api/stream`) | 빈 값                   |
+| `VITE_MEDIA_BASE_URL`           | 카메라 영상 미디어 서버 주소 (WebRTC/WHEP)          | `http://localhost:8889` |
+| `VITE_MEDIA_FRONT_STREAM_PATH`  | 전방 카메라 스트림 경로                             | 빈 값(`robot-front`)    |
+| `VITE_MEDIA_BOTTOM_STREAM_PATH` | 하단 카메라 스트림 경로                             | 빈 값(`robot-bottom`)   |
 
 - 서버(develop, main)의 값은 Jenkins Credentials의 Secret file로 주입하며 빌드할 때 `.env.production.local`로 복사됩니다.
   - `VITE_API_BASE_URL`은 비워 둡니다. nginx가 같은 주소의 `/api`를 백엔드로 넘깁니다.
   - `VITE_MEDIA_BASE_URL`은 `https://all-blue.duckdns.org`입니다. 대시보드가 HTTPS라서 미디어 서버도 HTTPS여야 합니다.
-  - `VITE_MEDIA_STREAM_PATH`는 main이 `robot-cam`(로봇 카메라, 비워 둬도 됨), develop이 `robot-cam-dev`입니다. 같은 미디어 서버에서 경로로 나눕니다.
+  - `VITE_MEDIA_FRONT_STREAM_PATH`, `VITE_MEDIA_BOTTOM_STREAM_PATH`는 main이 비워 둡니다(`robot-front`, `robot-bottom`). develop은 테스트 영상 경로로 바꿉니다. 같은 미디어 서버에서 경로로 나눕니다.
+  - 예전 `VITE_MEDIA_STREAM_PATH`는 더 이상 읽지 않습니다. 서버 Secret file에 있다면 위 두 변수로 바꿔야 합니다.
 - 로컬에서도 `VITE_API_BASE_URL`은 비워 둡니다. `pnpm dev`가 `/api` 요청을 `http://localhost:8080`(백엔드)으로 넘깁니다(`vite.config.ts`의 `server.proxy`). 주소를 직접 넣으면 브라우저가 CORS로 막습니다.
 - 로컬 값은 `.env.local`에 둡니다. `.env`, `.env.*`는 gitignore 대상이고, `.env.example`만 커밋합니다.
 - 변수를 추가하면 `.env.example`과 이 표를 함께 갱신하세요.
@@ -114,21 +116,25 @@ frontend/allblue
 
 ### 카메라 테스트 영상 송출
 
-로봇 없이 카메라 카드를 확인할 때 테스트 영상을 로컬 MediaMTX의 `robot-cam` 경로로 보냅니다. `ffmpeg`와 로컬 MediaMTX(`backend/allblue`에서 `docker compose up -d`)가 필요합니다.
+로봇 없이 카메라 카드를 확인할 때 테스트 영상을 로컬 MediaMTX에 보냅니다. 전방(`robot-front`)과 하단(`robot-bottom`) 두 경로로 동시에 송출하므로, 카드의 카메라 선택 버튼도 함께 확인할 수 있습니다. `ffmpeg`와 로컬 MediaMTX(`backend/allblue`에서 `docker compose up -d`)가 필요합니다.
 
 ```bash
 # macOS, Linux
-./scripts/test-stream.sh [영상 파일]
+./scripts/test-stream.sh [전방 영상 파일] [하단 영상 파일]
 ```
 
 ```powershell
 # Windows (PowerShell)
-.\scripts\test-stream.ps1 [-File <영상 파일>]
+.\scripts\test-stream.ps1 [-File <전방 영상 파일>] [-BottomFile <하단 영상 파일>]
 ```
 
-- 종료는 `Ctrl+C`입니다. 송출이 끊기면 3초 뒤 다시 보냅니다.
-- 영상 파일을 주지 않으면 ffmpeg 테스트 패턴을 보냅니다. 왼쪽 위에 송출 시각과 프레임 번호가 찍혀서 지연을 대략 볼 수 있습니다.
-- 해상도·프레임·비트레이트는 환경 변수 `SIZE`(1280x720), `FPS`(30), `BITRATE`(2M)로, 송출 주소는 `RTSP_URL`(`rtsp://127.0.0.1:8554/robot-cam`)로 바꿉니다.
+- 종료는 `Ctrl+C`입니다. 송출이 끊기면 카메라별로 3초 뒤 다시 보냅니다.
+- 두 카메라는 서로 다른 영상을 보내 화면만 보고도 구분할 수 있습니다.
+  - 영상 파일을 주지 않으면 ffmpeg 테스트 패턴을 보냅니다. 전방은 `testsrc2`(움직이는 패턴), 하단은 `smptehdbars`(컬러 바)이고, `FRONT_PATTERN`, `BOTTOM_PATTERN`(둘 다 같게는 `PATTERN`)으로 바꿉니다.
+  - 영상 파일을 하나만 주면 하단은 같은 파일을 흑백으로 바꿔 보냅니다.
+- 영상 왼쪽 위에 카메라 이름(`FRONT` 파란 상자 / `BOTTOM` 주황 상자), 송출 시각, 프레임 번호가 찍혀서 지연을 대략 볼 수 있습니다.
+- 해상도·프레임·비트레이트는 환경 변수 `SIZE`(1280x720), `FPS`(30), `BITRATE`(2M)로, 송출 주소는 `FRONT_RTSP_URL`(`rtsp://127.0.0.1:8554/robot-front`)과 `BOTTOM_RTSP_URL`(`rtsp://127.0.0.1:8554/robot-bottom`)로 바꿉니다.
+- Windows에서 PowerShell 창이 강제로 닫히면 ffmpeg가 남을 수 있습니다. 작업 관리자에서 `ffmpeg`를 종료하세요.
 - 송출을 멈추면 대시보드가 2초 뒤 "영상 정지", 10초 뒤 연결 실패로 바뀌는 것도 확인할 수 있습니다.
 
 ## 성능 측정 (Lighthouse)

@@ -19,7 +19,7 @@ paths:
 - 각 테스트가 자기 데이터를 만들고, 실행 순서에 의존하지 않습니다. zustand store는 테스트마다 초기화합니다.
 - `src/test/render.tsx`의 헬퍼가 QueryClient, nuqs 어댑터, 메모리 라우터를 함께 감쌉니다. nuqs(`useQueryState`)를 쓰는 컴포넌트는 `renderWithProviders(ui, { route: "/collections?sort=count" })`처럼 시작 URL로 상태를 줍니다.
 - Radix 컴포넌트는 실제 역할로 찾습니다. 예: `ToggleGroup`(`type="single"`)의 항목은 `radio`(`aria-checked`), `Dialog`는 `dialog`(이름은 `Dialog.Title`). `Dialog`는 Portal로 `body`에 렌더되지만 `screen` 쿼리로 찾을 수 있습니다.
-- jsdom에 없는 API(`ResizeObserver`, `hasPointerCapture` 등)를 쓰는 Radix 컴포넌트(`Select`, `Slider`)를 처음 테스트할 때는 `src/test/setup.ts`에 최소한의 polyfill을 둡니다. jsdom에는 CSS 애니메이션과 `document.startViewTransition`이 없어 효과 없이 바로 바뀝니다.
+- jsdom에 없는 API(`ResizeObserver`, `hasPointerCapture` 등)를 쓰는 Radix 컴포넌트(`Select`, `Slider`)를 처음 테스트할 때는 `src/test/setup.ts`에 최소한의 polyfill을 둡니다. jsdom에는 CSS 애니메이션·transition이 없어 효과 없이 바로 바뀝니다.
 
 ## 작성 방식
 

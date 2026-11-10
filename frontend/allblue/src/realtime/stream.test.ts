@@ -8,6 +8,8 @@ import { useNotificationStore } from "../stores/notificationStore";
 import { useRobotStateStore } from "../stores/robotStateStore";
 import { createFakeSources } from "../test/fakeEventSource";
 import { openStream, SERVER_DELAYED_MS, SERVER_LOST_MS } from "./stream";
+import { subscribeStreamNotice } from "./streamNotices";
+import type { StreamNotice } from "./streamNotices";
 
 const PING = { server_time: "2026-10-19T09:35:00.000+09:00" };
 
@@ -26,10 +28,15 @@ function setup() {
 }
 
 describe("openStream", () => {
+  /** 테스트에서 건 알림 구독. 끝나면 푼다. */
+  let unsubscribe = () => {};
+
   beforeEach(() => {
     vi.useFakeTimers();
   });
   afterEach(() => {
+    unsubscribe();
+    unsubscribe = () => {};
     vi.useRealTimers();
   });
 
@@ -162,9 +169,11 @@ describe("openStream", () => {
     expect(useConnectionStore.getState().server).toBe("normal");
   });
 
-  it("connection 이벤트는 latest 캐시를 바꾸고 요약·타임라인만 무효화한다", () => {
+  it("connection 이벤트는 latest 캐시를 바꾸고 요약·타임라인만 무효화한 뒤 화면에 알린다", () => {
     // given
     const { latest, queryClient, invalidate } = setup();
+    const notices: StreamNotice[] = [];
+    unsubscribe = subscribeStreamNotice((notice) => notices.push(notice));
     queryClient.setQueryData<LatestConnection>(connectionKeys.latest(), {
       state: "normal",
       since_last_heartbeat_ms: 153,
@@ -189,11 +198,22 @@ describe("openStream", () => {
     expect(invalidate).not.toHaveBeenCalledWith({
       queryKey: connectionKeys.latest(),
     });
+    expect(notices).toEqual([
+      {
+        type: "connection",
+        event: {
+          state: "disconnected",
+          changed_at: "2026-10-19T09:35:00.000+09:00",
+        },
+      },
+    ]);
   });
 
-  it("collection 이벤트를 받으면 수거 쿼리를 무효화하고 새 수거 알림을 띄운다", () => {
+  it("collection 이벤트를 받으면 수거 쿼리를 무효화하고 화면에 알린 뒤 새 수거 알림을 띄운다", () => {
     // given
     const { latest, invalidate, notifyCollection } = setup();
+    const notices: StreamNotice[] = [];
+    unsubscribe = subscribeStreamNotice((notice) => notices.push(notice));
     const event = {
       id: 1523,
       event_id: "b7f1c2e0-4a3d-4f8b-9c21-5e6d7a8b9c0d",
@@ -208,6 +228,7 @@ describe("openStream", () => {
     // then
     expect(invalidate).toHaveBeenCalledWith({ queryKey: collectionKeys.all });
     expect(notifyCollection).toHaveBeenCalledWith(event);
+    expect(notices).toEqual([{ type: "collection", event }]);
     expect(useNotificationStore.getState().items).toEqual([
       {
         id: 1523,

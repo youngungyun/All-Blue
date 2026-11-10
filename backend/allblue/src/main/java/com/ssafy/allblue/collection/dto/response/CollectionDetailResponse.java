@@ -19,7 +19,9 @@ public record CollectionDetailResponse(
 	Species species,
 	@Schema(description = "로봇이 수심을 보내지 않았다면 null", nullable = true)
 	Float depthM,
-	@Schema(description = "이미지 조회용 presigned URL, 아직 이미지가 저장되지 않았으면 null", nullable = true)
-	String imageUrl
+	@Schema(description = "전면 카메라 이미지 조회용 presigned URL, 아직 이미지가 저장되지 않았으면 null", nullable = true)
+	String frontImageUrl,
+	@Schema(description = "하단 카메라 이미지 조회용 presigned URL, 아직 이미지가 저장되지 않았으면 null", nullable = true)
+	String bottomImageUrl
 ) {
 }
