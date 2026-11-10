@@ -9,6 +9,7 @@ import { useConnectionStore } from "../stores/connectionStore";
 import { useNotificationStore } from "../stores/notificationStore";
 import { useRobotStateStore } from "../stores/robotStateStore";
 import { showCollectionToast } from "./collectionToast";
+import { emitStreamNotice } from "./streamNotices";
 import {
   parseCollectionEvent,
   parseConnectionEvent,
@@ -148,9 +149,11 @@ export function openStream({
       setLatestConnectionState(queryClient, event.state);
       // latest는 위에서 맞췄으므로 요약·타임라인만 다시 받는다.
       invalidateConnectionHistory(queryClient);
+      emitStreamNotice({ type: "connection", event });
     });
     listen("collection", parseCollectionEvent, (event) => {
       invalidateCollections(queryClient);
+      emitStreamNotice({ type: "collection", event });
       const notifications = useNotificationStore.getState();
       // 알림을 꺼도 화면 숫자·목록은 갱신하고, 토스트와 알림 목록만 건너뛴다.
       if (notifications.muted) {

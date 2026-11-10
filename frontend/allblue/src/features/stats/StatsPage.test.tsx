@@ -1,15 +1,28 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
 import { invalidateCollections } from "../../api/collections";
+import type { Species } from "../../api/collections";
 import { server } from "../../mocks/server";
+import { emitStreamNotice } from "../../realtime/streamNotices";
 import { renderWithProviders } from "../../test/render";
 import { kstDateDaysAgo } from "../../lib/time";
 import StatsPage from "./StatsPage";
 
 const BASE = import.meta.env.VITE_API_BASE_URL;
+
+/** SSE `collection` 이벤트 본문 */
+function collectionEvent(species: Species) {
+  return {
+    id: 1,
+    event_id: "e1",
+    collected_at: "2026-10-19T10:32:20.000+09:00",
+    species,
+    depth_m: null,
+  };
+}
 
 /** 수거 기록 표의 행을 셀 글자 배열로 읽는다(머리글 제외). */
 function recordRows() {
@@ -78,8 +91,8 @@ describe("StatsPage", () => {
     ).toBeDefined();
     await screen.findByText("2026-10-19 09:35:00");
     expect(recordRows()).toEqual([
-      ["2026-10-19 09:35:00", "불가사리", "2.4 m", "상세 보기"],
-      ["2026-10-19 09:30:00", "성게", "-", "상세 보기"],
+      ["2026-10-19 09:35:00", "불가사리", "2.4 m"],
+      ["2026-10-19 09:30:00", "성게", "-"],
     ]);
   });
 
@@ -207,9 +220,9 @@ describe("StatsPage", () => {
     await user.pointer({ keys: "[TouchA>]", target: cell });
 
     // then
-    expect((await screen.findByRole("tooltip")).textContent).toBe(
-      "10-15 9시 · 4건",
-    );
+    const tooltip = await screen.findByRole("tooltip");
+    expect(within(tooltip).getByText("10-15 9시")).toBeDefined();
+    expect(within(tooltip).getByText("4건")).toBeDefined();
   });
 
   it("내보낼 기록이 없을 때 비활성 링크를 꾹 누르면 이유를 툴팁으로 알린다", async () => {
@@ -235,7 +248,7 @@ describe("StatsPage", () => {
     );
   });
 
-  it("새 수거로 추이 합계가 늘면 강조가 돌고, 기간을 바꿀 때는 돌지 않는다", async () => {
+  it("수거 이벤트가 오면 추이 강조가 돌고, 기간을 바꾸거나 이벤트 없이 다시 받을 때는 돌지 않는다", async () => {
     // given
     const user = userEvent.setup();
     const day = (total: number) => ({
@@ -261,7 +274,7 @@ describe("StatsPage", () => {
           type="button"
           onClick={() => invalidateCollections(queryClient)}
         >
-          새 수거
+          다시 받기
         </button>
       );
     }
@@ -293,13 +306,58 @@ describe("StatsPage", () => {
     await screen.findByText("기간 합계 3마리 (불가사리 3, 성게 0)");
     const afterRangeBack = highlight();
     week = 4;
-    await user.click(screen.getByRole("button", { name: "새 수거" }));
+    await user.click(screen.getByRole("button", { name: "다시 받기" }));
+    await screen.findByText("기간 합계 4마리 (불가사리 4, 성게 0)");
+    const afterRefetch = highlight();
+    act(() =>
+      emitStreamNotice({
+        type: "collection",
+        event: collectionEvent("starfish"),
+      }),
+    );
 
     // then
     expect(afterLoad).toBeNull();
     expect(afterRange).toBeNull();
     expect(afterRangeBack).toBeNull();
-    await screen.findByText("기간 합계 4마리 (불가사리 4, 성게 0)");
+    expect(afterRefetch).toBeNull();
+    expect(highlight()).not.toBeNull();
+  });
+
+  it("히트맵은 지금 고른 종의 수거 이벤트에만 강조가 돈다", async () => {
+    // given
+    const user = userEvent.setup();
+    renderWithProviders(<StatsPage />, { route: "/" });
+    const highlight = () =>
+      screen
+        .getByRole("heading", { name: "시간대별 수거 히트맵" })
+        .closest("section")
+        ?.querySelector(".animate-highlight-fade") ?? null;
+    await screen.findByLabelText("10-15 9시 · 4건");
+    await user.click(
+      within(screen.getByRole("radiogroup", { name: "히트맵 종" })).getByRole(
+        "radio",
+        { name: "불가사리" },
+      ),
+    );
+
+    // when
+    act(() =>
+      emitStreamNotice({
+        type: "collection",
+        event: collectionEvent("sea_urchin"),
+      }),
+    );
+    const afterOtherSpecies = highlight();
+    act(() =>
+      emitStreamNotice({
+        type: "collection",
+        event: collectionEvent("starfish"),
+      }),
+    );
+
+    // then
+    expect(afterOtherSpecies).toBeNull();
     expect(highlight()).not.toBeNull();
   });
 
@@ -527,12 +585,13 @@ describe("StatsPage", () => {
     ).toBeDefined();
   });
 
-  it("상세 보기를 누르면 상세가 열리고 닫기로 닫힌다", async () => {
+  it("기록 줄을 누르면 상세가 열리고 닫기로 닫힌다", async () => {
     // given
     const user = userEvent.setup();
     renderWithProviders(<StatsPage />, { route: "/" });
 
     // when
+    // 첫 칸은 버튼의 ::after가 덮는다. jsdom에는 배치가 없어 버튼을 직접 누른다.
     await user.click(
       await screen.findByRole("button", {
         name: "2026-10-19 09:35:00 불가사리 상세 보기",
@@ -543,6 +602,28 @@ describe("StatsPage", () => {
 
     // then
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("첫 칸이 아닌 칸(수심)을 눌러도 그 기록의 상세가 열린다", async () => {
+    // given
+    const user = userEvent.setup();
+    renderWithProviders(<StatsPage />, { route: "/" });
+    const depthCell = (await screen.findByText("2.4 m")).closest("td");
+    const cover = depthCell?.querySelector("button");
+    if (!cover) {
+      throw new Error("수심 칸에 덮개 버튼이 없습니다.");
+    }
+
+    // when
+    await user.click(cover);
+
+    // then
+    expect(
+      await screen.findByRole("dialog", {
+        description:
+          "2026-10-19 09:35:00에 수거한 불가사리의 수거 기록과 당시 이미지입니다.",
+      }),
+    ).toBeDefined();
   });
 
   it("목록을 불러오지 못하면 서버 오류 내용 없이 안내를 보여 준다", async () => {

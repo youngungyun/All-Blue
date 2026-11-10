@@ -1,11 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
 import { invalidateCollections } from "../../api/collections";
 import type { CollectionSummaryResponse } from "../../api/collections";
 import { server } from "../../mocks/server";
+import { emitStreamNotice } from "../../realtime/streamNotices";
 import { renderWithProviders } from "../../test/render";
 import CollectionSummaryCard from "./CollectionSummaryCard";
 
@@ -48,7 +49,7 @@ describe("CollectionSummaryCard", () => {
     ]);
   });
 
-  it("새 수거로 합계가 늘면 배경 강조가 돌고, 처음 받을 때와 늘지 않을 때는 돌지 않는다", async () => {
+  it("수거 이벤트가 오면 배경 강조가 돌고, 이벤트 없이 값만 다시 받을 때는 돌지 않는다", async () => {
     // given
     const user = userEvent.setup();
     const counts = (total: number) => ({
@@ -56,17 +57,16 @@ describe("CollectionSummaryCard", () => {
       sea_urchin: 0,
       total,
     });
-    const responses = [3, 3, 4];
+    let total = 3;
     server.use(
-      http.get(SUMMARY_URL, () => {
-        const total = responses.shift() ?? 4;
-        return HttpResponse.json({
+      http.get(SUMMARY_URL, () =>
+        HttpResponse.json({
           today: counts(total),
           this_week: counts(total),
-        });
-      }),
+        }),
+      ),
     );
-    /** SSE `collection` 이벤트가 하는 것처럼 수거 쿼리를 무효화한다. */
+    /** 화면에 다시 들어올 때처럼 이벤트 없이 수거 쿼리를 다시 받는다. */
     function Refetch() {
       const queryClient = useQueryClient();
       return (
@@ -74,7 +74,7 @@ describe("CollectionSummaryCard", () => {
           type="button"
           onClick={() => invalidateCollections(queryClient)}
         >
-          새 수거
+          다시 받기
         </button>
       );
     }
@@ -87,18 +87,29 @@ describe("CollectionSummaryCard", () => {
     const highlight = () => container.querySelector(".animate-highlight-fade");
     await screen.findByRole("table");
     const afterFirstLoad = highlight();
-    const refetch = screen.getByRole("button", { name: "새 수거" });
 
     // when
-    await user.click(refetch);
-    await waitFor(() => expect(responses).toHaveLength(1));
-    const whenUnchanged = highlight();
-    await user.click(refetch);
+    total = 4;
+    await user.click(screen.getByRole("button", { name: "다시 받기" }));
+    await waitFor(() => expect(tableRows().at(-1)).toEqual(["합계", "4", "4"]));
+    const afterRefetch = highlight();
+    act(() =>
+      emitStreamNotice({
+        type: "collection",
+        event: {
+          id: 1,
+          event_id: "e1",
+          collected_at: "2026-10-19T10:32:20.000+09:00",
+          species: "starfish",
+          depth_m: null,
+        },
+      }),
+    );
 
     // then
     expect(afterFirstLoad).toBeNull();
-    expect(whenUnchanged).toBeNull();
-    await waitFor(() => expect(highlight()).not.toBeNull());
+    expect(afterRefetch).toBeNull();
+    expect(highlight()).not.toBeNull();
   });
 
   it("수거가 없으면 0을 그대로 보여 준다", async () => {

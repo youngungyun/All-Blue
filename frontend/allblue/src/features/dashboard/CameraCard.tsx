@@ -2,7 +2,6 @@ import { Maximize, Minimize, Pause, Play } from "lucide-react";
 import { useRef, useState } from "react";
 import Card from "../../components/Card";
 import Spinner from "../../components/Spinner";
-import StatusBadge from "../../components/StatusBadge";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import { useFullscreen } from "../../hooks/useFullscreen";
 import { useStageHotkeys } from "../../hooks/useStageHotkeys";
@@ -46,7 +45,7 @@ const CAMERA_OPTIONS: readonly { value: CameraType; label: string }[] = [
  * 연결은 한 번에 하나만 유지하므로 안 보는 카메라의 영상은 받지 않는다.
  *
  * 연결·재연결·영상 정지 판정은 `realtime/whep.ts`가 한다. 끊기면 스스로 다시 붙으므로 다시 연결 버튼은 두지 않는다.
- * 처음 연결하는 동안에는 스피너를, 연결에 실패하면(송출이 없는 경우 포함) 실패 메시지를 보여 주고, 다시 붙는 동안에도 "끊김"을 유지한다.
+ * 스트리밍 상태는 헤더 배지 없이 영상 위에만 보여 준다. 처음 연결하는 동안에는 스피너와 "영상 연결 중"을, 연결에 실패하면(송출이 없는 경우 포함) 실패 메시지를 보여 주고, 다시 붙는 동안에도 "끊김"을 유지한다.
  * 전체화면은 영상이 나오기 전(연결 중·실패)에도 쓸 수 있다.
  * 재생·정지와 전체화면은 영상 안의 버튼(마우스를 올리면 보임)과 단축키로 한다.
  * - Space, K: 재생·정지 / F: 전체화면 — 영상 영역을 누른 뒤나 영상 안 버튼에 포커스가 있을 때
@@ -85,14 +84,8 @@ export default function CameraCard({
           onChange={setCamera}
         />
       }
-      actions={
-        <>
-          <span className="text-caption text-fg-muted">스트리밍 상태</span>
-          <StatusBadge {...view} beating={status === "live"} />
-        </>
-      }
     >
-      {/* 상태가 바뀔 때만 스크린 리더에 알린다. */}
+      {/* 상태는 영상 위(LIVE, 스피너, 안내 문구)에 보여 주므로 헤더 배지는 두지 않는다. 상태가 바뀔 때만 스크린 리더에 알린다. */}
       <p role="status" className="sr-only">
         {CAMERA_LABEL[camera]} 카메라 영상 상태: {view.label}
       </p>
@@ -130,7 +123,14 @@ export default function CameraCard({
             </span>
           )}
           {hasPicture && paused && (
-            <span className={OVERLAY_CHIP}>일시정지</span>
+            <span className={OVERLAY_CHIP}>
+              {/* LIVE의 빨간 점처럼 상태를 점으로도 보여 준다. 영상 위 어두운 배경이라 테마와 무관한 노란색을 쓴다. */}
+              <span
+                aria-hidden="true"
+                className="size-2 rounded-full bg-paused-dot"
+              />
+              일시정지
+            </span>
           )}
         </div>
 
@@ -214,11 +214,17 @@ function StatusOverlay({ status, configured }: StatusOverlayProps) {
     );
   }
 
-  // 처음 연결하는 동안만 스피너를 돌린다. 상태는 카드 배지가 글자로 알린다.
+  // 처음 연결하는 동안만 스피너를 돌리고, 무엇을 기다리는지 글자로 함께 쓴다.
   if (configured && status === "connecting") {
     return (
       <div className="pointer-events-none absolute inset-0 grid place-items-center">
-        <Spinner label="영상 연결 중" className="size-10 text-white/80" />
+        <div className="flex flex-col items-center gap-2">
+          <Spinner label="영상 연결 중" className="size-10 text-white/80" />
+          {/* 스피너 이름과 같은 글자라 스크린 리더에는 한 번만 읽힌다. */}
+          <p aria-hidden="true" className="text-label text-white/70">
+            영상 연결 중
+          </p>
+        </div>
       </div>
     );
   }

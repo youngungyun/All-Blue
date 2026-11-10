@@ -5,6 +5,7 @@ import {
   heatLevel,
   heatmapCellText,
   heatmapCellTitle,
+  heatmapCellTooltip,
 } from "../../lib/heatmap";
 
 type HeatmapCellProps = {
@@ -21,7 +22,7 @@ type HeatmapCellProps = {
 };
 
 /**
- * 히트맵 칸 하나. 색 칸에 마우스를 올리거나 꾹 누르면 값을 툴팁으로 보여 주고, 같은 값을 보이지 않는 글자로 스크린 리더에 전한다.
+ * 히트맵 칸 하나. 색 칸에 마우스를 올리거나 꾹 누르면 시간대와 수거 수를 두 줄 툴팁으로 보여 주고, 같은 값을 보이지 않는 글자로 스크린 리더에 전한다.
  * 부모에 `Tooltip.Provider`가 있어야 한다.
  */
 export default function HeatmapCell({
@@ -33,10 +34,19 @@ export default function HeatmapCell({
 }: HeatmapCellProps) {
   const level = heatLevel(count, max);
   const title = heatmapCellTitle(rowName, hour, count, summed);
+  const tooltip = heatmapCellTooltip(rowName, hour, count, summed);
 
   return (
     <td className="relative p-0 desktop:h-3">
-      <PressTooltip content={title} side="top">
+      <PressTooltip
+        content={
+          <span className="flex flex-col">
+            <span>{tooltip.time}</span>
+            <span>{tooltip.value}</span>
+          </span>
+        }
+        side="top"
+      >
         {/* 마우스·터치로 값을 보는 칸이다. 스크린 리더는 아래 글자를 읽으므로 숨기고, 168칸이 Tab 순서에 들어가지 않게 한다. */}
         <button
           type="button"

@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # 로컬 개발용: 로봇 카메라 대신 테스트 영상을 MediaMTX에 송출한다.
 # 전방 카메라(robot-front)와 하단 카메라(robot-bottom) 두 경로로 동시에 보낸다.
-# 대시보드 카메라 카드(WHEP)가 이 영상을 받아 재생한다. 영상 왼쪽 위에 FRONT / BOTTOM이 찍혀 두 카메라를 구분할 수 있다.
+# 대시보드 카메라 카드(WHEP)가 이 영상을 받아 재생한다.
+# 두 카메라는 서로 다른 영상을 보내 화면만 보고도 구분할 수 있다.
+#   - 테스트 패턴: 전방은 testsrc2(움직이는 패턴), 하단은 smptehdbars(컬러 바)
+#   - 이름표: 왼쪽 위에 FRONT(파란 상자) / BOTTOM(주황 상자)
+#   - 영상 파일을 하나만 주면 하단은 흑백으로 바꿔 보낸다.
 #
 # 사용법:
 #   ./scripts/test-stream.sh [전방 영상 파일] [하단 영상 파일]
-#   영상 파일을 하나만 주면 두 카메라가 같은 파일을 보낸다.
 #
-# 테스트 패턴:
+# 테스트 패턴 (FRONT_PATTERN, BOTTOM_PATTERN, PATTERN):
 #   PATTERN=testsrc2     기본 테스트 패턴
 #   PATTERN=testsrc      컬러 테스트 패턴
 #   PATTERN=smptebars    방송용 컬러 바
@@ -26,10 +29,13 @@
 #   SIZE             기본값: 1280x720
 #   FPS              기본값: 30
 #   BITRATE          기본값: 2M
-#   PATTERN          기본값: testsrc2
+#   FRONT_PATTERN    전방 패턴. 기본값: PATTERN, 없으면 testsrc2
+#   BOTTOM_PATTERN   하단 패턴. 기본값: PATTERN, 없으면 smptehdbars
+#   PATTERN          두 카메라 패턴을 한 번에 정한다. 기본값: 없음
 #
 # 예시:
 #   ./scripts/test-stream.sh
+#   BOTTOM_PATTERN=mandelbrot ./scripts/test-stream.sh
 #   PATTERN=smptebars ./scripts/test-stream.sh
 #   PATTERN=black SIZE=1920x1080 ./scripts/test-stream.sh
 #   ./scripts/test-stream.sh ./sample.mp4
@@ -45,7 +51,8 @@ BOTTOM_RTSP_URL="${BOTTOM_RTSP_URL:-rtsp://127.0.0.1:8554/robot-bottom}"
 SIZE="${SIZE:-1280x720}"
 FPS="${FPS:-30}"
 BITRATE="${BITRATE:-2M}"
-PATTERN="${PATTERN:-testsrc2}"
+FRONT_PATTERN="${FRONT_PATTERN:-${PATTERN:-testsrc2}}"
+BOTTOM_PATTERN="${BOTTOM_PATTERN:-${PATTERN:-smptehdbars}}"
 RECONNECT_SECONDS=3
 FRONT_FILE=""
 BOTTOM_FILE=""
@@ -53,10 +60,12 @@ BOTTOM_FILE=""
 usage() {
   cat <<EOF
 사용법: $0 [전방 영상 파일] [하단 영상 파일]
-        영상 파일을 하나만 주면 두 카메라가 같은 파일을 보냅니다.
+        영상 파일을 하나만 주면 하단은 같은 파일을 흑백으로 보냅니다.
 
 환경 변수:
-  PATTERN=testsrc2|testsrc|smptebars|smptehdbars
+  FRONT_PATTERN=testsrc2 (기본)   BOTTOM_PATTERN=smptehdbars (기본)
+  PATTERN=...  두 카메라를 같은 패턴으로
+          testsrc2|testsrc|smptebars|smptehdbars
           |black|white|red|green|blue|gray|mandelbrot
   SIZE=1280x720
   FPS=30
@@ -66,8 +75,8 @@ usage() {
 
 예시:
   $0
+  BOTTOM_PATTERN=mandelbrot $0
   PATTERN=smptebars $0
-  PATTERN=black $0
   PATTERN=blue SIZE=1920x1080 $0
   $0 ./sample.mp4
   $0 ./front.mp4 ./bottom.mp4
@@ -101,9 +110,11 @@ for arg in "$@"; do
   esac
 done
 
-# 하단 파일을 주지 않으면 전방과 같은 파일을 쓴다.
+# 하단 파일을 주지 않으면 전방과 같은 파일을 쓰고, 구분되도록 흑백으로 바꾼다.
+BOTTOM_EXTRA_FILTER=""
 if [[ -n "$FRONT_FILE" && -z "$BOTTOM_FILE" ]]; then
   BOTTOM_FILE="$FRONT_FILE"
+  BOTTOM_EXTRA_FILTER="hue=s=0"
 fi
 
 command -v ffmpeg >/dev/null 2>&1 || {
@@ -131,35 +142,47 @@ for candidate in \
   fi
 done
 
-# PATTERN에 따라 테스트 영상 소스를 정한다. 영상 파일을 쓰면 쓰지 않는다.
-SOURCE=""
-if [[ -z "$FRONT_FILE" ]]; then
-  case "$PATTERN" in
+# 패턴 이름을 ffmpeg lavfi 소스로 바꾼다.
+pattern_source() {
+  local pattern="$1"
+  case "$pattern" in
     testsrc|testsrc2|smptebars|smptehdbars)
-      SOURCE="${PATTERN}=size=${SIZE}:rate=${FPS}"
+      printf '%s' "${pattern}=size=${SIZE}:rate=${FPS}"
       ;;
     black|white|red|green|blue|gray)
-      SOURCE="color=c=${PATTERN}:size=${SIZE}:rate=${FPS}"
+      printf '%s' "color=c=${pattern}:size=${SIZE}:rate=${FPS}"
       ;;
     mandelbrot)
-      SOURCE="mandelbrot=size=${SIZE}:rate=${FPS}"
+      printf '%s' "mandelbrot=size=${SIZE}:rate=${FPS}"
       ;;
     *)
-      echo "지원하지 않는 PATTERN: $PATTERN" >&2
+      echo "지원하지 않는 패턴: $pattern" >&2
       echo "사용 가능: testsrc, testsrc2, smptebars, smptehdbars," >&2
       echo "           black, white, red, green, blue, gray, mandelbrot" >&2
       exit 1
       ;;
   esac
-  echo "Pattern: $PATTERN" >&2
+}
+
+# 카메라별 테스트 영상 소스를 정한다. 영상 파일을 쓰면 쓰지 않는다.
+FRONT_SOURCE=""
+BOTTOM_SOURCE=""
+if [[ -z "$FRONT_FILE" ]]; then
+  FRONT_SOURCE="$(pattern_source "$FRONT_PATTERN")"
+  BOTTOM_SOURCE="$(pattern_source "$BOTTOM_PATTERN")"
+  echo "Pattern: front=$FRONT_PATTERN, bottom=$BOTTOM_PATTERN" >&2
 else
-  echo "Input: video file (front=$FRONT_FILE, bottom=$BOTTOM_FILE)" >&2
+  echo "Input: video file (front=$FRONT_FILE, bottom=$BOTTOM_FILE${BOTTOM_EXTRA_FILTER:+, grayscale})" >&2
 fi
 
 # 카메라 이름표(FRONT, BOTTOM)가 들어간 출력 필터를 만든다.
+# $1 이름표, $2 이름표 상자 색, $3 추가 필터(없으면 빈 문자열)
 build_filter() {
-  local label="$1"
+  local label="$1" box_color="$2" extra="$3"
   local filter="scale=${SIZE},fps=${FPS}"
+  if [[ -n "$extra" ]]; then
+    filter+=",${extra}"
+  fi
 
   if [[ -n "$FONT" ]]; then
     local font_path="$FONT"
@@ -170,24 +193,25 @@ build_filter() {
     fi
 
     filter+=",drawtext=fontfile='${font_path}':text='${label}  %{localtime\:%T}  frame %{n}'"
-    filter+=":x=24:y=24:fontsize=40:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=8"
+    filter+=":x=24:y=24:fontsize=40:fontcolor=white:box=1:boxcolor=${box_color}:boxborderw=8"
   fi
 
   printf '%s' "$filter"
 }
 
 # 카메라 하나를 송출한다. 끊기면 RECONNECT_SECONDS 뒤 다시 붙는다.
-# $1 이름표(FRONT/BOTTOM), $2 RTSP 주소, $3 영상 파일(없으면 빈 문자열)
+# $1 이름표(FRONT/BOTTOM), $2 RTSP 주소, $3 영상 파일(없으면 빈 문자열),
+# $4 테스트 패턴 소스, $5 이름표 상자 색, $6 추가 필터(없으면 빈 문자열)
 publish() {
-  local label="$1" url="$2" file="$3"
+  local label="$1" url="$2" file="$3" source="$4" box_color="$5" extra="$6"
   local input filter
-  filter="$(build_filter "$label")"
+  filter="$(build_filter "$label" "$box_color" "$extra")"
 
   if [[ -n "$file" ]]; then
     # 실제 영상 파일을 무한 반복한다.
     input=(-stream_loop -1 -i "$file")
   else
-    input=(-f lavfi -i "$SOURCE")
+    input=(-f lavfi -i "$source")
   fi
 
   while true; do
@@ -223,9 +247,9 @@ cleanup() {
 }
 trap cleanup INT TERM EXIT
 
-publish FRONT "$FRONT_RTSP_URL" "$FRONT_FILE" &
+publish FRONT "$FRONT_RTSP_URL" "$FRONT_FILE" "$FRONT_SOURCE" "0x1d4ed8@0.85" "" &
 PIDS+=($!)
-publish BOTTOM "$BOTTOM_RTSP_URL" "$BOTTOM_FILE" &
+publish BOTTOM "$BOTTOM_RTSP_URL" "$BOTTOM_FILE" "$BOTTOM_SOURCE" "0xc2410c@0.85" "$BOTTOM_EXTRA_FILTER" &
 PIDS+=($!)
 
 wait

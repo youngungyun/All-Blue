@@ -18,8 +18,7 @@ const ITEM_STEP_PX = 32;
 /**
  * 헤더의 테마 선택. Radix `ToggleGroup`(`type="single"`)이라 스크린 리더에는 라디오 그룹으로 읽히고,
  * Tab으로 한 번 들어온 뒤 방향키로 고른다.
- * 선택 배경은 버튼 뒤의 막대 하나라서, 선택을 바꾸면 새 버튼 쪽으로 200ms 동안 미끄러진다
- * (View Transition 지원 브라우저는 `index.css`의 `theme-indicator`, 그 밖은 CSS transition).
+ * 선택 배경은 버튼 뒤의 막대 하나라서, 선택을 바꾸면 새 버튼 쪽으로 200ms 동안 미끄러진다(CSS transition).
  */
 export default function ThemeToggle() {
   const preference = useThemeStore((state) => state.preference);
@@ -42,13 +41,9 @@ export default function ThemeToggle() {
       aria-label="화면 테마"
       className="relative flex h-(--layout-control-height) items-center gap-1 rounded-control border border-border px-1"
     >
-      {/*
-        테마 전환은 화면 전체를 View Transition으로 크로스페이드해서, 일반 transition은 가려진다.
-        그래서 이 막대에 이름을 붙여 따로 이동시키고, View Transition이 있는 브라우저에서는 transition을 끈다.
-      */}
       <span
         aria-hidden="true"
-        className="absolute inset-y-0 left-1 my-auto size-7 rounded-control bg-inverse transition-transform duration-200 ease-standard [view-transition-name:theme-indicator] supports-[view-transition-name:none]:transition-none"
+        className="absolute inset-y-0 left-1 my-auto size-7 rounded-control bg-inverse transition-transform duration-200 ease-standard"
         style={{ transform: `translateX(${selectedIndex * ITEM_STEP_PX}px)` }}
       />
       {OPTIONS.map(({ value, label, Icon }) => (

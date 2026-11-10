@@ -9,11 +9,14 @@ import { useNotificationStore } from "../../stores/notificationStore";
 type CollectionRecordsTableProps = {
   /** 한 페이지의 수거 기록 */
   items: Collection[];
-  /** 상세 보기 버튼을 누르면 그 기록의 id로 부른다. */
+  /** 줄을 누르면 그 기록의 id로 부른다. */
   onOpen: (id: number) => void;
 };
 
-/** 수거 기록 한 페이지의 표. 헤더 알림에서 아직 확인하지 않은 기록에는 "신규"를 붙이고 줄을 강조한다. */
+/**
+ * 수거 기록 한 페이지의 표. 줄 어디를 눌러도 그 기록의 상세가 열린다.
+ * 헤더 알림에서 아직 확인하지 않은 기록에는 "신규"를 붙이고 줄을 강조한다.
+ */
 export default function CollectionRecordsTable({
   items,
   onOpen,
@@ -44,9 +47,6 @@ export default function CollectionRecordsTable({
             <th scope="col" className="py-2 text-right font-medium">
               수심
             </th>
-            <th scope="col" className="py-2 text-right font-medium">
-              <span className="sr-only">상세</span>
-            </th>
           </tr>
         </thead>
         <tbody>
@@ -56,32 +56,39 @@ export default function CollectionRecordsTable({
               <tr
                 key={item.id}
                 className={cn(
-                  "border-b border-border",
+                  "border-b border-border transition-colors duration-150 hover:bg-surface-muted active:bg-border",
                   // 아직 확인하지 않은 새 수거는 줄 전체를 강조색으로 칠한다.
                   isNew && "bg-accent-subtle",
                 )}
               >
-                <td className="py-3 whitespace-nowrap tabular-nums">
-                  {formatKstSeconds(item.collected_at)}
+                {/*
+                  줄 어디를 눌러도 상세가 열리도록 칸마다 칸 전체를 덮는 버튼을 둔다.
+                  덮는 기준을 tr이 아니라 td에 둔다. tr의 position: relative는 브라우저에 따라 무시되어
+                  덮개가 표 밖까지 커질 수 있다.
+                  첫 칸 버튼이 키보드·스크린 리더용이고, 나머지 칸 버튼은 마우스·터치용이라 숨긴다.
+                */}
+                <td className="relative py-3 whitespace-nowrap tabular-nums">
+                  <button
+                    type="button"
+                    onClick={() => onOpen(item.id)}
+                    aria-label={`${formatKstSeconds(item.collected_at)} ${SPECIES_LABEL[item.species]} 상세 보기`}
+                    className="text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent"
+                  >
+                    {formatKstSeconds(item.collected_at)}
+                  </button>
                   {isNew && (
                     <span className="ml-2 rounded-full border border-accent px-2 py-0.5 text-caption font-bold text-accent">
                       신규
                     </span>
                   )}
                 </td>
-                <td className="py-3">{SPECIES_LABEL[item.species]}</td>
-                <td className="py-3 text-right tabular-nums">
-                  {formatDepth(item.depth_m)}
+                <td className="relative py-3">
+                  {SPECIES_LABEL[item.species]}
+                  <CellCover onClick={() => onOpen(item.id)} />
                 </td>
-                <td className="py-3 text-right">
-                  <button
-                    type="button"
-                    onClick={() => onOpen(item.id)}
-                    aria-label={`${formatKstSeconds(item.collected_at)} ${SPECIES_LABEL[item.species]} 상세 보기`}
-                    className="rounded-control px-2 py-1 text-label font-bold text-accent transition-colors duration-150 hover:bg-accent-subtle"
-                  >
-                    상세 보기
-                  </button>
+                <td className="relative py-3 text-right tabular-nums">
+                  {formatDepth(item.depth_m)}
+                  <CellCover onClick={() => onOpen(item.id)} />
                 </td>
               </tr>
             );
@@ -89,5 +96,18 @@ export default function CollectionRecordsTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** 칸 전체를 덮는 마우스·터치용 버튼. 같은 동작을 첫 칸 버튼이 키보드·스크린 리더에 주므로 Tab 순서와 접근성 트리에서 뺀다. */
+function CellCover({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      aria-hidden="true"
+      onClick={onClick}
+      className="absolute inset-0"
+    />
   );
 }
