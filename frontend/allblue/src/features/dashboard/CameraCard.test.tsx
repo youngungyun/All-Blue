@@ -65,9 +65,9 @@ function renderCard() {
   return { ...fake, view };
 }
 
-/** 헤더의 스트리밍 상태 배지 글자 */
-function badge() {
-  return screen.getByText("스트리밍 상태").nextElementSibling?.textContent;
+/** 스크린 리더에 알리는 영상 상태 글자. 예: `"정상"`, `"끊김"` */
+function videoStatus() {
+  return screen.getByRole("status").textContent?.split(": ")[1];
 }
 
 /** 영상 영역(전체화면이 되는 요소) */
@@ -104,7 +104,7 @@ describe("CameraCard", () => {
     Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
   });
 
-  it("연결하는 동안 연결 중 배지와 스피너를 보여 준다", async () => {
+  it("연결하는 동안 스피너와 연결 중 글자를 보여 주고, 헤더에는 상태 배지가 없다", async () => {
     // given
     mediaServer();
 
@@ -113,8 +113,10 @@ describe("CameraCard", () => {
     await advance();
 
     // then
-    expect(badge()).toBe("연결 중");
+    expect(videoStatus()).toBe("연결 중");
     expect(screen.getByRole("img", { name: "영상 연결 중" })).toBeDefined();
+    expect(screen.getByText("영상 연결 중")).toBeDefined();
+    expect(screen.queryByText("스트리밍 상태")).toBeNull();
   });
 
   it("영상을 불러오는 중이거나 연결에 실패하면 수심을 보여 주지 않는다", async () => {
@@ -136,11 +138,11 @@ describe("CameraCard", () => {
 
     // then
     expect(connecting).toBeNull();
-    expect(badge()).toBe("끊김");
+    expect(videoStatus()).toBe("끊김");
     expect(screen.queryByText(/^수심/)).toBeNull();
   });
 
-  it("프레임이 들어오면 정상 배지와 LIVE, 현재 수심을 보여 준다", async () => {
+  it("프레임이 들어오면 정상 상태를 알리고 LIVE, 현재 수심을 보여 준다", async () => {
     // given
     mediaServer();
     const { latest } = renderCard();
@@ -159,13 +161,13 @@ describe("CameraCard", () => {
     await advance(STATS_INTERVAL_MS);
 
     // then
-    expect(badge()).toBe("정상");
+    expect(videoStatus()).toBe("정상");
     expect(screen.getByText("LIVE")).toBeDefined();
     expect(screen.getByText("수심 12.4 m")).toBeDefined();
     expect(screen.queryByRole("img", { name: "영상 연결 중" })).toBeNull();
   });
 
-  it("새 프레임이 끊기면 영상 정지 배지와 마지막 화면 안내를 보여 준다", async () => {
+  it("새 프레임이 끊기면 영상 정지 상태를 알리고 마지막 화면 안내를 보여 준다", async () => {
     // given
     mediaServer();
     const { latest } = renderCard();
@@ -177,7 +179,7 @@ describe("CameraCard", () => {
     await advance(STALL_MS + STATS_INTERVAL_MS);
 
     // then
-    expect(badge()).toBe("영상 정지");
+    expect(videoStatus()).toBe("영상 정지");
     expect(screen.queryByText("LIVE")).toBeNull();
     expect(
       screen.getByText(
@@ -195,7 +197,7 @@ describe("CameraCard", () => {
     await advance();
 
     // then
-    expect(badge()).toBe("끊김");
+    expect(videoStatus()).toBe("끊김");
     expect(screen.getByText("영상 연결에 실패했습니다.")).toBeDefined();
     expect(
       screen.getByText("송출이 시작되면 자동으로 다시 연결합니다."),
@@ -215,7 +217,7 @@ describe("CameraCard", () => {
 
     // then
     expect(peers).toHaveLength(2);
-    expect(badge()).toBe("끊김");
+    expect(videoStatus()).toBe("끊김");
     expect(screen.getByText("영상 연결에 실패했습니다.")).toBeDefined();
     expect(screen.queryByRole("img", { name: "영상 연결 중" })).toBeNull();
   });
@@ -233,7 +235,7 @@ describe("CameraCard", () => {
     await advance(STATS_INTERVAL_MS);
 
     // then
-    expect(badge()).toBe("정상");
+    expect(videoStatus()).toBe("정상");
     expect(screen.queryByText("영상 연결에 실패했습니다.")).toBeNull();
   });
 
@@ -247,7 +249,8 @@ describe("CameraCard", () => {
 
     // when
     // then
-    expect(connecting.parentElement?.className).toContain(
+    // 영상 위를 덮는 표시 층(absolute)이 마우스를 받지 않아야 한다.
+    expect(connecting.closest(".absolute")?.className).toContain(
       "pointer-events-none",
     );
     expect(
@@ -338,7 +341,7 @@ describe("CameraCard", () => {
     await advance();
 
     // then
-    expect(badge()).toBe("재생 불가");
+    expect(videoStatus()).toBe("재생 불가");
     expect(
       screen.getByText("이 브라우저에서는 실시간 영상을 재생할 수 없습니다."),
     ).toBeDefined();
@@ -424,7 +427,7 @@ describe("CameraCard", () => {
     // when
     click(screen.getByRole("radio", { name: "하단 카메라" }));
     // 새 연결의 첫 상태가 오기 전에도 전방의 "정상"이 남지 않는다.
-    const switching = badge();
+    const switching = videoStatus();
     await advance();
 
     // then
