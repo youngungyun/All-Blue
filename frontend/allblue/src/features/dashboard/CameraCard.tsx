@@ -123,7 +123,14 @@ export default function CameraCard({
             </span>
           )}
           {hasPicture && paused && (
-            <span className={OVERLAY_CHIP}>일시정지</span>
+            <span className={OVERLAY_CHIP}>
+              {/* LIVE의 빨간 점처럼 상태를 점으로도 보여 준다. 영상 위 어두운 배경이라 테마와 무관한 노란색을 쓴다. */}
+              <span
+                aria-hidden="true"
+                className="size-2 rounded-full bg-paused-dot"
+              />
+              일시정지
+            </span>
           )}
         </div>
 
