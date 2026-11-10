@@ -591,7 +591,7 @@ describe("StatsPage", () => {
     renderWithProviders(<StatsPage />, { route: "/" });
 
     // when
-    // 줄 전체를 덮는 것은 이 버튼의 ::after다. jsdom에는 배치가 없어 버튼을 직접 누른다.
+    // 첫 칸은 버튼의 ::after가 덮는다. jsdom에는 배치가 없어 버튼을 직접 누른다.
     await user.click(
       await screen.findByRole("button", {
         name: "2026-10-19 09:35:00 불가사리 상세 보기",
@@ -602,6 +602,28 @@ describe("StatsPage", () => {
 
     // then
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("첫 칸이 아닌 칸(수심)을 눌러도 그 기록의 상세가 열린다", async () => {
+    // given
+    const user = userEvent.setup();
+    renderWithProviders(<StatsPage />, { route: "/" });
+    const depthCell = (await screen.findByText("2.4 m")).closest("td");
+    const cover = depthCell?.querySelector("button");
+    if (!cover) {
+      throw new Error("수심 칸에 덮개 버튼이 없습니다.");
+    }
+
+    // when
+    await user.click(cover);
+
+    // then
+    expect(
+      await screen.findByRole("dialog", {
+        description:
+          "2026-10-19 09:35:00에 수거한 불가사리의 수거 기록과 당시 이미지입니다.",
+      }),
+    ).toBeDefined();
   });
 
   it("목록을 불러오지 못하면 서버 오류 내용 없이 안내를 보여 준다", async () => {

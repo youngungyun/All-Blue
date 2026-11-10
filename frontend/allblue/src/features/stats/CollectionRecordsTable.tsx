@@ -56,17 +56,18 @@ export default function CollectionRecordsTable({
               <tr
                 key={item.id}
                 className={cn(
-                  // 줄 전체를 덮는 상세 버튼(::after)의 기준이 된다.
-                  "relative border-b border-border transition-colors duration-150 hover:bg-surface-muted active:bg-border",
+                  "border-b border-border transition-colors duration-150 hover:bg-surface-muted active:bg-border",
                   // 아직 확인하지 않은 새 수거는 줄 전체를 강조색으로 칠한다.
                   isNew && "bg-accent-subtle",
                 )}
               >
-                <td className="py-3 whitespace-nowrap tabular-nums">
-                  {/*
-                    키보드·스크린 리더용 버튼. ::after를 줄 전체에 펼쳐 줄 어디를 눌러도 이 버튼이 눌린다.
-                    포커스 표시도 글자가 아니라 줄 전체에 그린다.
-                  */}
+                {/*
+                  줄 어디를 눌러도 상세가 열리도록 칸마다 칸 전체를 덮는 버튼을 둔다.
+                  덮는 기준을 tr이 아니라 td에 둔다. tr의 position: relative는 브라우저에 따라 무시되어
+                  덮개가 표 밖까지 커질 수 있다.
+                  첫 칸 버튼이 키보드·스크린 리더용이고, 나머지 칸 버튼은 마우스·터치용이라 숨긴다.
+                */}
+                <td className="relative py-3 whitespace-nowrap tabular-nums">
                   <button
                     type="button"
                     onClick={() => onOpen(item.id)}
@@ -81,9 +82,13 @@ export default function CollectionRecordsTable({
                     </span>
                   )}
                 </td>
-                <td className="py-3">{SPECIES_LABEL[item.species]}</td>
-                <td className="py-3 text-right tabular-nums">
+                <td className="relative py-3">
+                  {SPECIES_LABEL[item.species]}
+                  <CellCover onClick={() => onOpen(item.id)} />
+                </td>
+                <td className="relative py-3 text-right tabular-nums">
                   {formatDepth(item.depth_m)}
+                  <CellCover onClick={() => onOpen(item.id)} />
                 </td>
               </tr>
             );
@@ -91,5 +96,18 @@ export default function CollectionRecordsTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** 칸 전체를 덮는 마우스·터치용 버튼. 같은 동작을 첫 칸 버튼이 키보드·스크린 리더에 주므로 Tab 순서와 접근성 트리에서 뺀다. */
+function CellCover({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      aria-hidden="true"
+      onClick={onClick}
+      className="absolute inset-0"
+    />
   );
 }
