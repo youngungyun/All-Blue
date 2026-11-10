@@ -5,22 +5,9 @@ import {
   heatmapCellText,
   heatmapCellTitle,
   heatmapCellTooltip,
-  heatTotal,
   heatmapRows,
   heatMax,
 } from "./heatmap";
-
-describe("heatTotal", () => {
-  it("모든 칸을 더하고 지나지 않은 시간대는 0으로 친다", () => {
-    // given
-    const rows = [{ counts: [1, 2, null] }, { counts: [0, null, 4] }];
-
-    // when
-    // then
-    expect(heatTotal(rows)).toBe(7);
-    expect(heatTotal([])).toBe(0);
-  });
-});
 
 describe("heatLevel", () => {
   it("0건은 0단계, 나머지는 최댓값을 4등분해 1~4단계로 나눈다", () => {

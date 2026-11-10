@@ -11,7 +11,7 @@ type CardProps = {
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
-  /** 바뀐 횟수(`useChangeCount`). 늘어날 때마다 카드 배경이 강조색에서 원래 색으로 돌아온다. 없으면 강조하지 않는다. */
+  /** 받은 이벤트 수(`useStreamEventCount`). 늘어날 때마다 카드 배경이 강조색에서 원래 색으로 돌아온다. 없으면 강조하지 않는다. */
   highlightCount?: number;
 };
 

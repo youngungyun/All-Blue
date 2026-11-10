@@ -6,13 +6,8 @@ import QueryBoundary from "../../components/QueryBoundary";
 import Skeleton from "../../components/Skeleton";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import { cn } from "../../lib/cn";
-import { increased, useChangeCount } from "../../hooks/useChangeCount";
-import {
-  HEAT_LEVEL_CLASS,
-  heatmapRows,
-  heatMax,
-  heatTotal,
-} from "../../lib/heatmap";
+import { HEAT_LEVEL_CLASS, heatmapRows, heatMax } from "../../lib/heatmap";
+import { useStreamEventCount } from "../../realtime/useStreamEventCount";
 import HeatmapCell from "./HeatmapCell";
 import { RANGE_OPTIONS, SPECIES_OPTIONS } from "./options";
 import { useHeatmapFilters } from "./useStatsFilters";
@@ -35,10 +30,11 @@ export default function CollectionHeatmapCard() {
     range,
     species === "all" ? null : species,
   );
-  // 기간·종을 바꿔 다른 데이터를 볼 때는 돌지 않는다.
-  const highlightCount = useChangeCount(
-    heatmap.data && heatTotal(heatmap.data.rows),
-    { scope: `${range}:${species}`, isChanged: increased },
+  // 지금 고른 종의 수거일 때만 돈다.
+  const highlightCount = useStreamEventCount(
+    (notice) =>
+      notice.type === "collection" &&
+      (species === "all" || notice.event.species === species),
   );
 
   return (

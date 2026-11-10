@@ -7,20 +7,20 @@ import Skeleton from "../../components/Skeleton";
 import SkeletonRows from "../../components/SkeletonRows";
 import RollingNumber from "../../components/RollingNumber";
 import StatusBadge from "../../components/StatusBadge";
-import { useChangeCount } from "../../hooks/useChangeCount";
 import { useNow } from "../../hooks/useNow";
 import { cn } from "../../lib/cn";
 import { formatDuration, formatRatioPercent } from "../../lib/format";
 import { formatKstMonthDayTime, toEpochMs } from "../../lib/time";
+import { useStreamEventCount } from "../../realtime/useStreamEventCount";
 
 /**
  * 최근 6시간 연결 상태 요약 지표 4개. Figma 관리자 "연결 상태 요약"(67:2484)
- * SSE `connection` 이벤트가 오면 쿼리가 무효화되어 다시 받고, 바뀐 숫자는 위로 올라가며 바뀐다(`RollingNumber`). 값이 바뀌면 카드 배경도 잠시 강조된다.
+ * SSE `connection` 이벤트가 오면 쿼리가 무효화되어 다시 받고, 바뀐 숫자는 위로 올라가며 바뀐다(`RollingNumber`). 화면을 보는 중에 연결 이벤트가 오면 카드 배경도 잠시 강조된다.
  */
 export default function ConnectionSummaryCard() {
   const summary = useConnectionSummary();
-  const highlightCount = useChangeCount(
-    summary.data && JSON.stringify(summary.data),
+  const highlightCount = useStreamEventCount(
+    (notice) => notice.type === "connection",
   );
 
   return (
