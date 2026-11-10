@@ -93,7 +93,9 @@ function TrendChart({ trend }: { trend: CollectionTrendResponse }) {
             // 그래프를 스크린 리더에서 숨겼으므로, 읽히지 않는 곳에 키보드 포커스가 들어가지 않게 한다.
             accessibilityLayer={false}
             data={trend.days}
-            margin={{ top: 8, right: 8, bottom: 0, left: -16 }}
+            // 오른쪽 여백이 마지막 날짜 글자 폭의 절반보다 좁으면 Recharts가 글자를 안쪽으로 밀어,
+            // 바로 앞 날짜와 간격이 좁아져 그 날짜만 빠진다(좁은 화면).
+            margin={{ top: 8, right: 20, bottom: 0, left: -16 }}
           >
             <CartesianGrid stroke="var(--color-border)" vertical={false} />
             <XAxis
@@ -102,7 +104,11 @@ function TrendChart({ trend }: { trend: CollectionTrendResponse }) {
               tick={AXIS_TICK}
               tickLine={false}
               axisLine={{ stroke: "var(--color-border)" }}
-              minTickGap={16}
+              // 7일 그래프는 360px 화면에서도 날짜가 모두 들어가게 간격을 좁게 둔다.
+              minTickGap={8}
+              // 날짜를 다 못 넣을 때 중간 하나만 빠지지 않고 같은 간격(N일마다)으로 건너뛰게 한다.
+              // 오늘(마지막 날짜)은 항상 보인다.
+              interval="equidistantPreserveEnd"
             />
             <YAxis
               allowDecimals={false}
