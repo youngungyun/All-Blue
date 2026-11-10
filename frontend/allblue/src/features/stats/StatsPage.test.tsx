@@ -91,8 +91,8 @@ describe("StatsPage", () => {
     ).toBeDefined();
     await screen.findByText("2026-10-19 09:35:00");
     expect(recordRows()).toEqual([
-      ["2026-10-19 09:35:00", "불가사리", "2.4 m", "상세 보기"],
-      ["2026-10-19 09:30:00", "성게", "-", "상세 보기"],
+      ["2026-10-19 09:35:00", "불가사리", "2.4 m"],
+      ["2026-10-19 09:30:00", "성게", "-"],
     ]);
   });
 
@@ -585,12 +585,13 @@ describe("StatsPage", () => {
     ).toBeDefined();
   });
 
-  it("상세 보기를 누르면 상세가 열리고 닫기로 닫힌다", async () => {
+  it("기록 줄을 누르면 상세가 열리고 닫기로 닫힌다", async () => {
     // given
     const user = userEvent.setup();
     renderWithProviders(<StatsPage />, { route: "/" });
 
     // when
+    // 줄 전체를 덮는 것은 이 버튼의 ::after다. jsdom에는 배치가 없어 버튼을 직접 누른다.
     await user.click(
       await screen.findByRole("button", {
         name: "2026-10-19 09:35:00 불가사리 상세 보기",
