@@ -53,7 +53,7 @@ describe("AdminPage", () => {
     expect(metric("마지막 끊김")).toContain("10-19 05:13:03");
   });
 
-  it("지금 끊겨 있으면 끊김 중 배지를, 기록이 없으면 -를 보여 준다", async () => {
+  it("지금 끊겨 있으면 끊긴 지 얼마나 됐는지를, 기록이 없으면 -를 보여 준다", async () => {
     // given
     server.use(
       http.get(`${BASE}/api/connections/summary`, () =>
@@ -74,7 +74,9 @@ describe("AdminPage", () => {
     renderWithProviders(<AdminPage />);
 
     // then
-    expect(await screen.findByText("끊김 중")).toBeDefined();
+    await screen.findByText("가동률");
+    expect(metric("마지막 끊김")).toMatch(/째$/);
+    expect(screen.queryByText("끊김 중")).toBeNull();
     expect(metric("가동률")).toBe("-");
     expect(metric("평균 / 최대 끊김 시간")).toBe("-");
   });

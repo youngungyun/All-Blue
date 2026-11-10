@@ -6,7 +6,6 @@ import QueryBoundary from "../../components/QueryBoundary";
 import Skeleton from "../../components/Skeleton";
 import SkeletonRows from "../../components/SkeletonRows";
 import RollingNumber from "../../components/RollingNumber";
-import StatusBadge from "../../components/StatusBadge";
 import { useNow } from "../../hooks/useNow";
 import { cn } from "../../lib/cn";
 import { formatDuration, formatRatioPercent } from "../../lib/format";
@@ -131,7 +130,7 @@ function Unit({ children }: { children: ReactNode }) {
   );
 }
 
-/** 마지막 끊김 시각과 지난 시간. 지금도 끊겨 있으면 배지로 알린다. */
+/** 마지막 끊김 시각과 지난 시간. 지금도 끊겨 있으면 "N분째", 끝났으면 "N분 전"으로 보여 준다. */
 function LastDisconnect({
   last,
 }: {
@@ -153,15 +152,10 @@ function LastDisconnect({
       <span className="text-title font-bold text-fg tabular-nums tablet:text-heading">
         {formatKstMonthDayTime(last.started_at)}
       </span>
-      <span className="flex flex-wrap items-center gap-2 text-label text-fg-muted">
-        {last.ongoing ? (
-          <>
-            <StatusBadge tone="bad" label="끊김 중" beating />
-            {formatDuration(elapsed)}째
-          </>
-        ) : (
-          `${formatDuration(elapsed)} 전`
-        )}
+      <span className="text-label text-fg-muted">
+        {last.ongoing
+          ? `${formatDuration(elapsed)}째`
+          : `${formatDuration(elapsed)} 전`}
       </span>
     </span>
   );
