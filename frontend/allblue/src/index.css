@@ -407,19 +407,21 @@
     background-color: var(--color-accent-subtle);
   }
 
-  /* 테마 전환 크로스페이드(View Transitions API). useApplyTheme이 시작한다. */
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: 200ms;
-    animation-timing-function: var(--ease-standard);
-  }
-
-  /* 테마 토글의 선택 배경(ThemeToggle)은 따로 잡아서, 크로스페이드 대신 새 버튼 자리로 미끄러지게 한다. */
-  ::view-transition-group(theme-indicator),
-  ::view-transition-old(theme-indicator),
-  ::view-transition-new(theme-indicator) {
-    animation-duration: 200ms;
-    animation-timing-function: var(--ease-standard);
+  /*
+    테마 전환 색 바꿈. useApplyTheme이 바꾸는 200ms 동안만 <html>에 data-theme-changing을 붙인다.
+    화면 전체를 스냅숏하는 View Transitions 크로스페이드는 카메라 영상을 하드웨어 오버레이에서 빼서
+    OS 영상 보정이 꺼진 색(물빠진 색)으로 잠깐 보이게 하므로 쓰지 않는다.
+    transform은 테마 토글 선택 배경(ThemeToggle)이 미끄러지는 transition을 덮어쓰지 않으려고 함께 둔다.
+  */
+  :root[data-theme-changing],
+  :root[data-theme-changing] *,
+  :root[data-theme-changing] *::before,
+  :root[data-theme-changing] *::after {
+    transition-property:
+      color, background-color, border-color, outline-color, fill, stroke,
+      box-shadow, text-decoration-color, transform !important;
+    transition-duration: 200ms !important;
+    transition-timing-function: var(--ease-standard) !important;
   }
 
   @media (prefers-reduced-motion: reduce) {
