@@ -87,7 +87,11 @@ function TrendChart({ trend }: { trend: CollectionTrendResponse }) {
 
   return (
     <div>
-      <div className="h-64" aria-hidden="true">
+      {/*
+        Recharts가 그래프 안의 레이어(`g`)에 tabindex="-1"을 붙여서, 클릭하면 그 레이어가 포커스를 받아
+        두꺼운 테두리가 그려진다. 키보드로 들어갈 수 없는 그래프라 포커스 표시를 없앤다.
+      */}
+      <div className="h-64 [&_:focus]:outline-none" aria-hidden="true">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart
             // 그래프를 스크린 리더에서 숨겼으므로, 읽히지 않는 곳에 키보드 포커스가 들어가지 않게 한다.
