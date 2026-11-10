@@ -207,9 +207,9 @@ describe("StatsPage", () => {
     await user.pointer({ keys: "[TouchA>]", target: cell });
 
     // then
-    expect((await screen.findByRole("tooltip")).textContent).toBe(
-      "10-15 9시 · 4건",
-    );
+    const tooltip = await screen.findByRole("tooltip");
+    expect(within(tooltip).getByText("10-15 9시")).toBeDefined();
+    expect(within(tooltip).getByText("4건")).toBeDefined();
   });
 
   it("내보낼 기록이 없을 때 비활성 링크를 꾹 누르면 이유를 툴팁으로 알린다", async () => {

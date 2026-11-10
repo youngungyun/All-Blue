@@ -4,9 +4,10 @@ import {
   heatmapByWeekday,
   heatmapCellText,
   heatmapCellTitle,
+  heatmapCellTooltip,
+  heatTotal,
   heatmapRows,
   heatMax,
-  heatTotal,
 } from "./heatmap";
 
 describe("heatTotal", () => {
@@ -146,5 +147,25 @@ describe("heatmapCellTitle / heatmapCellText", () => {
       "10-19 23시 · 아직 지나지 않음",
     );
     expect(heatmapCellText(null, true)).toBe("아직 지나지 않음");
+  });
+});
+
+describe("heatmapCellTooltip", () => {
+  it("시간대와 수거 수를 따로 돌려준다", () => {
+    // given
+    // when
+    // then
+    expect(heatmapCellTooltip("10-19", 9, 3, false)).toEqual({
+      time: "10-19 9시",
+      value: "3건",
+    });
+    expect(heatmapCellTooltip("월요일", 9, 5, true)).toEqual({
+      time: "월요일 9시",
+      value: "5건 (최근 30일 합계)",
+    });
+    expect(heatmapCellTooltip("10-19", 23, null, false)).toEqual({
+      time: "10-19 23시",
+      value: "아직 지나지 않음",
+    });
   });
 });

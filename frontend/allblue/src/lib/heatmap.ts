@@ -115,10 +115,40 @@ export function heatmapRows(heatmap: CollectionHeatmapResponse): HeatmapRow[] {
   }));
 }
 
+/** 히트맵 칸 툴팁의 두 줄 */
+export type HeatmapCellTooltip = {
+  /** 칸의 날짜(요일)와 시간대. 예: `"10-15 9시"` */
+  time: string;
+  /** 수거 수. 예: `"4건"`, `"아직 지나지 않음"` */
+  value: string;
+};
+
 /**
- * 칸 하나의 설명(툴팁). 시간대와 수거 수를 함께 쓴다.
+ * 칸 하나의 툴팁. 시간대와 수거 수를 다른 줄에 쓴다.
  *
  * @param rowName 줄 이름(`HeatmapRow.name`)
+ * @param hour 시간대(0~23시)
+ * @param count 그 칸의 수거 수. null이면 아직 지나지 않은 시간대
+ * @param summed 여러 날을 합친 값인지(30일 요일별)
+ */
+export function heatmapCellTooltip(
+  rowName: string,
+  hour: number,
+  count: number | null,
+  summed: boolean,
+): HeatmapCellTooltip {
+  const time = `${rowName} ${hour}시`;
+  if (count === null) {
+    return { time, value: "아직 지나지 않음" };
+  }
+  return { time, value: summed ? `${count}건 (최근 30일 합계)` : `${count}건` };
+}
+
+/**
+ * 칸 하나의 한 줄 설명. 칸 버튼의 이름(`aria-label`)에 쓴다.
+ *
+ * @param rowName 줄 이름(`HeatmapRow.name`)
+ * @param hour 시간대(0~23시)
  * @param count 그 칸의 수거 수. null이면 아직 지나지 않은 시간대
  * @param summed 여러 날을 합친 값인지(30일 요일별)
  */
@@ -128,12 +158,8 @@ export function heatmapCellTitle(
   count: number | null,
   summed: boolean,
 ): string {
-  if (count === null) {
-    return `${rowName} ${hour}시 · 아직 지나지 않음`;
-  }
-  return summed
-    ? `${rowName} ${hour}시 · ${count}건 (최근 30일 합계)`
-    : `${rowName} ${hour}시 · ${count}건`;
+  const { time, value } = heatmapCellTooltip(rowName, hour, count, summed);
+  return `${time} · ${value}`;
 }
 
 /** 칸 하나를 스크린 리더가 읽을 글자. 칸 머리글(날짜·시간)은 표 구조가 알려 주므로 수 만 쓴다. */
