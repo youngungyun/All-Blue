@@ -9,10 +9,19 @@ type Listener = (notice: StreamNotice) => void;
 
 const listeners = new Set<Listener>();
 
-/** 받은 SSE 이벤트를 듣고 있는 화면에 알린다. `openStream`이 이벤트를 쿼리에 반영한 뒤 부른다. */
+/**
+ * 받은 SSE 이벤트를 듣고 있는 화면에 알린다. `openStream`이 이벤트를 쿼리에 반영한 뒤 부른다.
+ *
+ * 화면 강조는 부가 효과라, 리스너 하나가 오류를 내도 다른 리스너와 이벤트 처리(알림 저장, 토스트)는 계속한다.
+ * 오류는 `console.error`로 남긴다.
+ */
 export function emitStreamNotice(notice: StreamNotice): void {
   for (const listener of listeners) {
-    listener(notice);
+    try {
+      listener(notice);
+    } catch (error) {
+      console.error(`[sse] ${notice.type} 알림을 처리하지 못했습니다.`, error);
+    }
   }
 }
 
