@@ -11,6 +11,7 @@ import com.ssafy.allblue.common.domain.ConnectionState;
 import com.ssafy.allblue.config.properties.MqttProperties;
 import com.ssafy.allblue.connection.entity.ConnectionEvent;
 import com.ssafy.allblue.connection.event.ConnectionStateChangedEvent;
+import com.ssafy.allblue.connection.event.HeartbeatReceivedEvent;
 import com.ssafy.allblue.connection.repository.ConnectionEventRepository;
 
 @Component
@@ -47,8 +48,14 @@ public class ConnectionStateMonitor {
 		this.threshold = properties.connection();
 	}
 
+	/**
+	 * heartbeat를 받은 시각을 기록하고 {@link HeartbeatReceivedEvent}를 발행한다.
+	 * 연결 상태 판정은 여기서 하지 않고 스케줄러가 {@link #evaluateState()}로 한다.
+	 */
 	public void onHeartbeat() {
-		latestHeartbeatAt = clock.instant();
+		var now = clock.instant();
+		latestHeartbeatAt = now;
+		publisher.publishEvent(new HeartbeatReceivedEvent(now));
 	}
 
 	/**

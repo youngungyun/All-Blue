@@ -72,3 +72,6 @@ app:
     reconnect-time: 3s
     ping-interval: 2s
     queue-capacity: 1000
+  mock:
+    # 시연용 목 데이터 생성
+    max-duration: 30m # 정지를 잊어도 이 시간이 지나면 멈춘다.

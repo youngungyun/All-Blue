@@ -12,5 +12,7 @@ public final class StreamEventNames {
 
 	public static final String COLLECTION = "collection";
 
+	public static final String HEARTBEAT = "heartbeat";
+
 	public static final String PING = "ping";
 }

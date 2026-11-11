@@ -144,6 +144,20 @@ ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -c:v libx264 -profile:v bas
 | `COLLECTION_PERIOD_SECONDS` (`-CollectionPeriodSeconds`) | 30 | 수거 이벤트의 `PERIOD_SECONDS` |
 | `MQTT_HOST`, `MQTT_PORT`, `MQTT_USERNAME`, `MQTT_PASSWORD` | 로컬 기본값 | 모든 발행기에 그대로 |
 
+### 시연용 목 데이터 (관리자 화면)
+
+시연 중 로봇이 동작하지 않을 때, 대시보드의 `/admin/mock` 화면에서 버튼 하나로 로봇 대신 데이터를 흘려 보냅니다. 위의 스크립트와 달리 MQTT를 거치지 않고 서버 안에서 저장 서비스를 직접 부릅니다(develop·main 서버가 브로커를 같이 쓰기 때문). 저장, 연결 상태 판정, SSE 전송은 실제 로봇 데이터와 같은 경로를 탑니다.
+
+- heartbeat 1초, 로봇 상태 0.5초, 수거 기록은 고른 간격(빠르게 10초 / 보통 30초 / 느리게 1분)마다 만듭니다. 수거 이미지도 샘플 이미지(`src/main/resources/mock/images`)로 S3에 올립니다.
+- 한 번에 하나만 실행됩니다. 실행 중에 다시 시작하면 새 간격으로 처음부터 다시 시작하고, 정지를 잊어도 `app.mock.max-duration`(기본 30분)이 지나면 멈춥니다.
+- 모든 환경에서 항상 켜져 있고 인증이 없습니다. 주소를 아는 사람은 누구나 데이터를 넣을 수 있습니다.
+- 목 데이터는 따로 표시하지 않으므로 실제 데이터와 같이 통계에 들어갑니다.
+- API: `GET`(상태) / `POST`(시작, `{"collection_interval":"fast"}`) / `DELETE`(정지) `/api/admin/mock/simulation`
+
+```bash
+curl -H "Content-Type: application/json" -d '{"collection_interval":"fast"}'   http://localhost:8080/api/admin/mock/simulation
+```
+
 ### 실시간 이벤트(SSE) 확인
 
 `/api/stream`에 연결해 받은 SSE 이벤트를 한 줄씩 보기 쉽게 출력합니다. 데이터를 보내거나 저장하지 않고 받기만 하므로 언제 실행해도 됩니다. 서버가 떠 있어야 합니다.
