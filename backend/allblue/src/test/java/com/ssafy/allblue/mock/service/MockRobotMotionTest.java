@@ -36,6 +36,31 @@ class MockRobotMotionTest {
 		}
 	}
 
+	@DisplayName("자세가 3D 화면에서 보일 만큼 바뀐다. 선회 중에는 상태 하나마다 0.15 rad 넘게 돈다.")
+	@Test
+	void attitudeChangesVisibly() {
+		// given
+		var motion = new MockRobotMotion(new SplittableRandom(11));
+		var previous = motion.next().q();
+		double largest = 0;
+
+		for (int i = 0; i < 1_000; i++) {
+			// when
+			var current = motion.next().q();
+			largest = Math.max(largest, angleBetween(previous, current));
+			previous = current;
+		}
+
+		// then
+		assertThat(largest).isGreaterThan(0.15);
+	}
+
+	/** 두 자세 사이의 회전 각도(rad) */
+	static double angleBetween(Quaternion a, Quaternion b) {
+		double dot = Math.abs(a.w() * b.w() + a.x() * b.x() + a.y() * b.y() + a.z() * b.z());
+		return 2 * Math.acos(Math.min(dot, 1.0));
+	}
+
 	@DisplayName("RC 명령은 정해진 개수만큼 유지하다가 바뀐다.")
 	@Test
 	void holdsRcCommand() {
