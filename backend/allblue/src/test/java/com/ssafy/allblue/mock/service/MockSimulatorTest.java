@@ -7,9 +7,11 @@ import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.BDDMockito.willAnswer;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 
 import java.time.Duration;
@@ -193,6 +195,116 @@ class MockSimulatorTest {
 		assertThatCode(() -> state().run()).doesNotThrowAnyException();
 		state().run();
 		assertThat(simulator.status().counts().state()).isEqualTo(1);
+	}
+
+	@DisplayName("같은 종류의 이전 작업이 아직 실행 중이면 이번 주기는 건너뛴다.")
+	@Test
+	void skipsTickWhilePreviousRunning() {
+		// given: 상태 저장 도중에 다음 주기가 시작된다.
+		simulator.start(MockCollectionInterval.FAST);
+		willAnswer(invocation -> {
+			state().run();
+			return null;
+		}).willDoNothing().given(robotStateService).record(any(), any(), any(), any());
+
+		// when
+		state().run();
+
+		// then
+		then(robotStateService).should(times(1)).record(any(), any(), any(), any());
+		assertThat(simulator.status().counts().state()).isEqualTo(1);
+	}
+
+	@DisplayName("다른 종류의 작업은 실행 중이어도 건너뛰지 않는다.")
+	@Test
+	void otherKindsRunWhileOneIsRunning() {
+		// given: 수거 이미지 업로드 도중에 heartbeat 주기가 온다.
+		simulator.start(MockCollectionInterval.FAST);
+		given(imageUploader.upload(any(), any())).willAnswer(invocation -> {
+			heartbeat().run();
+			return true;
+		});
+
+		// when
+		collection().run();
+
+		// then
+		then(monitor).should().onHeartbeat();
+		then(collectionService).should().record(any(), any(), any(), anyFloat());
+	}
+
+	@DisplayName("작업이 실패한 뒤에도 같은 종류의 다음 주기는 건너뛰지 않는다.")
+	@Test
+	void runningFlagResetsAfterFailure() {
+		// given
+		simulator.start(MockCollectionInterval.FAST);
+		willThrow(new IllegalStateException("monitor down"))
+			.willDoNothing()
+			.given(monitor).onHeartbeat();
+		heartbeat().run();
+
+		// when
+		heartbeat().run();
+
+		// then
+		then(monitor).should(times(2)).onHeartbeat();
+		assertThat(simulator.status().counts().heartbeat()).isEqualTo(1);
+	}
+
+	@DisplayName("정지한 뒤에 늦게 실행된 작업은 아무것도 만들지 않는다.")
+	@Test
+	void stoppedRunTicksDoNothing() {
+		// given
+		simulator.start(MockCollectionInterval.FAST);
+		var heartbeat = heartbeat();
+		var state = state();
+		var collection = collection();
+		simulator.stop();
+
+		// when
+		heartbeat.run();
+		state.run();
+		collection.run();
+
+		// then
+		then(monitor).should(never()).onHeartbeat();
+		then(robotStateService).should(never()).record(any(), any(), any(), any());
+		then(imageUploader).should(never()).upload(any(), any());
+		then(collectionService).should(never()).record(any(), any(), any(), any());
+	}
+
+	@DisplayName("수거 이미지를 올리는 사이 정지하면 수거 기록을 저장하지 않는다.")
+	@Test
+	void stopDuringUploadSkipsRecord() {
+		// given
+		simulator.start(MockCollectionInterval.FAST);
+		given(imageUploader.upload(any(), any())).willAnswer(invocation -> {
+			simulator.stop();
+			return true;
+		});
+
+		// when
+		collection().run();
+
+		// then
+		then(collectionService).should(never()).record(any(), any(), any(), any());
+		assertThat(simulator.status().running()).isFalse();
+	}
+
+	@DisplayName("다시 시작하면 이전 실행의 늦은 작업은 새 실행에 데이터를 만들지 않는다.")
+	@Test
+	void previousRunTicksDoNothingAfterRestart() {
+		// given
+		simulator.start(MockCollectionInterval.FAST);
+		var oldHeartbeat = heartbeat();
+		simulator.start(MockCollectionInterval.SLOW);
+
+		// when
+		oldHeartbeat.run();
+
+		// then
+		then(monitor).should(never()).onHeartbeat();
+		assertThat(simulator.status().counts().heartbeat()).isZero();
 	}
 
 	@DisplayName("실행 중에 다시 시작하면 이전 작업을 취소하고 새 간격으로 처음부터 시작한다.")
