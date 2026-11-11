@@ -39,7 +39,7 @@ export const routes: RouteObject[] = [
             handle: { title: "관리자" },
           },
           {
-            path: "admin/mock",
+            path: "mock",
             Component: lazy(
               () => import("./features/mock-admin/MockAdminPage"),
             ),

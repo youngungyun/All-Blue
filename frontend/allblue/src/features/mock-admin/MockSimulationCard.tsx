@@ -92,10 +92,11 @@ export default function MockSimulationCard() {
               onClick={toggle}
               disabled={busy}
               className={cn(
-                "inline-flex h-12 items-center gap-2 rounded-control px-6 text-title font-bold transition-colors duration-150 disabled:opacity-60",
+                // 올리면 색이 바뀌고, 누르는 동안 살짝 작아져 눌린 느낌을 준다.
+                "inline-flex h-12 cursor-pointer items-center gap-2 rounded-control px-6 text-title font-bold transition-[color,background-color,opacity,scale] duration-150 ease-standard disabled:cursor-not-allowed disabled:opacity-60 motion-safe:enabled:active:scale-[0.97]",
                 running
-                  ? "border border-bad bg-bad-subtle text-bad"
-                  : "bg-inverse text-inverse-fg",
+                  ? "border border-bad bg-bad-subtle text-bad enabled:hover:bg-bad/20 enabled:active:bg-bad/30"
+                  : "bg-inverse text-inverse-fg enabled:hover:opacity-85 enabled:active:opacity-75",
               )}
             >
               {running ? (
