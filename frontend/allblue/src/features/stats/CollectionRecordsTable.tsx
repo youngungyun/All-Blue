@@ -15,7 +15,7 @@ type CollectionRecordsTableProps = {
 
 /**
  * 수거 기록 한 페이지의 표. 줄 어디를 눌러도 그 기록의 상세가 열린다.
- * 헤더 알림에서 아직 확인하지 않은 기록에는 "신규"를 붙이고 줄을 강조한다.
+ * 헤더 알림에서 아직 확인하지 않은 기록에는 "신규"를 붙이고(확인할 때까지), 줄은 잠시 강조했다가 원래 배경으로 돌린다.
  */
 export default function CollectionRecordsTable({
   items,
@@ -57,8 +57,9 @@ export default function CollectionRecordsTable({
                 key={item.id}
                 className={cn(
                   "border-b border-border transition-colors duration-150 hover:bg-surface-muted active:bg-border",
-                  // 아직 확인하지 않은 새 수거는 줄 전체를 강조색으로 칠한다.
-                  isNew && "bg-accent-subtle",
+                  // 아직 확인하지 않은 새 수거는 강조색으로 나타났다가 잠시 뒤 원래 배경으로 돌아온다(길이는 `index.css` 토큰).
+                  // 애니메이션이 끝난 배경(forwards)이 줄의 hover 색을 덮지 않도록 줄이 아니라 칸에 건다.
+                  isNew && "[&>td]:animate-highlight-fade",
                 )}
               >
                 {/*

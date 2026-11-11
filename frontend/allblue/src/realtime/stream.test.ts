@@ -209,6 +209,31 @@ describe("openStream", () => {
     ]);
   });
 
+  it("heartbeat 이벤트는 쿼리를 건드리지 않고 화면에 알린다", () => {
+    // given
+    const { latest, invalidate } = setup();
+    const notices: StreamNotice[] = [];
+    unsubscribe = subscribeStreamNotice((notice) => notices.push(notice));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    // when
+    latest().emit("heartbeat", {
+      received_at: "2026-10-19T09:35:00.000+09:00",
+    });
+    latest().emit("heartbeat", { received_at: 123 });
+
+    // then
+    expect(invalidate).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
+    expect(notices).toEqual([
+      {
+        type: "heartbeat",
+        event: { received_at: "2026-10-19T09:35:00.000+09:00" },
+      },
+    ]);
+  });
+
   it("collection 이벤트를 받으면 수거 쿼리를 무효화하고 화면에 알린 뒤 새 수거 알림을 띄운다", () => {
     // given
     const { latest, invalidate, notifyCollection } = setup();

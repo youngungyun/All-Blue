@@ -1,4 +1,5 @@
 import { Slider } from "radix-ui";
+import type { ReplayGap } from "../../lib/replay";
 import { formatKstHourMinuteOfMs, formatKstTimeOfMs } from "../../lib/time";
 
 type ReplayScrubberProps = {
@@ -12,24 +13,36 @@ type ReplayScrubberProps = {
   onSeek: (timeMs: number) => void;
   /** 시간 축 눈금(ms, 에포크) */
   ticks: readonly number[];
+  /** 데이터가 없는 구간. 막대에 빗금으로 표시한다. */
+  gaps: readonly ReplayGap[];
+  /** 재생 위치에 데이터가 없는지. 스크린 리더에 시각과 함께 알린다. */
+  noData: boolean;
 };
 
 /** 슬라이더 방향키 한 칸(ms) */
 const SEEK_STEP_MS = 1000;
 
-/** 재생 위치 슬라이더와 시간 축 눈금. 슬라이더를 끌거나 방향키로 움직이면 그 시각으로 간다. */
+/**
+ * 재생 위치 슬라이더와 시간 축 눈금. 슬라이더를 끌거나 방향키로 움직이면 그 시각으로 간다.
+ * 데이터가 없는 구간은 막대 위에 빗금으로 덮어, 재생한 부분(강조색)이어도 비어 있다는 것이 보이게 한다.
+ */
 export default function ReplayScrubber({
   startMs,
   endMs,
   timeMs,
   onSeek,
   ticks,
+  gaps,
+  noData,
 }: ReplayScrubberProps) {
+  const max = Math.max(endMs, startMs + 1);
+  const percentOf = (ms: number) => ((ms - startMs) / (max - startMs)) * 100;
+
   return (
     <div className="flex flex-col gap-2">
       <Slider.Root
         min={startMs}
-        max={Math.max(endMs, startMs + 1)}
+        max={max}
         step={SEEK_STEP_MS}
         value={[timeMs]}
         onValueChange={([value]) => {
@@ -45,12 +58,25 @@ export default function ReplayScrubber({
         }}
         className="relative flex h-5 w-full touch-none items-center select-none"
       >
-        <Slider.Track className="relative h-1.5 grow overflow-hidden rounded-full bg-surface-muted">
+        {/* 빗금이 보이도록 막대를 조금 두껍게 둔다. */}
+        <Slider.Track className="relative h-3 grow overflow-hidden rounded-full bg-surface-muted">
           <Slider.Range className="absolute h-full bg-accent" />
+          {gaps.map((gap) => (
+            <span
+              key={gap.start}
+              aria-hidden="true"
+              data-testid="replay-gap"
+              className="absolute inset-y-0 bg-surface-muted bg-[repeating-linear-gradient(135deg,var(--color-fg-muted)_0_1.5px,transparent_1.5px_5px)]"
+              style={{
+                left: `${percentOf(gap.start)}%`,
+                width: `${percentOf(gap.end) - percentOf(gap.start)}%`,
+              }}
+            />
+          ))}
         </Slider.Track>
         <Slider.Thumb
           aria-label="재생 위치"
-          aria-valuetext={formatKstTimeOfMs(timeMs)}
+          aria-valuetext={`${formatKstTimeOfMs(timeMs)}${noData ? " 데이터 없음" : ""}`}
           className="block size-4 cursor-pointer rounded-full border-2 border-surface bg-accent shadow-popover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         />
       </Slider.Root>

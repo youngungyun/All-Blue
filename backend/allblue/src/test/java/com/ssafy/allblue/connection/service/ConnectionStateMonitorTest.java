@@ -27,6 +27,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import com.ssafy.allblue.common.domain.ConnectionState;
 import com.ssafy.allblue.connection.entity.ConnectionEvent;
 import com.ssafy.allblue.connection.event.ConnectionStateChangedEvent;
+import com.ssafy.allblue.connection.event.HeartbeatReceivedEvent;
 import com.ssafy.allblue.connection.repository.ConnectionEventRepository;
 import com.ssafy.allblue.support.MutableClock;
 import com.ssafy.allblue.support.TestProperties;
@@ -49,6 +50,21 @@ class ConnectionStateMonitorTest {
 	void setup() {
 		clock = new MutableClock(START);
 		monitor = new ConnectionStateMonitor(publisher, repository, clock, TestProperties.mqtt());
+	}
+
+	@Nested
+	@DisplayName("onHeartbeat")
+	class OnHeartbeat {
+
+		@DisplayName("받은 시각으로 heartbeat 수신 이벤트를 발행한다.")
+		@Test
+		void publishesHeartbeatReceived() {
+			// when
+			monitor.onHeartbeat();
+
+			// then
+			then(publisher).should().publishEvent(new HeartbeatReceivedEvent(START));
+		}
 	}
 
 	@Nested
@@ -163,7 +179,7 @@ class ConnectionStateMonitorTest {
 
 			// then
 			then(repository).should(never()).save(any());
-			then(publisher).should(never()).publishEvent(any(Object.class));
+			then(publisher).should(never()).publishEvent(any(ConnectionStateChangedEvent.class));
 		}
 
 		@DisplayName("마지막 heartbeat와 현재 시간의 차이가 delayed threshold보다 크면 DELAYED로 변경한다.")

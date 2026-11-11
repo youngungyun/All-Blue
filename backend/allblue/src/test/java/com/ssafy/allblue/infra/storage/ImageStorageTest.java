@@ -1,12 +1,16 @@
 package com.ssafy.allblue.infra.storage;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.BDDMockito.willThrow;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.URL;
 import java.time.Duration;
@@ -26,7 +30,9 @@ import com.ssafy.allblue.common.domain.CameraType;
 import com.ssafy.allblue.config.properties.S3Properties;
 
 import io.awspring.cloud.s3.ObjectMetadata;
+import io.awspring.cloud.s3.S3Exception;
 import io.awspring.cloud.s3.S3Template;
+import software.amazon.awssdk.core.exception.SdkClientException;
 
 @ExtendWith(MockitoExtension.class)
 class ImageStorageTest {
@@ -75,6 +81,34 @@ class ImageStorageTest {
 		then(template).should().upload(eq(BUCKET), eq("local/a.jpg"), eq(input), captor.capture());
 		assertThat(captor.getValue().getContentType()).isEqualTo("image/jpeg");
 		assertThat(captor.getValue().getContentLength()).isEqualTo(3L);
+	}
+
+	@DisplayName("업로드가 S3 오류로 실패하면 여러 겹 감싼 S3Exception에서 SDK 예외를 꺼내 던진다.")
+	@Test
+	void unwrapsSdkExceptionOnUploadFailure() {
+		// given
+		var sdkException = SdkClientException.create("down");
+		willThrow(new S3Exception("Failed to upload", new S3Exception("Simple upload failed.", sdkException)))
+			.given(template).upload(eq(BUCKET), eq("local/a.jpg"), any(InputStream.class), any(ObjectMetadata.class));
+
+		// when & then
+		assertThatThrownBy(() -> storage.upload("local/a.jpg", new ByteArrayInputStream(new byte[] {1}), 1L,
+			"image/jpeg"))
+			.isSameAs(sdkException);
+	}
+
+	@DisplayName("업로드가 S3 밖의 이유로 실패하면 S3Exception을 그대로 던진다.")
+	@Test
+	void rethrowsNonSdkUploadFailure() {
+		// given
+		var failure = new S3Exception("Failed to upload", new IOException("read failed"));
+		willThrow(failure)
+			.given(template).upload(eq(BUCKET), eq("local/a.jpg"), any(InputStream.class), any(ObjectMetadata.class));
+
+		// when & then
+		assertThatThrownBy(() -> storage.upload("local/a.jpg", new ByteArrayInputStream(new byte[] {1}), 1L,
+			"image/jpeg"))
+			.isSameAs(failure);
 	}
 
 	@DisplayName("설정한 버킷에서 객체가 있는지 확인한다.")

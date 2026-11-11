@@ -7,10 +7,12 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import com.ssafy.allblue.collection.event.CollectionSavedEvent;
 import com.ssafy.allblue.connection.event.ConnectionStateChangedEvent;
+import com.ssafy.allblue.connection.event.HeartbeatReceivedEvent;
 import com.ssafy.allblue.robot.event.RobotStateSavedEvent;
 import com.ssafy.allblue.stream.StreamEventNames;
 import com.ssafy.allblue.stream.dto.CollectionEventData;
 import com.ssafy.allblue.stream.dto.ConnectionEventData;
+import com.ssafy.allblue.stream.dto.HeartbeatEventData;
 import com.ssafy.allblue.stream.dto.StateEventData;
 import com.ssafy.allblue.stream.service.StreamService;
 
@@ -39,6 +41,11 @@ public class StreamEventListener {
 		service.broadcast(StreamEventNames.COLLECTION,
 			new CollectionEventData(event.id(), event.eventId(), event.collectedAt(),
 				toCode(event.species()), event.depthM()));
+	}
+
+	@TransactionalEventListener(fallbackExecution = true)
+	public void onHeartbeatReceived(HeartbeatReceivedEvent event) {
+		service.broadcast(StreamEventNames.HEARTBEAT, new HeartbeatEventData(event.receivedAt()));
 	}
 
 	private static String toCode(Enum<?> value) {
