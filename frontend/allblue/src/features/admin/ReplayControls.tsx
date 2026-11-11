@@ -13,9 +13,9 @@ type ReplayControlsProps = {
   onToggle: () => void;
   /** 재생 위치(ms, 에포크) */
   timeMs: number;
-  /** 재생 위치의 수심(m). 센서 이상이거나 샘플이 없으면 null */
+  /** 재생 위치의 수심(m). 센서 이상이거나 데이터가 없는 시각이면 null */
   depth: number | null;
-  /** 재생 위치의 RC 명령 이름. 샘플이 없으면 null */
+  /** 재생 위치의 RC 명령 이름. 데이터가 없는 시각이면 null */
   rc: string | null;
   speed: ReplaySpeed;
   onSpeedChange: (speed: ReplaySpeed) => void;

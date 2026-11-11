@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sampleIndexAt } from "./replay";
+import { REPLAY_GAP_MS, liveSampleIndexAt, sampleIndexAt } from "./replay";
 
 describe("sampleIndexAt", () => {
   it("재생 시각 이하인 마지막 샘플을 찾는다", () => {
@@ -20,5 +20,43 @@ describe("sampleIndexAt", () => {
     // when
     // then
     expect(sampleIndexAt([], 100)).toBe(-1);
+  });
+});
+
+describe("liveSampleIndexAt", () => {
+  it("마지막 샘플에서 3초까지는 그 샘플을 보여 준다", () => {
+    // given
+    const times = [1_000, 1_500, 10_000];
+
+    // when
+    const indexes = [1_000, 1_500, 1_500 + REPLAY_GAP_MS, 10_000].map((time) =>
+      liveSampleIndexAt(times, time),
+    );
+
+    // then
+    expect(REPLAY_GAP_MS).toBe(3_000);
+    expect(indexes).toEqual([0, 1, 1, 2]);
+  });
+
+  it("마지막 샘플에서 3초를 넘으면 데이터가 없는 시각이라 -1이다", () => {
+    // given
+    const times = [1_000, 1_500, 10_000];
+
+    // when
+    const indexes = [
+      1_500 + REPLAY_GAP_MS + 1,
+      9_999,
+      10_000 + REPLAY_GAP_MS + 1,
+    ].map((time) => liveSampleIndexAt(times, time));
+
+    // then
+    expect(indexes).toEqual([-1, -1, -1]);
+  });
+
+  it("샘플이 없으면 -1이다", () => {
+    // given
+    // when
+    // then
+    expect(liveSampleIndexAt([], 100)).toBe(-1);
   });
 });

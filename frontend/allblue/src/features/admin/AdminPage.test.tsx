@@ -356,6 +356,31 @@ describe("AdminPage", () => {
     expect(metric("RC 명령")).toBe("상승");
   });
 
+  it("리플레이에서 마지막 샘플보다 3초 넘게 지난 시각은 데이터 없음으로 보여 준다", async () => {
+    // given: 기본 응답은 10초 간격 샘플이다(10:00:00, 10:00:10, 10:00:20).
+    const user = userEvent.setup();
+    renderWithProviders(<AdminPage />);
+    const slider = await screen.findByRole("slider", { name: "재생 위치" });
+
+    // when: 3초까지는 마지막 샘플을 보여 준다.
+    slider.focus();
+    await user.keyboard("{ArrowRight>3/}");
+    const withinGap = [
+      slider.getAttribute("aria-valuetext"),
+      metric("수심"),
+      metric("RC 명령"),
+      screen.queryByText("데이터 없음"),
+    ];
+    await user.keyboard("{ArrowRight}");
+
+    // then
+    expect(withinGap).toEqual(["10:00:03", "1.2 m", "전진", null]);
+    expect(slider.getAttribute("aria-valuetext")).toBe("10:00:04");
+    expect(screen.getByText("데이터 없음")).toBeDefined();
+    expect(metric("수심")).toBe("-");
+    expect(metric("RC 명령")).toBe("-");
+  });
+
   it("리플레이 막대를 오른쪽 버튼으로 눌러도 재생 위치가 움직이지 않는다", async () => {
     // given
     renderWithProviders(<AdminPage />);

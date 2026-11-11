@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { sampleIndexAt } from "../../lib/replay";
+import { liveSampleIndexAt } from "../../lib/replay";
 
 /** 재생 속도(배) */
 export type ReplaySpeed = 1 | 2 | 4 | 8;
@@ -13,7 +13,8 @@ function displaySecond(timeMs: number): number {
  * 리플레이 재생 시각을 움직인다. 재생 위치는 화면 프레임마다 지난 시간 × 속도만큼 앞으로 간다.
  *
  * 플레이어 전체가 다시 그려지므로 화면에 보여 주는 `time`은 프레임마다 바꾸지 않고, 보여 줄 샘플이나 표시 초가 바뀔 때만 맞춘다.
- * 샘플이 바뀌는 프레임에 바로 맞추므로 자세가 일정한 간격으로 바뀐다. 멈추거나, 끝에 닿거나, 위치를 옮겨도 바로 맞춘다.
+ * 샘플이 바뀌거나 데이터가 없는 구간에 들어가고 나오는 프레임에 바로 맞추므로 자세가 일정한 간격으로 바뀐다.
+ * 멈추거나, 끝에 닿거나, 위치를 옮겨도 바로 맞춘다.
  * 끝에 닿으면 멈추고, 끝에서 다시 재생하면 처음부터 시작한다.
  *
  * @param times 샘플 측정 시각(ms), 오름차순. 첫 값과 마지막 값이 재생 구간이다.
@@ -32,7 +33,7 @@ export function useReplayPlayer(times: readonly number[]) {
       return;
     }
     let last = performance.now();
-    let shownSample = sampleIndexAt(times, timeRef.current);
+    let shownSample = liveSampleIndexAt(times, timeRef.current);
     let shownSecond = displaySecond(timeRef.current);
     let frame = requestAnimationFrame(function tick(now) {
       const next = Math.min(timeRef.current + (now - last) * speed, endMs);
@@ -43,7 +44,7 @@ export function useReplayPlayer(times: readonly number[]) {
         setPlaying(false);
         return;
       }
-      const sample = sampleIndexAt(times, next);
+      const sample = liveSampleIndexAt(times, next);
       const second = displaySecond(next);
       if (sample !== shownSample || second !== shownSecond) {
         shownSample = sample;
