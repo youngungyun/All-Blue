@@ -5,6 +5,7 @@ import type {
   CollectionSummaryResponse,
   CollectionTrendResponse,
 } from "../api/collections";
+import type { MockSimulationResponse } from "../api/mockSimulation";
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL;
 
@@ -164,7 +165,19 @@ const collectionHeatmap: CollectionHeatmapResponse = {
 /**
  * 테스트에서 특정 응답이 필요하면 `server.use(...)`로 덮어쓴다.
  */
+/** 목 데이터 생성이 멈춘 상태 */
+const mockSimulationStopped: MockSimulationResponse = {
+  running: false,
+  collection_interval: null,
+  started_at: null,
+  ends_at: null,
+  counts: { heartbeat: 0, state: 0, collection: 0 },
+};
+
 export const handlers: AnyHandler[] = [
+  http.get(`${baseUrl}/api/admin/mock/simulation`, () =>
+    HttpResponse.json(mockSimulationStopped),
+  ),
   http.get(`${baseUrl}/api/ping`, () =>
     HttpResponse.json({
       status: "ok",

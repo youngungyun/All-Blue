@@ -39,6 +39,13 @@ export const routes: RouteObject[] = [
             handle: { title: "관리자" },
           },
           {
+            path: "admin/mock",
+            Component: lazy(
+              () => import("./features/mock-admin/MockAdminPage"),
+            ),
+            handle: { title: "목 데이터" },
+          },
+          {
             path: "*",
             element: <NotFoundPage />,
             handle: { title: "페이지를 찾을 수 없음" },

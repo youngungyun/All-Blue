@@ -7,6 +7,8 @@ type SegmentedControlProps<T extends string> = {
   value: T;
   options: readonly { value: T; label: string }[];
   onChange: (value: T) => void;
+  /** true면 고를 수 없게 잠근다. 고른 값은 그대로 보여 준다. */
+  disabled?: boolean;
   className?: string;
 };
 
@@ -19,12 +21,14 @@ export default function SegmentedControl<T extends string>({
   value,
   options,
   onChange,
+  disabled = false,
   className,
 }: SegmentedControlProps<T>) {
   return (
     <ToggleGroup.Root
       type="single"
       value={value}
+      disabled={disabled}
       onValueChange={(next) => {
         const option = options.find((item) => item.value === next);
         if (option) {
@@ -41,7 +45,7 @@ export default function SegmentedControl<T extends string>({
         <ToggleGroup.Item
           key={option.value}
           value={option.value}
-          className="h-full rounded-control px-3 text-label whitespace-nowrap text-fg-muted transition-colors duration-150 hover:text-fg data-[state=on]:bg-inverse data-[state=on]:font-bold data-[state=on]:text-inverse-fg"
+          className="h-full rounded-control px-3 text-label whitespace-nowrap text-fg-muted transition-colors duration-150 hover:text-fg disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:text-fg-muted data-[state=on]:bg-inverse data-[state=on]:font-bold data-[state=on]:text-inverse-fg"
         >
           {option.label}
         </ToggleGroup.Item>

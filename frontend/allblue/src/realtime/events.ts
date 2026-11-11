@@ -7,7 +7,8 @@ import type { Quaternion, RobotState } from "../api/robots";
 import { toEpochMs } from "../lib/time";
 
 /** SSE 이벤트 이름 */
-export type StreamEventName = "state" | "connection" | "collection" | "ping";
+export type StreamEventName =
+  "state" | "connection" | "collection" | "heartbeat" | "ping";
 
 /** @see docs/communication_spec.md "4-2-2. connection" */
 export type ConnectionEvent = {
@@ -25,6 +26,15 @@ export type CollectionEvent = {
   species: Species;
   /** 수거 수심(m). 센서 이상이면 null */
   depth_m: number | null;
+};
+
+/**
+ * 로봇 heartbeat를 서버가 받을 때마다 오는 이벤트(약 1초). 명세에는 없고 목 데이터 화면의 수신 신호 그래프가 쓴다.
+ * 백엔드 `stream/dto/HeartbeatEventData`와 같은 모양이다.
+ */
+export type HeartbeatEvent = {
+  /** 서버가 받은 시각 (ISO 8601, KST 오프셋) */
+  received_at: string;
 };
 
 /** @see docs/communication_spec.md "4-2-4. ping" */
@@ -106,6 +116,18 @@ export function parsePingEvent(data: unknown): PingEvent | null {
     return null;
   }
   return { server_time: data.server_time };
+}
+
+/**
+ * `heartbeat` 이벤트 본문을 검증한다.
+ *
+ * @returns 형식이 다르면 `null`
+ */
+export function parseHeartbeatEvent(data: unknown): HeartbeatEvent | null {
+  if (!isRecord(data) || !isTime(data.received_at)) {
+    return null;
+  }
+  return { received_at: data.received_at };
 }
 
 /**
