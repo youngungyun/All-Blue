@@ -171,6 +171,93 @@ describe("AdminPage", () => {
     ).toBeDefined();
   });
 
+  it("이력 표는 보는 중에 연결 이벤트로 생긴 구간만 강조하고, 이벤트 없이 다시 받아 생긴 구간은 강조하지 않는다", async () => {
+    // given: 다시 받으면 05:56:15부터의 정상 구간이 끝나고 06:10:00부터 끊김 구간이 생긴다.
+    const user = userEvent.setup();
+    let changed = false;
+    server.use(
+      http.get(`${BASE}/api/connections/timeline`, () =>
+        HttpResponse.json({
+          window_start: "2026-10-19T04:32:00.000+09:00",
+          window_end: "2026-10-19T10:32:00.000+09:00",
+          segments: [
+            {
+              state: "NORMAL",
+              start: "2026-10-19T04:32:00.000+09:00",
+              end: "2026-10-19T05:56:15.000+09:00",
+            },
+            changed
+              ? {
+                  state: "NORMAL",
+                  start: "2026-10-19T05:56:15.000+09:00",
+                  end: "2026-10-19T06:10:00.000+09:00",
+                }
+              : {
+                  state: "NORMAL",
+                  start: "2026-10-19T05:56:15.000+09:00",
+                  end: null,
+                },
+            ...(changed
+              ? [
+                  {
+                    state: "DISCONNECTED",
+                    start: "2026-10-19T06:10:00.000+09:00",
+                    end: null,
+                  },
+                ]
+              : []),
+          ],
+        }),
+      ),
+    );
+    /** 화면에 다시 들어올 때처럼 이벤트 없이 타임라인을 다시 받는다. */
+    function Refetch() {
+      const queryClient = useQueryClient();
+      return (
+        <button
+          type="button"
+          onClick={() => invalidateConnectionHistory(queryClient)}
+        >
+          다시 받기
+        </button>
+      );
+    }
+    renderWithProviders(
+      <>
+        <AdminPage />
+        <Refetch />
+      </>,
+    );
+    const table = await screen.findByRole("table", {
+      name: "연결 상태 이력(최신순)",
+    });
+    /** 강조된 줄의 기간 칸 글자 */
+    const highlighted = () =>
+      Array.from(
+        table.querySelectorAll("tr.animate-highlight-fade"),
+        (row) => row.lastElementChild?.textContent,
+      );
+
+    // when
+    changed = true;
+    await user.click(screen.getByRole("button", { name: "다시 받기" }));
+    await within(table).findByText("10-19 06:10:00");
+    const afterRefetch = highlighted();
+    act(() =>
+      emitStreamNotice({
+        type: "connection",
+        event: {
+          state: "disconnected",
+          changed_at: "2026-10-19T06:10:00.000+09:00",
+        },
+      }),
+    );
+
+    // then
+    expect(afterRefetch).toEqual([]);
+    expect(highlighted()).toEqual(["10-19 06:10:00 ~ 진행 중"]);
+  });
+
   it("타임라인 구간을 꾹 누르면 상태와 기간을 툴팁으로 보여 준다", async () => {
     // given
     const user = userEvent.setup();

@@ -231,9 +231,14 @@
   /* 연결 정상 배지의 점. 심장 박동처럼 두 번 뛰고 쉰다(반복). 움직임 줄이기 설정이면 아래 규칙이 멈춘다. */
   --animate-heartbeat: heartbeat 1.2s ease-in-out infinite;
   --animate-heartbeat-ring: heartbeat-ring 1.2s ease-out infinite;
-  /* 숫자가 바뀔 때(수거 요약): 기존 숫자는 위로 빠지고 새 숫자가 아래에서 올라온다. */
-  --animate-roll-out: roll-out 200ms var(--ease-standard) forwards;
-  --animate-roll-in: roll-in 200ms var(--ease-standard);
+  /*
+    숫자가 바뀔 때(수거 요약, 연결 상태 요약): 기존 숫자는 위로 빠지고 새 숫자가 아래에서 올라온다.
+    200ms는 바뀐 걸 알아채기 전에 끝나서 조금 늘렸다(사용자 요청). RollingNumber의 ROLL_MS와 같아야 한다.
+  */
+  --animate-roll-out: roll-out 300ms var(--ease-standard) forwards;
+  --animate-roll-in: roll-in 300ms var(--ease-standard);
+  /* RC 명령이 바뀌면 새로 켜진 칩이 살짝 커졌다 돌아온다. */
+  --animate-chip-pop: chip-pop 200ms var(--ease-standard);
   /* 새 데이터 강조(연결 상태 이력의 새 줄, 실시간으로 바뀌는 카드): 강조색 배경으로 나타났다가 2초에 걸쳐 원래 배경으로 돌아온다. 한 번만 돈다. */
   --animate-highlight-fade: highlight-fade 2s ease-in forwards;
 
@@ -255,6 +260,18 @@
     to {
       opacity: 0;
       transform: translateY(-100%);
+    }
+  }
+
+  @keyframes chip-pop {
+    from {
+      transform: scale(0.92);
+    }
+    60% {
+      transform: scale(1.06);
+    }
+    to {
+      transform: scale(1);
     }
   }
 
@@ -432,4 +449,17 @@
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+/*
+  알림 토스트(sonner) 전환 시간. sonner 기본 CSS는 토스트가 400ms 동안 들어오고 쌓인 토스트도 400ms로 움직여서
+  같은 수거 이벤트의 요약 카드 강조보다 알림이 늦게 보인다. 애니메이션 규칙(200ms 이하)에 맞춰 줄인다.
+  - sonner 스타일은 레이어 밖에 런타임으로 들어가므로 이 규칙도 @layer 밖에 두고, 선택자를 한 단계 더 구체적으로 쓴다.
+  - 길이만 바꾸고 어떤 속성을 전환할지는 sonner에 맡긴다(밀어 닫는 중의 transition: none은 그대로 동작).
+  - !important를 쓰지 않아서 움직임 줄이기 설정(prefers-reduced-motion)에서는 sonner와 base 규칙이 그대로 이긴다.
+*/
+ol[data-sonner-toaster],
+[data-sonner-toaster] [data-sonner-toast],
+[data-sonner-toaster] [data-sonner-toast] > * {
+  transition-duration: 200ms;
 }

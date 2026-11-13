@@ -1,0 +1,10 @@
+img/
+ml/dataset/yolo_output/
+ml/.venv/
+runs/
+docs/
+**/__pycache__/
+*.pt
+*.onnx
+*.engine
+.git/

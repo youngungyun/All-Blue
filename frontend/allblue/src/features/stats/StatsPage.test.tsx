@@ -586,8 +586,8 @@ describe("StatsPage", () => {
     ).toBeDefined();
   });
 
-  it("확인하지 않은 새 수거 줄은 신규 표시를 붙이고 배경은 잠시 강조했다가 돌아오게 한다", async () => {
-    // given: 1523번만 헤더 알림에서 아직 확인하지 않았다.
+  it("확인하지 않은 수거 줄은 신규 표시만 붙이고, 들어오기 전에 생긴 기록이라 배경은 강조하지 않는다", async () => {
+    // given: 1523번만 헤더 알림에서 아직 확인하지 않았다(화면에 들어오기 전에 생긴 수거).
     useNotificationStore.getState().add({
       id: 1523,
       species: "starfish",
@@ -602,15 +602,68 @@ describe("StatsPage", () => {
     const oldCell = screen.getByText("2026-10-19 09:30:00").closest("td");
 
     // then
+    expect(within(newCell as HTMLElement).getByText("신규")).toBeDefined();
+    expect(newCell?.closest("tr")?.className).not.toContain(
+      "animate-highlight-fade",
+    );
+    expect(within(oldCell as HTMLElement).queryByText("신규")).toBeNull();
+  });
+
+  it("모두 확인을 누르면 신규 표시가 모두 사라지고, 확인할 것이 없으면 누를 수 없다", async () => {
+    // given
+    const user = userEvent.setup();
+    useNotificationStore.getState().add({
+      id: 1523,
+      species: "starfish",
+      collectedAt: "2026-10-19T09:35:00.000+09:00",
+    });
+    renderWithProviders(<StatsPage />, { route: "/" });
+    await screen.findByText("신규");
+    const button = screen.getByRole("button", { name: "모두 확인" });
+    const enabledBefore = !(button as HTMLButtonElement).disabled;
+
+    // when
+    await user.click(button);
+
+    // then
+    expect(enabledBefore).toBe(true);
+    expect(screen.queryByText("신규")).toBeNull();
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      useNotificationStore.getState().items.every((item) => item.read),
+    ).toBe(true);
+  });
+
+  it("보는 중에 수거 이벤트로 들어온 줄만 배경을 잠시 강조했다가 돌아오게 한다", async () => {
+    // given
+    renderWithProviders(<StatsPage />, { route: "/" });
+    const newCell = (await screen.findByText("2026-10-19 09:35:00")).closest(
+      "td",
+    );
+    const oldCell = screen.getByText("2026-10-19 09:30:00").closest("td");
+
+    // when
+    act(() =>
+      emitStreamNotice({
+        type: "collection",
+        event: {
+          id: 1523,
+          event_id: "e1523",
+          collected_at: "2026-10-19T09:35:00.000+09:00",
+          species: "starfish",
+          depth_m: null,
+        },
+      }),
+    );
+
+    // then
     // 배경은 계속 칠하지 않고, 칸마다 한 번만 도는 강조 애니메이션으로 준다(jsdom에는 애니메이션이 없어 클래스로 확인한다).
     const newRow = newCell?.closest("tr");
     expect(newRow?.className).not.toContain("bg-accent-subtle");
     expect(newRow?.className).toContain("[&>td]:animate-highlight-fade");
-    expect(within(newCell as HTMLElement).getByText("신규")).toBeDefined();
     expect(oldCell?.closest("tr")?.className).not.toContain(
       "animate-highlight-fade",
     );
-    expect(within(oldCell as HTMLElement).queryByText("신규")).toBeNull();
   });
 
   it("기록 줄을 누르면 상세가 열리고 닫기로 닫힌다", async () => {

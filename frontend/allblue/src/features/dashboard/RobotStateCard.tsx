@@ -98,7 +98,7 @@ function PendingStateDetails() {
   );
 }
 
-/** 자세 각도(roll·pitch·yaw)와 현재 RC 명령 */
+/** 자세 각도(roll·pitch·yaw)와 RC 명령 */
 function RobotStateDetails({ state }: { state: RobotState }) {
   const euler = state.q === null ? null : quaternionToEuler(state.q);
 
@@ -131,12 +131,17 @@ function AngleTile({
   );
 }
 
-/** 현재 RC 명령. 지금 명령의 칩만 강조하고 `aria-current`로 알린다. */
+/**
+ * 현재 RC 명령. 지금 명령의 칩만 강조하고 `aria-current`로 알린다.
+ *
+ * 명령이 바뀌면 강조색이 옮겨 가고(`transition-colors`), 새로 켜진 칩은 살짝 커졌다 돌아온다(`animate-chip-pop`).
+ * 클래스가 새로 붙은 칩에서만 애니메이션이 돌기 때문에 같은 명령이 계속 와도(0.5초마다) 다시 돌지 않는다.
+ */
 function RcCommandChips({ command }: { command: RcCommand }) {
   return (
     <div className="flex flex-col gap-2">
       <h3 className="flex items-center gap-2 text-label font-bold text-fg">
-        현재 RC 명령
+        RC 명령
         {command === "no_signal" && (
           <span className="text-caption font-normal text-fg-muted">
             RC 신호 없음
@@ -151,9 +156,9 @@ function RcCommandChips({ command }: { command: RcCommand }) {
               key={chip.command}
               aria-current={active ? "true" : undefined}
               className={cn(
-                "rounded-full border px-3 py-1 text-label",
+                "rounded-full border px-3 py-1 text-label transition-colors duration-200 ease-standard",
                 active
-                  ? "border-inverse bg-inverse font-bold text-inverse-fg"
+                  ? "animate-chip-pop border-inverse bg-inverse font-bold text-inverse-fg"
                   : "border-border text-fg-muted",
               )}
             >

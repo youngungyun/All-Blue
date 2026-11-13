@@ -1,0 +1,4 @@
+# torch / torchvision / opencv / tensorrt 는 베이스 이미지 것을 사용 (여기 넣지 말 것)
+paho-mqtt==2.1.0
+pyserial==3.5
+requests==2.32.3

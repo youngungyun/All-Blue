@@ -27,14 +27,14 @@ describe("RollingNumber", () => {
     expect(screen.getByText("18").className).toContain("animate-roll-in");
   });
 
-  it("애니메이션 시간(200ms)이 지나면 기존 숫자를 지운다", () => {
+  it("애니메이션 시간(300ms)이 지나면 기존 숫자를 지운다", () => {
     // given
     vi.useFakeTimers();
     const view = render(<RollingNumber value={17} />);
     view.rerender(<RollingNumber value={18} />);
 
     // when
-    act(() => vi.advanceTimersByTime(200));
+    act(() => vi.advanceTimersByTime(300));
 
     // then
     expect(screen.queryByText("17")).toBeNull();

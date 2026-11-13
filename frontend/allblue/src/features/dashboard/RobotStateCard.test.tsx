@@ -207,6 +207,7 @@ describe("RobotStateCard", () => {
     act(() => useRobotStateStore.getState().receive({ ...STATE, rc: "up" }));
 
     // then
+    expect(screen.getByRole("heading", { name: "RC 명령" })).toBeDefined();
     const chips = within(screen.getByRole("list", { name: "RC 명령" }))
       .getAllByRole("listitem")
       .map((chip) => [chip.textContent, chip.getAttribute("aria-current")]);
