@@ -10,6 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.ssafy.allblue.common.domain.Quaternion;
 import com.ssafy.allblue.common.domain.RcCommand;
+import com.ssafy.allblue.common.error.BusinessException;
+import com.ssafy.allblue.common.error.ErrorCode;
 import com.ssafy.allblue.config.properties.RobotProperties;
 import com.ssafy.allblue.robot.dto.response.RobotStateResponse;
 import com.ssafy.allblue.robot.entity.RobotState;
@@ -79,6 +81,18 @@ public class RobotStateService {
 			.map(RobotStateService::toSample)
 			.toList();
 		return new RobotStateResponse(from, to, samples);
+	}
+
+	/**
+	 * 가장 최근에 저장된 로봇 상태를 응답한다.
+	 *
+	 * @throws BusinessException 저장된 상태가 없으면 {@link ErrorCode#NOT_FOUND}
+	 */
+	@Transactional(readOnly = true)
+	public RobotStateResponse.Sample getLatest() {
+		return repository.findTopByOrderByMeasuredAtDesc()
+			.map(RobotStateService::toSample)
+			.orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "저장된 로봇 상태가 없습니다."));
 	}
 
 	private Instant getExpiredBefore() {

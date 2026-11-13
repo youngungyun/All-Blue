@@ -2,6 +2,7 @@ package com.ssafy.allblue.robot.repository;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -24,6 +25,8 @@ public interface RobotStateRepository extends JpaRepository<RobotState, Instant>
 		Float depthM, String rc);
 
 	List<RobotState> findByMeasuredAtBetweenOrderByMeasuredAtAsc(Instant from, Instant to);
+
+	Optional<RobotState> findTopByOrderByMeasuredAtDesc();
 
 	@Transactional
 	@Modifying

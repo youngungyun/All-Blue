@@ -19,6 +19,12 @@ public class RobotStateController {
 
 	private final RobotStateService service;
 
+	@Operation(summary = "가장 최근에 저장된 로봇 상태를 응답한다. 저장된 상태가 없으면 404로 응답한다.")
+	@GetMapping("/latest")
+	public RobotStateResponse.Sample getLatest() {
+		return service.getLatest();
+	}
+
 	@Operation(summary = "최근 1시간의 로봇 상태를 시간 오름차순으로 응답한다.")
 	@GetMapping("/replay")
 	public RobotStateResponse getReplay() {

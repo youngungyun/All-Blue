@@ -125,6 +125,35 @@ class RobotStateRepositoryTest {
 	}
 
 	@Nested
+	@DisplayName("findTopByOrderByMeasuredAtDesc")
+	class FindLatest {
+
+		@DisplayName("저장 순서와 상관없이 측정 시각이 가장 늦은 상태를 반환한다.")
+		@Test
+		void returnsLatestMeasuredAt() {
+			// given
+			insert(BASE.plusSeconds(2), RcCommand.FORWARD);
+			insert(BASE.plusSeconds(5), RcCommand.STOP);
+			insert(BASE, RcCommand.LEFT);
+
+			// when
+			var result = repository.findTopByOrderByMeasuredAtDesc();
+
+			// then
+			assertThat(result).get()
+				.extracting(RobotState::getMeasuredAt, RobotState::getRc)
+				.containsExactly(BASE.plusSeconds(5), RcCommand.STOP);
+		}
+
+		@DisplayName("저장된 상태가 없으면 빈 값을 반환한다.")
+		@Test
+		void returnsEmptyWhenNoState() {
+			// when & then
+			assertThat(repository.findTopByOrderByMeasuredAtDesc()).isEmpty();
+		}
+	}
+
+	@Nested
 	@DisplayName("deleteByMeasuredAtBefore")
 	class DeleteBefore {
 

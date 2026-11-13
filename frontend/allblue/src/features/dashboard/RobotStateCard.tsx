@@ -1,5 +1,9 @@
+import { isApiErrorCode } from "../../api/client";
+import { useLatestRobotState } from "../../api/robots";
 import type { RcCommand, RobotState } from "../../api/robots";
 import Card from "../../components/Card";
+import EmptyState from "../../components/EmptyState";
+import ErrorState from "../../components/ErrorState";
 import LoadingState from "../../components/LoadingState";
 import Skeleton from "../../components/Skeleton";
 import SkeletonRows from "../../components/SkeletonRows";
@@ -8,7 +12,7 @@ import { quaternionToEuler } from "../../lib/attitude";
 import { cn } from "../../lib/cn";
 import { formatDegrees } from "../../lib/format";
 import { RC_COMMAND_CHIPS } from "../../lib/labels";
-import { formatAgo } from "../../lib/time";
+import { formatAgo, toEpochMs } from "../../lib/time";
 import { useRobotStateStore } from "../../stores/robotStateStore";
 import AttitudeViewer from "../../components/AttitudeViewer";
 
@@ -19,28 +23,49 @@ type RobotStateCardProps = {
 /**
  * 현재 로봇 자세와 RC 명령. Figma 메인 "현재 로봇 상태"(67:356)
  *
- * SSE `state`(0.5초)를 store에서 받는다. 이 카드만 그 store를 구독해서 0.5초마다 이 카드만 다시 그린다.
+ * 진입 시 REST(`/api/robots/latest`)로 마지막 저장 상태를 한 번 받고, 이후에는 SSE `state`(0.5초)를 store에서 받는다.
+ * 둘 중 측정 시각이 늦은 쪽을 보여 준다. 이 카드만 그 store를 구독해서 0.5초마다 이 카드만 다시 그린다.
  */
 export default function RobotStateCard({ className }: RobotStateCardProps) {
-  const latest = useRobotStateStore((state) => state.latest);
+  const streamed = useRobotStateStore((state) => state.latest);
+  const stored = useLatestRobotState();
+  const latest = newerState(streamed, stored.data ?? null);
 
   return (
     <Card
-      title="현재 로봇 상태"
+      title="로봇 상태"
       className={className}
       actions={latest && <MeasuredAgo ts={latest.ts} />}
     >
       <div className="flex flex-col gap-3">
         {/* 자세 뷰어는 상태를 받기 전에도 둔다. 스피너는 3D 모델을 불러오는 동안에만 돌고, 값이 없으면 "자세 정보 없음"을 보여 준다. */}
         <AttitudeViewer q={latest?.q ?? null} />
-        {latest === null ? (
-          <PendingStateDetails />
-        ) : (
+        {latest !== null ? (
           <RobotStateDetails state={latest} />
+        ) : stored.isError && !isApiErrorCode(stored.error, "NOT_FOUND") ? (
+          <ErrorState
+            onRetry={() => void stored.refetch()}
+            retrying={stored.isFetching}
+          />
+        ) : stored.isError ? (
+          <EmptyState message="저장된 로봇 상태가 없습니다." />
+        ) : (
+          <PendingStateDetails />
         )}
       </div>
     </Card>
   );
+}
+
+/** 측정 시각이 더 늦은 상태. 하나만 있으면 그것을, 둘 다 없으면 null을 돌려준다. */
+function newerState(
+  a: RobotState | null,
+  b: RobotState | null,
+): RobotState | null {
+  if (a === null || b === null) {
+    return a ?? b;
+  }
+  return toEpochMs(b.ts) > toEpochMs(a.ts) ? b : a;
 }
 
 /**
