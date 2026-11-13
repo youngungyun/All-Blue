@@ -16,6 +16,7 @@
       "Bash(pnpm exec prettier *)",
       "Bash(pnpm install --frozen-lockfile)",
       "Bash(pnpm list *)",
+      "Bash(node .claude/skills/jsdoc-check/scripts/jsdoc-scan.mjs *)",
       "Read(./.claude/workspace/**)",
       "Edit(./.claude/workspace/**)",
       "Bash(date *)"

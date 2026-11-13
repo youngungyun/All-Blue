@@ -1,7 +1,7 @@
 ---
 name: mr
 description: ALL Blue GitLab MR 초안 작성(프론트엔드). 사용자가 "MR 써줘", "MR 준비해줘", "머지 리퀘스트 만들어줘"처럼 MR 작성을 요청하면 사용한다. 현재 브랜치의 커밋과 변경을 정리하고, .claude/workspace의 최신 /full-test·/review-code 결과(없거나 오래됐으면 새로 실행)를 근거로 GitLab MR 템플릿을 채운 초안(mr-draft.md)을 만든다. push와 MR 생성은 하지 않는다.
-argument-hint: '(인자 없음)'
+argument-hint: "(인자 없음)"
 allowed-tools: Skill, Read, Write, Grep, Glob, Bash(git status *), Bash(git diff *), Bash(git log *), Bash(git rev-parse *), Bash(git branch *), Bash(git merge-base *), Bash(date *)
 ---
 

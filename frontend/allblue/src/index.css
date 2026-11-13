@@ -1,113 +1,435 @@
-@import 'tailwindcss';
+/* =========================================================================
+   All Blue 대시보드 · 디자인 토큰 (Tailwind CSS v4)
+   - 값 출처: Figma "All Blue" 대시보드 (라이트 / 다크). 라이트 색 일부는 WCAG AA를 맞추려고 같은 색상에서 진하게 조정했다.
+   - 테마: <html data-theme="light|dark">. 속성이 없으면 OS 설정(시스템)을 따른다.
+   - 4px 그리드: 간격·크기·모서리·줄 높이는 4px(0.25rem)의 배수만 쓴다.
+     Tailwind 간격 1단위가 4px이므로 p-1, gap-3처럼 정수 단계만 쓰고 p-0.5, gap-1.5 같은 반 단계는 쓰지 않는다.
+   - 사용 예: bg-page, bg-surface, text-fg, text-fg-muted, border-border,
+              bg-accent, text-ok, bg-bad-subtle, fill-starfish, bg-heat-3 ...
+   ========================================================================= */
 
+@import "tailwindcss";
+
+/* dark: 변형 — data-theme="dark" 이거나, 속성이 없고 OS가 다크일 때 */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
+
+/* -------------------------------------------------------------------------
+   1. 테마
+   color-scheme이 라이트/다크를 정하고, light-dark(라이트 값, 다크 값)가 그에 맞는 값을 고른다.
+   속성이 없으면 "light dark"라서 브라우저가 OS 설정을 따른다.
+   ------------------------------------------------------------------------- */
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
-
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
   color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+}
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* -------------------------------------------------------------------------
+   2. 원시 값 (테마별로 바뀌는 값). light-dark(라이트, 다크)
+   대비 기준(WCAG AA): 글자 4.5:1, 테두리·상태 점·차트 같은 그래픽 3:1
+   ------------------------------------------------------------------------- */
+:root {
+  /* 화면 · 표면 */
+  --ab-page: light-dark(#f4f5f7, #111317); /* 페이지 배경 */
+  --ab-surface: light-dark(
+    #ffffff,
+    #1c1f25
+  ); /* 카드, 사이드바, 헤더, 입력 필드 */
+  --ab-surface-muted: light-dark(#f4f5f7, #111317); /* 표 머리글 행 */
+  --ab-media: light-dark(#e2e5e9, #2c3139); /* 영상 자리(플레이스홀더) */
+  --ab-media-line: light-dark(#adb5bd, #5a626c); /* 영상 자리 가이드 선 */
+
+  /* 선 */
+  --ab-border: light-dark(
+    #dde0e5,
+    #343a42
+  ); /* 카드·칩 테두리, 표 구분선 (장식) */
+  --ab-border-strong: light-dark(
+    #818d99,
+    #646c77
+  ); /* 입력 필드, 보조 버튼 테두리 (3:1) */
+
+  /* 글자 */
+  --ab-fg: light-dark(#212529, #e8eaed); /* 본문 */
+  --ab-fg-muted: light-dark(
+    #687078,
+    #b4bbc4
+  ); /* 라벨, 보조 문구, 축 눈금 (page·surface 위 4.5:1) */
+  --ab-fg-disabled: light-dark(
+    #adb5bd,
+    #5a626c
+  ); /* 비활성 버튼(이전/다음). 대비 기준 예외 */
+
+  /* 반전 (선택된 탭, 주요 버튼 '조회', LIVE 배지) */
+  --ab-inverse: light-dark(#343a40, #dee2e6);
+  --ab-inverse-fg: light-dark(#ffffff, #212529);
+
+  /* 강조 (사이드바 현재 메뉴, 정렬 머리글, 리플레이 재생 버튼·슬라이더, 달력 오늘) */
+  --ab-accent: light-dark(#1b61eb, #78a5f5); /* accent-subtle·page 위 4.5:1 */
+  --ab-accent-subtle: light-dark(#e8f0fe, #1e3054);
+
+  /* 상태. 글자·점 색은 surface와 자기 subtle 배경 위에서 4.5:1 */
+  --ab-ok: light-dark(#237a45, #31ac61); /* 정상 · 연결됨 */
+  --ab-ok-subtle: light-dark(#e1f3e8, #183424);
+  --ab-warn: light-dark(#926407, #de980a); /* 지연 */
+  --ab-warn-subtle: light-dark(#fdf2d4, #3e300e);
+  --ab-bad: light-dark(#c42929, #e06c6c); /* 끊김 · 오류 */
+  --ab-bad-subtle: light-dark(#fae2e2, #421c1c);
+  --ab-unknown: light-dark(#5f6a76, #8c959f); /* 알 수 없음 (타임라인) */
+  --ab-unknown-subtle: light-dark(#e9ecef, #282c34);
+
+  /* 수거 종. 차트 막대·범례용 그래픽 색 (surface·page 위 3:1) */
+  --ab-starfish: light-dark(#dd6b12, #ed7d26); /* 불가사리 (당근색) */
+  --ab-urchin: light-dark(#1895cc, #56beeb); /* 성게 (하늘색) */
+
+  /* 히트맵 5단계 (적음 → 많음) */
+  --ab-heat-0: light-dark(#eaf3ff, #1e2d42);
+  --ab-heat-1: light-dark(#bedafa, #24548c);
+  --ab-heat-2: light-dark(#82b4f0, #3a7cc8);
+  --ab-heat-3: light-dark(#3a7dd6, #66a6ec);
+  --ab-heat-4: light-dark(#124a96, #a0cdff);
+
+  /* 오버레이 · 그림자 */
+  --ab-play-button: light-dark(rgb(255 255 255 / 0.92), rgb(28 31 37 / 0.92));
+  --ab-shadow-popover: light-dark(
+    rgb(0 0 0 / 0.14),
+    rgb(0 0 0 / 0.5)
+  ); /* 다크에서 더 진하게 */
+}
+
+/* -------------------------------------------------------------------------
+   3. Tailwind 테마 (유틸리티 클래스로 노출되는 토큰)
+   ------------------------------------------------------------------------- */
+@theme inline {
+  /* 색 — 테마에 따라 바뀜 */
+  --color-page: var(--ab-page);
+  --color-surface: var(--ab-surface);
+  --color-surface-muted: var(--ab-surface-muted);
+  --color-media: var(--ab-media);
+  --color-media-line: var(--ab-media-line);
+  --color-border: var(--ab-border);
+  --color-border-strong: var(--ab-border-strong);
+  --color-fg: var(--ab-fg);
+  --color-fg-muted: var(--ab-fg-muted);
+  --color-fg-disabled: var(--ab-fg-disabled);
+  --color-inverse: var(--ab-inverse);
+  --color-inverse-fg: var(--ab-inverse-fg);
+  --color-accent: var(--ab-accent);
+  --color-accent-subtle: var(--ab-accent-subtle);
+  --color-ok: var(--ab-ok);
+  --color-ok-subtle: var(--ab-ok-subtle);
+  --color-warn: var(--ab-warn);
+  --color-warn-subtle: var(--ab-warn-subtle);
+  --color-bad: var(--ab-bad);
+  --color-bad-subtle: var(--ab-bad-subtle);
+  --color-unknown: var(--ab-unknown);
+  --color-unknown-subtle: var(--ab-unknown-subtle);
+  --color-starfish: var(--ab-starfish);
+  --color-urchin: var(--ab-urchin);
+  --color-heat-0: var(--ab-heat-0);
+  --color-heat-1: var(--ab-heat-1);
+  --color-heat-2: var(--ab-heat-2);
+  --color-heat-3: var(--ab-heat-3);
+  --color-heat-4: var(--ab-heat-4);
+  --color-play-button: var(--ab-play-button);
+
+  /* 그림자 */
+  --shadow-popover: 0 8px 24px var(--ab-shadow-popover); /* 달력, 드롭다운 */
+}
+
+@theme {
+  /* 기본 브레이크포인트(sm, md, lg …)는 지우고 Figma 프레임 기준 두 개만 쓴다.
+     모바일 390 · 태블릿 768 · 데스크톱 1440. 값을 바꾸면 아래 5번의 미디어 쿼리도 함께 바꾼다. */
+  --breakpoint-*: initial;
+  --breakpoint-tablet: 48rem; /* 768px~  : 태블릿 레이아웃 */
+  --breakpoint-desktop: 80rem; /* 1280px~ : 사이드바 + 2열 레이아웃 */
+
+  /* 간격 1단위 = 4px. p-4 = 16px, gap-3 = 12px (Tailwind 기본값을 그리드 기준으로 명시) */
+  --spacing: 0.25rem;
+
+  /* 색 — 테마와 무관하게 고정 */
+  --color-scrim: rgb(0 0 0 / 0.45); /* 모달·메뉴 서랍 배경 딤 */
+  --color-replay-dot: #ff6b6b; /* REPLAY 배지 점 (글자와 함께 표시) */
+  --color-paused-dot: #f5c542; /* 카메라 영상 위 "일시정지" 점 (어두운 배경 위, 글자와 함께 표시) */
+  --color-toast: #21262b; /* 토스트 배경 (라이트/다크 공통) */
+
+  /* 3D 뷰어(심해 배경) · 이동 경로 */
+  --color-viewer-top: #216b9e;
+  --color-viewer-mid: #0d3361;
+  --color-viewer-bottom: #081c38;
+  --color-viewer-trail: #9fd8ff;
+  --color-axis-x: #ff6b6b;
+  --color-axis-y: #5be08a;
+  --color-axis-z: #6aa8ff;
+
+  /* 글꼴 */
+  --font-sans:
+    "Pretendard Variable", ui-sans-serif, system-ui, -apple-system,
+    "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* 글자 크기 (Figma 실제 사용 크기). 브라우저 글자 크기 설정을 따르도록 rem.
+     크기는 Figma 값을 유지하고, 줄 높이를 4px 배수로 맞춘다. */
+  /* 본문 글자는 Figma 값에서 한 단계(1~2px) 키웠다(가독성 요청, 2026-11-02). 사이드바는 nav 토큰으로 Figma 크기를 유지한다. */
+  --text-axis: 0.6875rem; /* 11px · 차트 축 · 범례 */
+  --text-axis--line-height: 1rem; /* 16px */
+  --text-caption: 0.75rem; /* 12px · 히트맵 라벨, 배지, 보조 시간 */
+  --text-caption--line-height: 1rem; /* 16px */
+  --text-label: 0.8125rem; /* 13px · 필드 라벨, 칩, 표 머리글 */
+  --text-label--line-height: 1.25rem; /* 20px */
+  --text-body: 0.875rem; /* 14px · 표 본문, 버튼, 입력값 */
+  --text-body--line-height: 1.25rem; /* 20px */
+  --text-body-lg: 0.9375rem; /* 15px · 헤더 시각 */
+  --text-body-lg--line-height: 1.25rem; /* 20px */
+  --text-title: 1rem; /* 16px · 카드 제목, 리플레이 시각 */
+  --text-title--line-height: 1.5rem; /* 24px */
+  --text-heading: 1.25rem; /* 20px · 페이지 제목(헤더) */
+  --text-heading--line-height: 1.75rem; /* 28px */
+  --text-kpi: 1.75rem; /* 28px · 연결 상태 요약 지표 */
+  --text-kpi--line-height: 2.25rem; /* 36px */
+  --text-kpi-lg: 2.25rem; /* 36px · 오늘/이번 주 총 수거량 */
+  --text-kpi-lg--line-height: 2.75rem; /* 44px */
+  --text-nav: 0.875rem; /* 14px · 사이드바·서랍 메뉴 */
+  --text-nav--line-height: 1.25rem; /* 20px */
+  --text-nav-sm: 0.8125rem; /* 13px · 사이드바 접기 버튼 */
+  --text-nav-sm--line-height: 1.25rem; /* 20px */
+
+  /* 모서리 (Figma 값을 4px 배수로 올림) */
+  --radius-cell: 0.25rem; /* 4px · 히트맵 칸, 범례 칸 */
+  --radius-control: 0.5rem; /* 8px · 입력 필드, 버튼, 탭, 헤더 칩 */
+  --radius-card: 0.5rem; /* 8px · 카드, 사이드바 메뉴, 드롭다운 */
+  --radius-popover: 0.75rem; /* 12px · 달력 팝오버, 토스트 */
+  --radius-modal: 0.75rem; /* 12px · 수거 이미지 모달 */
+  /* 상태 배지 · 버전 칩: rounded-full (기본 제공) */
+
+  /* 그림자 (테마 무관) */
+  --shadow-drawer: 4px 0 24px rgb(0 0 0 / 0.25); /* 모바일·태블릿 메뉴 서랍 */
+  --shadow-toast: 0 4px 16px rgb(0 0 0 / 0.25);
+
+  /* 움직임. 길이는 200ms 이하로 짧게 둔다(관제 화면이라 값이 늦게 보이면 안 됨) */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --animate-toast-in: toast-in 200ms var(--ease-standard);
+  --animate-fade-in: fade-in 200ms var(--ease-standard); /* 서랍·모달 배경 */
+  --animate-fade-out: fade-out 150ms var(--ease-standard);
+  --animate-drawer-in: drawer-in 200ms var(--ease-standard); /* 메뉴 서랍 */
+  --animate-drawer-out: drawer-out 150ms var(--ease-standard);
+  /* 연결 정상 배지의 점. 심장 박동처럼 두 번 뛰고 쉰다(반복). 움직임 줄이기 설정이면 아래 규칙이 멈춘다. */
+  --animate-heartbeat: heartbeat 1.2s ease-in-out infinite;
+  --animate-heartbeat-ring: heartbeat-ring 1.2s ease-out infinite;
+  /* 숫자가 바뀔 때(수거 요약): 기존 숫자는 위로 빠지고 새 숫자가 아래에서 올라온다. */
+  --animate-roll-out: roll-out 200ms var(--ease-standard) forwards;
+  --animate-roll-in: roll-in 200ms var(--ease-standard);
+  /* 새 데이터 강조(연결 상태 이력의 새 줄, 실시간으로 바뀌는 카드): 강조색 배경으로 나타났다가 2초에 걸쳐 원래 배경으로 돌아온다. 한 번만 돈다. */
+  --animate-highlight-fade: highlight-fade 2s ease-in forwards;
+
+  @keyframes highlight-fade {
+    0%,
+    40% {
+      background-color: var(--color-accent-subtle);
+    }
+    100% {
+      background-color: transparent;
+    }
+  }
+
+  @keyframes roll-out {
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-100%);
+    }
+  }
+
+  @keyframes roll-in {
+    from {
+      opacity: 0;
+      transform: translateY(100%);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes heartbeat {
+    0%,
+    40%,
+    100% {
+      transform: scale(1);
+    }
+    10% {
+      transform: scale(1.35);
+    }
+    25% {
+      transform: scale(1.2);
+    }
+  }
+
+  @keyframes heartbeat-ring {
+    0% {
+      opacity: 0.6;
+      transform: scale(1);
+    }
+    60%,
+    100% {
+      opacity: 0;
+      transform: scale(2.5);
+    }
+  }
+
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes drawer-in {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes drawer-out {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-100%);
+    }
   }
 }
 
-@media (prefers-color-scheme: dark) {
+/* -------------------------------------------------------------------------
+   4. 레이아웃 치수 (임의값 유틸리티로 사용: w-(--layout-sidebar) 등). 모두 4px 배수
+   ------------------------------------------------------------------------- */
+:root {
+  --layout-sidebar: 14.5rem; /* 232px · 사이드바 펼침 */
+  --layout-sidebar-collapsed: 4.5rem; /* 72px · 사이드바 접힘 */
+  --layout-drawer: 18.75rem; /* 300px · 모바일 메뉴 서랍 */
+  --layout-page-padding: 1rem; /* 16px · 모바일 */
+  --layout-gap: 1rem; /* 16px · 카드 사이 간격 */
+  --layout-card-padding: 1rem; /* 16px */
+  --layout-card-gap: 0.75rem; /* 12px · 카드 안 요소 간격 */
+  --layout-control-height: 2.25rem; /* 36px · 입력 필드, 버튼, 헤더 칩 */
+  --layout-nav-item-height: 2.75rem; /* 44px · 사이드바 메뉴 */
+  --layout-row-height: 2.5rem; /* 40px · 수거 기록 · 연결 이력 행 */
+  --layout-modal-width: 35rem; /* 560px */
+}
+
+/* 미디어 쿼리에는 변수를 쓸 수 없어 --breakpoint-tablet(48rem) 값을 그대로 적는다. */
+@media (min-width: 48rem) {
   :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
+    --layout-page-padding: 1.5rem; /* 24px */
+    --layout-drawer: 20rem; /* 320px · 태블릿 메뉴 서랍 */
   }
 }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-}
-
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
+/* -------------------------------------------------------------------------
+   5. 기본 스타일
+   ------------------------------------------------------------------------- */
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
+
+  body {
+    background-color: var(--color-page);
+    color: var(--color-fg);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
   }
-}
-p {
-  margin: 0;
-}
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
+  /* 숫자 정렬 (수거량, 수심, 시각) */
+  table,
+  time,
+  [data-numeric] {
+    font-variant-numeric: tabular-nums;
+  }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+  /* Tailwind 4 기본 스타일은 버튼 커서를 default로 둔다. 누를 수 있는 버튼은 손가락 커서로 보여 준다. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-accent-subtle);
+  }
+
+  /*
+    테마 전환 색 바꿈. useApplyTheme이 바꾸는 200ms 동안만 <html>에 data-theme-changing을 붙인다.
+    화면 전체를 스냅숏하는 View Transitions 크로스페이드는 카메라 영상을 하드웨어 오버레이에서 빼서
+    OS 영상 보정이 꺼진 색(물빠진 색)으로 잠깐 보이게 하므로 쓰지 않는다.
+    transform은 테마 토글 선택 배경(ThemeToggle)이 미끄러지는 transition을 덮어쓰지 않으려고 함께 둔다.
+  */
+  :root[data-theme-changing],
+  :root[data-theme-changing] *,
+  :root[data-theme-changing] *::before,
+  :root[data-theme-changing] *::after {
+    transition-property:
+      color, background-color, border-color, outline-color, fill, stroke,
+      box-shadow, text-decoration-color, transform !important;
+    transition-duration: 200ms !important;
+    transition-timing-function: var(--ease-standard) !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }

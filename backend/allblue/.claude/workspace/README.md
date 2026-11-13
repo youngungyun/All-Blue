@@ -19,6 +19,7 @@
 | `impl` | `/implement` | `scope.md`, `plan.md`, `report.md` |
 | `mr` | `/mr` | `scope.md`, `mr-draft.md` |
 | `exception` | `/exception-audit` | `scope.md`, `trace-exception-flows.md`, `audit-exception-handling.md`, `summary.md` |
+| `perf` | `/perf-measure` | `scope.md`, `analyze-query-plans.md`, `run-k6-measure.md`, `summary.md`, (시드 시) `backup-before-seed.sql`, (inspect 시) `pg-queries.log` |
 | `harness` | `/harness` | `scope.md`, `plan.md`, `review-harness.md`, `report.md`, (훅 검증 시) `hook-cases/` |
 
 폴더 이름의 시각은 `date +%Y%m%d-%H%M%S`로 만듭니다. 이름순 정렬이 곧 시간순입니다.

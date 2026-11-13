@@ -25,6 +25,9 @@ docker compose up -d                 # 로컬 실행용 인프라(PostgreSQL, Mo
 
 - 작업을 끝냈다고 보고하기 전에 `./gradlew fullCheck`(필요하면 `--continue`)를 돌리고 결과를 그대로 보고합니다. 실패를 숨기거나 규칙을 끄는 방식으로 통과시키지 않습니다.
 - Windows에서는 `gradlew.bat`도 쓸 수 있습니다.
+- 로컬 수동 테스트용 스크립트는 `scripts/{목적}/`에 둡니다(예: `scripts/heartbeat/`의 heartbeat 발행기, 사용법은 [README.md](README.md)의 "로봇 heartbeat 테스트"). macOS/Linux(`.sh`)와 Windows(`.ps1`) 쌍으로 만듭니다.
+- 로컬 SQL 로그는 p6spy(`developmentOnly`)가 찍습니다. `show-sql`을 다시 켜지 않습니다. 배포 이미지에는 들어가지 않습니다.
+- k6는 로컬 서버에만 실행합니다. develop·main 서버에는 부하를 걸지 않고, MR CI에도 넣지 않습니다. 설치·실행은 [README.md](README.md)의 "부하 테스트 (k6)"를 참고합니다.
 
 ## 코드 규칙
 
@@ -53,7 +56,7 @@ docker compose up -d                 # 로컬 실행용 인프라(PostgreSQL, Mo
 
 - `collections.event_id`(UUID)는 로봇이 만들며 MQTT QoS 1 중복 수신을 막는 키입니다. 저장은 멱등이어야 합니다.
 - 수거 이미지와 메타데이터는 비동기로, 순서 없이 도착합니다. 어느 쪽이 먼저 와도 `image_key`가 채워져야 합니다.
-- `robot_states`는 0.5초 주기로 들어오며 최근 1시간만 보관합니다(`ON CONFLICT DO NOTHING`, 1분마다 정리).
+- `robot_states`는 0.5초 주기로 들어오며 `app.robot.state.retention`(기본 1일)만큼 보관합니다(`ON CONFLICT DO NOTHING`, `app.robot.state.cleanup-interval`(기본 10분)마다 정리). 리플레이 API는 최근 1시간만 조회합니다.
 
 ## 설정과 시크릿
 
@@ -69,6 +72,7 @@ docker compose up -d                 # 로컬 실행용 인프라(PostgreSQL, Mo
 | `/review-code [대상]` | 코드 리뷰 요청 | `review-design`, `review-performance`, `review-completeness` 서브 에이전트 병렬 리뷰 → 검증·취합 |
 | `/mr` | MR 작성 요청 | 최신 검사·리뷰 결과로 GitLab MR 템플릿 초안 작성 (push는 사용자가) |
 | `/exception-audit [대상\|diff]` | 예외 처리 점검 요청 | 진입점 목록 작성 후 `trace-exception-flows`(전파 추적), `audit-exception-handling`(catch·throw 검사) 서브 에이전트 병렬 분석 → 미처리 예외 목록·고칠 순서 정리 |
+| `/perf-measure <inspect\|measure\|compare> [인자]` | 실행 성능 측정 요청 | 확인·백업 후 `analyze-query-plans`(쿼리·실행 계획) 또는 `run-k6-measure`(k6) 실행, 또는 결과 비교 → 수치·해석 정리 |
 | `/harness [설명]` | 하네스 작성 요청 | 설계(승인) → 스킬·에이전트·규칙·훅 작성 → `review-harness` 검증·수정(최대 2회) → 보고 |
 
 - 정의 위치: 에이전트 `.claude/agents/*.md`, 스킬 `.claude/skills/*/SKILL.md`, 경로별 규칙 `.claude/rules/*.md`(해당 경로 파일을 다룰 때만 로드).

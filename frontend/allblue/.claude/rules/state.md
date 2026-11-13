@@ -2,8 +2,8 @@
 name: state
 description: zustand store와 공용 훅을 작성하거나 수정할 때 따르는 규칙 (서버 상태와 클라이언트 상태 구분)
 paths:
-  - 'src/stores/**'
-  - 'src/hooks/**'
+  - "src/stores/**"
+  - "src/hooks/**"
 ---
 
 # 상태 관리 규칙
@@ -16,7 +16,7 @@ paths:
 | SSE로 갱신되는 서버 데이터 중 쿼리가 있는 것 | 같은 쿼리 캐시에 `setQueryData`               |
 | SSE `state`(0.5초 갱신 로봇 상태)            | zustand store (최신 값만)                     |
 | 화면 UI 상태(선택한 탭, 필터, 패널 열림)     | 컴포넌트 `useState`, 여러 화면이 쓰면 zustand |
-| URL로 공유할 만한 상태(목록 필터, 정렬)      | URL 검색 파라미터(react-router)               |
+| URL로 공유할 만한 상태(목록 필터, 정렬)      | URL 검색 파라미터(nuqs `useQueryState`)       |
 
 - 서버 응답을 zustand나 `useState`에 복사하지 않습니다. 같은 데이터를 두 곳에서 관리하면 어긋납니다.
 - 다른 값에서 계산할 수 있는 값은 store에 저장하지 않고 selector나 렌더 중 계산으로 만듭니다.

@@ -4,6 +4,11 @@ ALL Blue 프론트엔드(`frontend/allblue`)에서 작업하는 AI 에이전트�
 
 ## 참고 문서
 
+### 코드 컨벤션
+
+- API 호출 파일 구조, 테스트 코드 구조, UI 컴포넌트(Radix UI), 날짜(date-fns), URL 상태(nuqs), 애니메이션은 [convention/CONVENTIONS.md](convention/CONVENTIONS.md)를 따릅니다.
+- 컨벤션과 다르게 써야 하면 이유를 사용자에게 먼저 확인합니다.
+
 ### 통신 명세
 
 - 서버와 대시보드 사이의 통신 명세(REST API, SSE, 오류 응답 형식)와 카메라 영상(WebRTC) 접속 정보는 `docs/communication_spec.md`를 참고합니다. 대시보드가 쓰는 절은 "서버 - 대시보드 간 API 명세서"와 "카메라 영상 실시간 스트리밍 명세서"입니다.

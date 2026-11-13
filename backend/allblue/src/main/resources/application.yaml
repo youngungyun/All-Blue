@@ -1,8 +1,16 @@
 server:
   port: 8080
   shutdown: graceful
+  compression:
+    enabled: true
+    mime-types: application/json,text/csv
+    min-response-size: 1KB
 
 spring:
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
   application:
     name: allblue
   jackson:
@@ -24,6 +32,13 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  docker:
+    compose:
+      enabled: false
+  mvc:
+    async:
+      # CSV 내보내기가 끝날 때까지 기다리는 시간
+      request-timeout: 5m
 
 management:
   endpoints:
@@ -36,3 +51,27 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+
+app:
+  mqtt:
+    keep-alive: 30s
+    session-expiry-interval: 1d
+    qos: 1
+    connection:
+      delayed-threshold: 3s
+      disconnected-threshold: 6s
+      check-interval: 500ms
+  s3:
+    presigned-url-ttl: 20m
+  robot:
+    state:
+      retention: 1d
+      cleanup-interval: 10m
+  stream:
+    timeout: 30m # 연결 하나의 최대 유지 시간. 끝나면 브라우저가 retry 뒤 다시 연결한다.
+    reconnect-time: 3s
+    ping-interval: 2s
+    queue-capacity: 1000
+  mock:
+    # 시연용 목 데이터 생성
+    max-duration: 30m # 정지를 잊어도 이 시간이 지나면 멈춘다.

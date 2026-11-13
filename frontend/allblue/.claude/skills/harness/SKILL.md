@@ -1,7 +1,7 @@
 ---
 name: harness
 description: ALL Blue 프론트엔드의 Claude Code 하네스(스킬, 서브 에이전트, 경로별 규칙, 훅, settings.json 권한)를 새로 만들거나 고친다. 사용자가 "스킬 만들어줘", "에이전트 추가해줘", "훅 추가해줘", "하네스 고쳐줘", "규칙 파일 써줘"처럼 하네스 작성을 요청하면 사용한다. 현재 하네스 확인 → 설계(plan.md)와 사용자 승인 → 기존 형식대로 작성 → 연결 문서(CLAUDE.md 표, workspace README) 갱신 → review-harness 서브 에이전트로 검증·수정 → 보고(report.md) 순서로 진행한다. 커밋과 push는 하지 않는다.
-argument-hint: '[만들거나 고칠 하네스 설명]'
+argument-hint: "[만들거나 고칠 하네스 설명]"
 allowed-tools: Agent, AskUserQuestion, Read, Write, Edit, Grep, Glob, Bash(node --check *), Bash(node .claude/hooks/*), Bash(pnpm format:check), Bash(git status *), Bash(git diff *), Bash(git log *), Bash(git rev-parse *), Bash(git branch *), Bash(date *)
 ---
 
@@ -39,11 +39,11 @@ allowed-tools: Agent, AskUserQuestion, Read, Write, Edit, Grep, Glob, Bash(node 
 
 ## 만들 것·고칠 것
 
-- 종류 — 경로 — 역할 (예: 서브 에이전트 — .claude/agents/run-e2e.md — E2E 테스트 실행 결과 정리)
+- 종류 — 경로 — 역할 (예: 서브 에이전트 — .claude/agents/run-build.md — 타입 검사·빌드 결과 정리)
 
 ## 흐름
 
-- 누가 무엇을 부르는지, 실행 폴더 종류 이름, 주고받는 파일 이름 (예: /e2e-test → run-e2e → e2e-{시각}/run-e2e.md → summary.md)
+- 누가 무엇을 부르는지, 실행 폴더 종류 이름, 주고받는 파일 이름 (예: /full-test → run-build → test-{시각}/run-build.md → summary.md)
 
 ## 권한
 
@@ -79,7 +79,7 @@ allowed-tools: Agent, AskUserQuestion, Read, Write, Edit, Grep, Glob, Bash(node 
 ---
 name: <폴더 이름과 같은 kebab-case>
 description: ALL Blue 프론트엔드 <대상> <하는 일>. 사용자가 "…", "…"처럼 요청하면 사용한다. <흐름 요약>. <하지 않는 것>.
-argument-hint: '<인자 설명> (생략하면 …)'
+argument-hint: "<인자 설명> (생략하면 …)"
 allowed-tools: <본문에서 실제로 쓰는 도구만. Bash는 명령 패턴으로 좁혀서>
 ---
 ```
@@ -112,7 +112,7 @@ model: inherit
 name: <이름>
 description: <어떤 파일을 다룰 때> 따르는 규칙
 paths:
-  - 'src/<경로>/**'
+  - "src/<경로>/**"
 ---
 ```
 

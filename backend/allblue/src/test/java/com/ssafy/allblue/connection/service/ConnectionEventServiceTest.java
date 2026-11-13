@@ -1,0 +1,428 @@
+package com.ssafy.allblue.connection.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.ssafy.allblue.common.domain.ConnectionState;
+import com.ssafy.allblue.connection.dto.response.ConnectionTimelineResponse.Segment;
+import com.ssafy.allblue.connection.entity.ConnectionEvent;
+import com.ssafy.allblue.connection.repository.ConnectionEventRepository;
+import com.ssafy.allblue.support.MutableClock;
+
+@ExtendWith(MockitoExtension.class)
+class ConnectionEventServiceTest {
+
+	static final Instant START = Instant.parse("2026-10-10T09:00:00.000Z");
+
+	@Mock
+	ConnectionEventRepository repository;
+
+	@Mock
+	ConnectionStateMonitor monitor;
+
+	MutableClock clock;
+	ConnectionEventService service;
+
+	@BeforeEach
+	void setup() {
+		clock = new MutableClock(START);
+		var calculator = new ConnectionSummaryCalculator();
+		var segmentBuilder = new ConnectionEventSegmentBuilder();
+		service = new ConnectionEventService(
+			repository, calculator, segmentBuilder, clock, monitor
+		);
+	}
+
+	@Nested
+	@DisplayName("getCurrentConnectionWithRobot")
+	class GetCurrentConnectionWithRobot {
+
+		@DisplayName("DB의 마지막 연결 이벤트 상태를 그대로 응답한다.")
+		@ParameterizedTest
+		@EnumSource(ConnectionState.class)
+		void returnsStateOfLatestEvent(ConnectionState state) {
+			// given
+			given(repository.findTop1ByOrderByChangedAtDescIdDesc())
+				.willReturn(Optional.of(ConnectionEvent.of(START, state)));
+
+			// when
+			var latest = service.getCurrentConnectionWithRobot();
+
+			// then
+			assertThat(latest.state()).isEqualTo(state);
+		}
+
+		@DisplayName("DB에 저장된 연결 이벤트가 없으면 UNKNOWN과 null을 반환한다.")
+		@Test
+		void returnsUnknownAndNullWhenTableIsEmpty() {
+			// given
+			given(repository.findTop1ByOrderByChangedAtDescIdDesc())
+				.willReturn(Optional.empty());
+			given(monitor.getSinceLastHeartbeatMs()).willReturn(null);
+
+			// when
+			var latest = service.getCurrentConnectionWithRobot();
+
+			// then
+			assertThat(latest.state()).isEqualTo(ConnectionState.UNKNOWN);
+			assertThat(latest.sinceLastHeartbeatMs()).isNull();
+		}
+
+		@DisplayName("heartbeat를 받은 적이 없으면 sinceLastHeartbeat는 null을 반환한다.")
+		@Test
+		void returnsNullNeverReceiveHeartbeat() {
+			// given
+			given(repository.findTop1ByOrderByChangedAtDescIdDesc())
+				.willReturn(Optional.of(ConnectionEvent.of(
+					START, ConnectionState.NORMAL
+				)));
+			given(monitor.getSinceLastHeartbeatMs()).willReturn(null);
+
+			// when
+			var latest = service.getCurrentConnectionWithRobot();
+
+			// then
+			assertThat(latest.sinceLastHeartbeatMs()).isNull();
+		}
+
+		@DisplayName("연결 이벤트가 있으면 모니터의 heartbeat 경과 시간을 응답한다.")
+		@Test
+		void returnsSinceLastHeartbeatFromMonitorWhenEventExists() {
+			// given
+			given(repository.findTop1ByOrderByChangedAtDescIdDesc())
+				.willReturn(Optional.of(ConnectionEvent.of(
+					START, ConnectionState.NORMAL
+				)));
+			given(monitor.getSinceLastHeartbeatMs()).willReturn(1_500L);
+
+			// when
+			var latest = service.getCurrentConnectionWithRobot();
+
+			// then
+			assertThat(latest.sinceLastHeartbeatMs()).isEqualTo(1_500L);
+		}
+
+		@DisplayName("연결 이벤트가 없어도 모니터의 heartbeat 경과 시간을 응답한다.")
+		@Test
+		void returnsSinceLastHeartbeatFromMonitorWhenTableIsEmpty() {
+			// given
+			given(repository.findTop1ByOrderByChangedAtDescIdDesc())
+				.willReturn(Optional.empty());
+			given(monitor.getSinceLastHeartbeatMs()).willReturn(1_500L);
+
+			// when
+			var latest = service.getCurrentConnectionWithRobot();
+
+			// then
+			assertThat(latest.state()).isEqualTo(ConnectionState.UNKNOWN);
+			assertThat(latest.sinceLastHeartbeatMs()).isEqualTo(1_500L);
+		}
+	}
+
+	@Nested
+	@DisplayName("getConnectionSummary")
+	class GetConnectionSummary {
+
+		static final Duration WINDOW = Duration.ofHours(6);
+
+		@DisplayName("현재 시각에서 6시간 전을 기준으로 이벤트와 직전 이벤트를 조회한다.")
+		@Test
+		void queriesWithWindowStartedSixHoursAgo() {
+			// given
+			var from = START.minus(WINDOW);
+
+			// when
+			service.getConnectionSummary();
+
+			// then
+			var eventsCaptor = ArgumentCaptor.forClass(Instant.class);
+			var beforeCaptor = ArgumentCaptor.forClass(Instant.class);
+			then(repository).should()
+				.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(eventsCaptor.capture());
+			then(repository).should()
+				.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(beforeCaptor.capture());
+			assertThat(eventsCaptor.getValue()).isEqualTo(from);
+			assertThat(beforeCaptor.getValue()).isEqualTo(from);
+		}
+
+		@DisplayName("연결 이벤트가 하나도 없으면 가동률과 마지막 끊김은 null이고 끊김 횟수는 0이다.")
+		@Test
+		void returnsEmptySummaryWhenNoEvents() {
+			// given
+			var from = START.minus(WINDOW);
+			given(repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from))
+				.willReturn(List.of());
+			given(repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from))
+				.willReturn(Optional.empty());
+
+			// when
+			var summary = service.getConnectionSummary();
+
+			// then
+			assertThat(summary.uptimeRatio()).isNull();
+			assertThat(summary.disconnectCount()).isZero();
+			assertThat(summary.avgDisconnectMs()).isZero();
+			assertThat(summary.maxDisconnectMs()).isZero();
+			assertThat(summary.lastDisconnect()).isNull();
+		}
+
+		@DisplayName("끝난 끊김이 있으면 요약과 마지막 끊김(ongoing=false)을 응답한다.")
+		@Test
+		void returnsSummaryWithFinishedDisconnection() {
+			// given
+			var from = START.minus(WINDOW);
+			var disconnectedAt = START.minusSeconds(100);
+			var recoveredAt = START.minusSeconds(40);
+			given(repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from))
+				.willReturn(List.of(
+					ConnectionEvent.of(disconnectedAt, ConnectionState.DISCONNECTED),
+					ConnectionEvent.of(recoveredAt, ConnectionState.NORMAL)));
+			given(repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from))
+				.willReturn(Optional.of(ConnectionEvent.of(
+					from.minusSeconds(3600), ConnectionState.NORMAL)));
+
+			// when
+			var summary = service.getConnectionSummary();
+
+			// then
+			// 6시간(21,600,000ms) 중 60,000ms 끊김
+			assertThat(summary.uptimeRatio())
+				.isCloseTo(1.0 - 60_000.0 / 21_600_000.0, within(1e-9));
+			assertThat(summary.disconnectCount()).isEqualTo(1);
+			assertThat(summary.avgDisconnectMs()).isEqualTo(60_000L);
+			assertThat(summary.maxDisconnectMs()).isEqualTo(60_000L);
+			assertThat(summary.lastDisconnect().startedAt()).isEqualTo(disconnectedAt);
+			assertThat(summary.lastDisconnect().ongoing()).isFalse();
+		}
+
+		@DisplayName("진행 중인 끊김이면 now까지의 길이로 계산하고 ongoing=true를 응답한다.")
+		@Test
+		void returnsSummaryWithOngoingDisconnection() {
+			// given
+			var from = START.minus(WINDOW);
+			var disconnectedAt = START.minusSeconds(30);
+			given(repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from))
+				.willReturn(List.of(
+					ConnectionEvent.of(disconnectedAt, ConnectionState.DISCONNECTED)));
+			given(repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from))
+				.willReturn(Optional.of(ConnectionEvent.of(
+					from.minusSeconds(3600), ConnectionState.NORMAL)));
+
+			// when
+			var summary = service.getConnectionSummary();
+
+			// then
+			assertThat(summary.disconnectCount()).isEqualTo(1);
+			assertThat(summary.avgDisconnectMs()).isEqualTo(30_000L);
+			assertThat(summary.lastDisconnect().startedAt()).isEqualTo(disconnectedAt);
+			assertThat(summary.lastDisconnect().ongoing()).isTrue();
+		}
+
+		@DisplayName("윈도우 이전에 시작된 끊김은 윈도우 시작부터의 길이로 계산한다.")
+		@Test
+		void clipsDisconnectionStartedBeforeWindow() {
+			// given
+			var from = START.minus(WINDOW);
+			var recoveredAt = from.plusSeconds(10);
+			given(repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from))
+				.willReturn(List.of(
+					ConnectionEvent.of(recoveredAt, ConnectionState.NORMAL)));
+			given(repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from))
+				.willReturn(Optional.of(ConnectionEvent.of(
+					from.minusSeconds(3600), ConnectionState.DISCONNECTED)));
+
+			// when
+			var summary = service.getConnectionSummary();
+
+			// then
+			assertThat(summary.disconnectCount()).isEqualTo(1);
+			assertThat(summary.maxDisconnectMs()).isEqualTo(10_000L);
+			assertThat(summary.lastDisconnect().startedAt()).isEqualTo(from);
+			assertThat(summary.lastDisconnect().ongoing()).isFalse();
+		}
+
+		@DisplayName("끊김이 여러 번이면 횟수, 평균, 최장을 각각 응답하고 마지막 끊김은 가장 늦은 끊김이다.")
+		@Test
+		void returnsAverageAndMaxSeparatelyWithMultipleDisconnections() {
+			// given
+			var from = START.minus(WINDOW);
+			var firstDisconnectedAt = START.minusSeconds(100);
+			var recoveredAt = START.minusSeconds(90);
+			var lastDisconnectedAt = START.minusSeconds(30);
+			given(repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from))
+				.willReturn(List.of(
+					ConnectionEvent.of(firstDisconnectedAt, ConnectionState.DISCONNECTED),
+					ConnectionEvent.of(recoveredAt, ConnectionState.NORMAL),
+					ConnectionEvent.of(lastDisconnectedAt, ConnectionState.DISCONNECTED)));
+			given(repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from))
+				.willReturn(Optional.of(ConnectionEvent.of(
+					from.minusSeconds(3600), ConnectionState.NORMAL)));
+
+			// when
+			var summary = service.getConnectionSummary();
+
+			// then
+			// 끊김 10초(끝남) + 30초(진행 중)
+			assertThat(summary.disconnectCount()).isEqualTo(2);
+			assertThat(summary.avgDisconnectMs()).isEqualTo(20_000L);
+			assertThat(summary.maxDisconnectMs()).isEqualTo(30_000L);
+			assertThat(summary.lastDisconnect().startedAt()).isEqualTo(lastDisconnectedAt);
+			assertThat(summary.lastDisconnect().ongoing()).isTrue();
+		}
+	}
+
+	@Nested
+	@DisplayName("getConnectionTimeline")
+	class GetConnectionTimeline {
+
+		static final Duration WINDOW = Duration.ofHours(6);
+
+		@DisplayName("윈도우는 현재 시각에서 6시간 전부터 현재 시각까지이다.")
+		@Test
+		void returnsWindowFromSixHoursAgoToNow() {
+			// given
+			var from = START.minus(WINDOW);
+			given(repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from))
+				.willReturn(List.of());
+			given(repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from))
+				.willReturn(Optional.empty());
+
+			// when
+			var timeline = service.getConnectionTimeline();
+
+			// then
+			assertThat(timeline.windowStart()).isEqualTo(from);
+			assertThat(timeline.windowEnd()).isEqualTo(START);
+		}
+
+		@DisplayName("연결 이벤트가 하나도 없으면 윈도우 시작부터 진행 중인 UNKNOWN 구간 하나를 응답한다.")
+		@Test
+		void returnsSingleUnknownSegmentWhenNoEvents() {
+			// given
+			var from = START.minus(WINDOW);
+			given(repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from))
+				.willReturn(List.of());
+			given(repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from))
+				.willReturn(Optional.empty());
+
+			// when
+			var timeline = service.getConnectionTimeline();
+
+			// then
+			assertThat(timeline.segments()).containsExactly(
+				new Segment(ConnectionState.UNKNOWN, from, null));
+		}
+
+		@DisplayName("윈도우 이전의 마지막 이벤트 상태로 시작하고, 구간 시작은 이벤트 시각이 아니라 윈도우 시작이다.")
+		@Test
+		void startsFirstSegmentAtWindowStartWithBeforeEventState() {
+			// given
+			var from = START.minus(WINDOW);
+			given(repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from))
+				.willReturn(List.of());
+			given(repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from))
+				.willReturn(Optional.of(ConnectionEvent.of(
+					from.minusSeconds(3600), ConnectionState.DISCONNECTED)));
+
+			// when
+			var timeline = service.getConnectionTimeline();
+
+			// then
+			assertThat(timeline.segments()).containsExactly(
+				new Segment(ConnectionState.DISCONNECTED, from, null));
+		}
+
+		@DisplayName("직전 이벤트가 없고 첫 이벤트가 윈도우 시작보다 뒤면 앞부분을 UNKNOWN 구간으로 채운다.")
+		@Test
+		void fillsLeadingGapWithUnknownWhenNoBeforeEvent() {
+			// given
+			var from = START.minus(WINDOW);
+			var firstEventAt = from.plusSeconds(600);
+			given(repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from))
+				.willReturn(List.of(
+					ConnectionEvent.of(firstEventAt, ConnectionState.NORMAL)));
+			given(repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from))
+				.willReturn(Optional.empty());
+
+			// when
+			var timeline = service.getConnectionTimeline();
+
+			// then
+			assertThat(timeline.segments()).containsExactly(
+				new Segment(ConnectionState.UNKNOWN, from, firstEventAt),
+				new Segment(ConnectionState.NORMAL, firstEventAt, null));
+		}
+
+		@DisplayName("이벤트마다 구간이 나뉘고 각 구간은 이벤트의 상태를 가지며 마지막 구간만 end가 null이다.")
+		@Test
+		void splitsSegmentsAtEachEvent() {
+			// given
+			var from = START.minus(WINDOW);
+			var normalAt = from.plusSeconds(100);
+			var delayedAt = from.plusSeconds(200);
+			var unknownAt = from.plusSeconds(300);
+			given(repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from))
+				.willReturn(List.of(
+					ConnectionEvent.of(normalAt, ConnectionState.NORMAL),
+					ConnectionEvent.of(delayedAt, ConnectionState.DELAYED),
+					ConnectionEvent.of(unknownAt, ConnectionState.UNKNOWN)));
+			given(repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from))
+				.willReturn(Optional.of(ConnectionEvent.of(
+					from.minusSeconds(3600), ConnectionState.DISCONNECTED)));
+
+			// when
+			var timeline = service.getConnectionTimeline();
+
+			// then
+			assertThat(timeline.segments()).containsExactly(
+				new Segment(ConnectionState.DISCONNECTED, from, normalAt),
+				new Segment(ConnectionState.NORMAL, normalAt, delayedAt),
+				new Segment(ConnectionState.DELAYED, delayedAt, unknownAt),
+				new Segment(ConnectionState.UNKNOWN, unknownAt, null));
+		}
+
+		@DisplayName("구간은 끊김 없이 이어지고 처음은 windowStart에서 시작한다.")
+		@Test
+		void segmentsCoverWindowWithoutGap() {
+			// given
+			var from = START.minus(WINDOW);
+			given(repository.findByChangedAtGreaterThanEqualOrderByChangedAtAscIdAsc(from))
+				.willReturn(List.of(
+					ConnectionEvent.of(from.plusSeconds(10), ConnectionState.DELAYED),
+					ConnectionEvent.of(from.plusSeconds(25), ConnectionState.DISCONNECTED),
+					ConnectionEvent.of(from.plusSeconds(90), ConnectionState.NORMAL)));
+			given(repository.findTop1ByChangedAtLessThanOrderByChangedAtDescIdDesc(from))
+				.willReturn(Optional.of(ConnectionEvent.of(
+					from.minusSeconds(60), ConnectionState.NORMAL)));
+
+			// when
+			var timeline = service.getConnectionTimeline();
+
+			// then
+			var segments = timeline.segments();
+			assertThat(segments.getFirst().start()).isEqualTo(timeline.windowStart());
+			for (int i = 0; i < segments.size() - 1; i++) {
+				assertThat(segments.get(i).end()).isEqualTo(segments.get(i + 1).start());
+			}
+			assertThat(segments.getLast().end()).isNull();
+		}
+	}
+}

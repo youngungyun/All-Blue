@@ -41,7 +41,7 @@ Bash는 `git diff`, `git log` 같은 읽기 명령에만 씁니다. 파일을 �
   - 콜백에서 다른 실행기로 넘겼다면, 그 실행기 작업의 예외가 어디로 가는지(아래 비동기 항목).
   - `disconnected`, `mqttErrorOccurred`, `connectComplete` 안의 예외(재구독 실패).
 - **스케줄러** (`@Scheduled`)
-  - Spring은 예외를 로그로 남기고 다음 주기에 다시 실행하지만, 매번 같은 이유로 실패하면 `robot_states` 1시간 정리가 계속 안 됩니다. 실패가 메트릭·로그 수준으로 드러나는지 확인합니다.
+  - Spring은 예외를 로그로 남기고 다음 주기에 다시 실행하지만, 매번 같은 이유로 실패하면 `robot_states` 보관 기간 정리가 계속 안 됩니다. 실패가 메트릭·로그 수준으로 드러나는지 확인합니다.
 - **비동기·실행기**
   - `@Async` `void` 메서드의 예외는 `AsyncUncaughtExceptionHandler`가 없으면 기본 로그 한 줄로 끝납니다.
   - `ExecutorService.submit()`이나 `CompletableFuture`의 예외는 `get()`/`join()`/`exceptionally`/`whenComplete`가 없으면 **아무 흔적 없이 사라집니다**. 수거 이미지 S3 업로드처럼 데이터가 걸린 작업이면 높음입니다.

@@ -1,7 +1,7 @@
 ---
 name: full-test
-description: ALL Blue 프론트엔드 전체 검증. 사용자가 "전체 테스트", "검사 다 돌려줘", "MR 전에 다 검사해줘", "빌드·린트·테스트 확인해줘"처럼 전체 검사를 요청하면 사용한다. 테스트+커버리지, 린트+포맷, 타입 검사+빌드 실행 서브 에이전트 3개를 병렬로 돌리고, .claude/workspace에 저장된 결과 파일을 취합해 문제 위치와 고칠 순서(summary.md)를 보고한다. 코드는 고치지 않는다.
-argument-hint: '(인자 없음)'
+description: ALL Blue 프론트엔드 전체 검증. 사용자가 "전체 테스트", "검사 다 돌려줘", "MR 전에 다 검사해줘", "빌드·린트·테스트 확인해줘"처럼 전체 검사를 요청하면 사용한다. 테스트+커버리지, 린트+포맷, 타입 검사+빌드 서브 에이전트 3개를 병렬로 돌리고, .claude/workspace에 저장된 결과 파일을 취합해 문제 위치와 고칠 순서(summary.md)를 보고한다. 코드는 고치지 않는다.
+argument-hint: "(인자 없음)"
 allowed-tools: Agent, Read, Write, Grep, Glob, Bash(pnpm install --frozen-lockfile), Bash(pnpm list *), Bash(git status *), Bash(git rev-parse *), Bash(git branch *), Bash(date *)
 ---
 

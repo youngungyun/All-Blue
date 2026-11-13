@@ -1,7 +1,7 @@
 ---
 name: review-code
 description: ALL Blue 프론트엔드 코드 리뷰. 사용자가 "코드 리뷰", "리뷰해줘", "MR 전에 봐줘", "이 변경 괜찮아?"처럼 코드 리뷰를 요청하면 사용한다. 컴포넌트·상태 설계, 성능, 기능 완성도 리뷰 서브 에이전트 3개를 병렬로 돌리고, .claude/workspace에 저장된 결과 파일을 검증·취합해 하나의 리뷰(summary.md)로 보고한다. 리뷰만 하고 코드는 고치지 않는다.
-argument-hint: '[파일·디렉터리 경로 | 브랜치 | 커밋 범위] [plan.md 경로] (생략하면 develop 대비 현재 변경)'
+argument-hint: "[파일·디렉터리 경로 | 브랜치 | 커밋 범위] [plan.md 경로] (생략하면 develop 대비 현재 변경)"
 allowed-tools: Agent, Read, Write, Grep, Glob, Bash(git diff *), Bash(git log *), Bash(git status *), Bash(git show *), Bash(git merge-base *), Bash(git rev-parse *), Bash(date *)
 ---
 
