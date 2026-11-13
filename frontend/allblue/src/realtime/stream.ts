@@ -1,5 +1,8 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { invalidateCollections } from "../api/collections";
+import {
+  insertCollectionIntoLists,
+  invalidateCollections,
+} from "../api/collections";
 import {
   invalidateAllConnections,
   invalidateConnectionHistory,
@@ -156,6 +159,8 @@ export function openStream({
       emitStreamNotice({ type: "heartbeat", event }),
     );
     listen("collection", parseCollectionEvent, (event) => {
+      // 목록에는 새 줄을 먼저 넣어 바로 보이게 하고, 무효화로 다시 받아 맞춘다(순서 중요).
+      insertCollectionIntoLists(queryClient, event);
       invalidateCollections(queryClient);
       emitStreamNotice({ type: "collection", event });
       const notifications = useNotificationStore.getState();

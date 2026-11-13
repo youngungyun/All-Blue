@@ -3,7 +3,7 @@ import {
   useInfiniteQuery,
   useQuery,
 } from "@tanstack/react-query";
-import type { QueryClient } from "@tanstack/react-query";
+import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import { apiGet, apiUrl } from "./client";
 
 /** 수거 종 값 목록 */
@@ -148,6 +148,64 @@ export const collectionKeys = {
   heatmap: (range: StatsRange, species: Species | null) =>
     [...collectionKeys.all, "heatmap", range, species] as const,
 };
+
+/**
+ * SSE로 받은 새 수거를 이미 받아 둔 목록 캐시의 첫 페이지 맨 앞에 넣는다.
+ *
+ * 목록은 REST를 다시 받아야 새 줄이 보여서 토스트·카드 강조보다 늦게 바뀐다. 이벤트에 줄 하나에 필요한 값이 다 있으므로
+ * 먼저 넣어 바로 보여 주고, 뒤따르는 `invalidateCollections`가 다시 받은 결과로 맞춘다(페이지 크기, 커서).
+ * 그래서 반드시 `invalidateCollections`보다 먼저 부른다. 나중에 부르면 다시 받기 전 캐시를 덮어 무효화가 소용없어진다.
+ *
+ * 순서가 확실한 경우에만 넣는다. 그 밖에는 넣지 않고 다시 받기에 맡긴다.
+ * - 최신순(`desc`)이고, 종·기간 조건에 맞고, 첫 페이지 첫 줄보다 늦거나 같은 시각일 때
+ * - 이미 있는 id면 넣지 않는다(재연결 등으로 같은 이벤트가 두 번 와도 줄은 하나)
+ */
+export function insertCollectionIntoLists(
+  queryClient: QueryClient,
+  item: Collection,
+) {
+  const collectedMs = Date.parse(item.collected_at);
+  const lists = queryClient
+    .getQueryCache()
+    .findAll({ queryKey: [...collectionKeys.all, "list"] });
+  for (const query of lists) {
+    const params = query.queryKey[2] as CollectionListParams;
+    if (
+      params.order !== "desc" ||
+      (params.species !== undefined && params.species !== item.species) ||
+      (params.from !== undefined && collectedMs < Date.parse(params.from)) ||
+      (params.to !== undefined && collectedMs >= Date.parse(params.to))
+    ) {
+      continue;
+    }
+    queryClient.setQueryData<InfiniteData<CollectionListResponse>>(
+      query.queryKey,
+      (data) => {
+        const first = data?.pages[0];
+        if (
+          !data ||
+          !first ||
+          data.pages.some((page) =>
+            page.items.some((existing) => existing.id === item.id),
+          )
+        ) {
+          return data;
+        }
+        const newest = first.items[0];
+        if (newest && Date.parse(newest.collected_at) > collectedMs) {
+          return data;
+        }
+        return {
+          ...data,
+          pages: [
+            { ...first, items: [item, ...first.items] },
+            ...data.pages.slice(1),
+          ],
+        };
+      },
+    );
+  }
+}
 
 /**
  * 수거 기록 관련 쿼리(요약, 목록, 상세, 추이, 히트맵)를 모두 무효화해 화면에 있는 것은 다시 받게 한다.
