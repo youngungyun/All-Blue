@@ -130,17 +130,24 @@ for file in "$FRONT_FILE" "$BOTTOM_FILE"; do
 done
 
 # drawtext에 사용할 글꼴을 찾는다.
+# drawtext는 libfreetype으로 빌드한 ffmpeg에만 있다(Homebrew 기본 ffmpeg에는 없다).
+# 없으면 이름표 없이 송출한다. 없는 필터를 쓰면 ffmpeg가 바로 끝나 재접속만 반복한다.
 FONT=""
-for candidate in \
-  /System/Library/Fonts/Menlo.ttc \
-  /usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf \
-  /usr/share/fonts/TTF/DejaVuSansMono.ttf \
-  /c/Windows/Fonts/consola.ttf; do
-  if [[ -f "$candidate" ]]; then
-    FONT="$candidate"
-    break
-  fi
-done
+if ffmpeg -hide_banner -filters 2>/dev/null | grep -q ' drawtext '; then
+  for candidate in \
+    /System/Library/Fonts/Menlo.ttc \
+    /usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf \
+    /usr/share/fonts/TTF/DejaVuSansMono.ttf \
+    /c/Windows/Fonts/consola.ttf; do
+    if [[ -f "$candidate" ]]; then
+      FONT="$candidate"
+      break
+    fi
+  done
+else
+  echo "이 ffmpeg에는 drawtext 필터가 없어 FRONT/BOTTOM 이름표 없이 송출합니다." >&2
+  echo "  이름표가 필요하면 libfreetype이 들어간 ffmpeg를 설치하세요. 예: brew install ffmpeg-full" >&2
+fi
 
 # 패턴 이름을 ffmpeg lavfi 소스로 바꾼다.
 pattern_source() {
