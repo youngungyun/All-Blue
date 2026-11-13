@@ -33,7 +33,7 @@ export default function RobotStateCard({ className }: RobotStateCardProps) {
 
   return (
     <Card
-      title="현재 로봇 상태"
+      title="로봇 상태"
       className={className}
       actions={latest && <MeasuredAgo ts={latest.ts} />}
     >
