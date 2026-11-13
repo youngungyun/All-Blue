@@ -44,7 +44,7 @@ paths:
   - 색 변화(hover, 선택): `transition-colors duration-150`
   - 크기·위치 변화(사이드바 접기): `transition-[width] duration-200 ease-standard`
   - 나타나고 사라지는 요소(서랍, 대화상자, 팝오버): Radix `data-[state=open]`/`data-[state=closed]`에 `animate-*` 토큰(`fade-in/out`, `drawer-in/out`)을 붙입니다. Radix가 닫힘 애니메이션이 끝날 때까지 요소를 남겨 둡니다.
-  - 테마 전환: `useApplyTheme`이 바꾸는 200ms 동안 `<html data-theme-changing>`을 붙이고, `index.css`가 그동안만 색을 transition합니다. View Transitions API는 카메라 영상 색이 잠깐 물빠져 보여서 쓰지 않습니다.
+  - 테마 전환: `useApplyTheme`이 `<html data-theme>`만 바꾸고 애니메이션은 넣지 않습니다. View Transitions API는 카메라 영상 색이 잠깐 물빠져 보이고, 전체 요소 색 transition은 요소가 많은 화면에서 렉이 걸려서 쓰지 않습니다.
 - 길이는 200ms 이하로 짧게 둡니다. 관제 화면이라 값이 늦게 보이면 안 됩니다. 0.5초마다 바뀌는 `state` 값(수심, 자세)에는 전환 효과를 넣지 않습니다.
 - `prefers-reduced-motion: reduce`이면 움직임을 없앱니다. `index.css`가 CSS 애니메이션 길이를 0에 가깝게 줄이고, JS로 시작하는 효과(테마 색 전환)는 코드에서 확인해 건너뜁니다.
 

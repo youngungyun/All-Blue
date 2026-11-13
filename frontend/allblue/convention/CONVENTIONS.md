@@ -473,11 +473,12 @@ export function formatKstDateTime(iso: string): string {
 | hover, 선택 색 변화         | CSS transition                      | `transition-colors duration-150`                                             |
 | 사이드바 접기·펼치기        | 폭 transition                       | `transition-[width] duration-200 ease-standard` + `overflow-hidden`          |
 | 메뉴 서랍, 대화상자, 팝오버 | Radix 상태 속성 + `@keyframes` 토큰 | `data-[state=open]:animate-drawer-in data-[state=closed]:animate-drawer-out` |
-| 테마 전환                   | 색 transition(바꾸는 200ms 동안만)  | `useApplyTheme`이 `<html data-theme-changing>`을 붙이고 `index.css`가 전환   |
 
 - 키프레임과 곡선은 `index.css`의 `@theme` 토큰(`--ease-standard`, `--animate-*`)으로 정의하고, 화면에서 시간·곡선을 임의 값으로 쓰지 않습니다.
 - Radix는 `data-state="closed"`가 된 뒤 애니메이션이 끝날 때까지 요소를 남겨 두므로, 닫힘 애니메이션도 CSS만으로 됩니다.
-- 테마 전환에 View Transitions API(`document.startViewTransition`)를 쓰지 않습니다. 화면 전체를 스냅숏하는 동안 카메라 영상이 하드웨어 오버레이에서 빠져 OS 영상 보정이 꺼진 색(물빠진 색)으로 잠깐 보입니다.
+- 테마 전환은 애니메이션 없이 바로 바꿉니다.
+  - View Transitions API(`document.startViewTransition`)는 화면 전체를 스냅숏하는 동안 카메라 영상이 하드웨어 오버레이에서 빠져 OS 영상 보정이 꺼진 색(물빠진 색)으로 잠깐 보입니다.
+  - 모든 요소(`*`)에 색 transition을 거는 방법은 요소가 많은 화면(통계의 히트맵·그래프)에서 매 프레임 스타일 계산과 다시 그리기가 일어나 렉이 걸립니다.
 
 ### 6-2. 지킬 것
 
