@@ -54,9 +54,10 @@ class Detector:
         device  : "0" (GPU) / "cpu". 생략하면 환경변수 DEVICE, 그것도 없으면 "0"
         """
         device = device or os.environ.get("DEVICE", "0")
-        half = half and device != "cpu"   # CPU 에서는 FP16 불가
         from ultralytics import YOLO
         p = Path(weights)
+        # CPU 에서는 FP16 불가. .engine/.onnx 는 정밀도가 빌드 때 고정되므로 .pt 일 때만 의미가 있다
+        half = half and device != "cpu" and p.suffix == ".pt"
         if not p.exists():
             raise FileNotFoundError(f"가중치 없음: {p}")
         self.model = YOLO(str(p), task="detect")
@@ -66,8 +67,10 @@ class Detector:
         self.detect(np.zeros((720, 1280, 3), dtype=np.uint8))
 
     def detect(self, frame_bgr: np.ndarray) -> List[Detection]:
+        # half 는 넘기기만 해도 ultralytics 8.4 가 매 프레임 deprecated 경고를 찍으므로 .pt + GPU 일 때만 전달
+        extra = {"half": True} if self.half else {}
         r = self.model.predict(frame_bgr, imgsz=self.imgsz, conf=self.conf, iou=self.iou, device=self.device,
-                               half=self.half, classes=self.classes, verbose=False)[0]
+                               classes=self.classes, verbose=False, **extra)[0]
         if r.boxes is None or len(r.boxes) == 0:
             return []
         xyxy = r.boxes.xyxy.cpu().numpy()
