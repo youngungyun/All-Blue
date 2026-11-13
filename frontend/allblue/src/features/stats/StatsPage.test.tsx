@@ -7,6 +7,7 @@ import { invalidateCollections } from "../../api/collections";
 import type { Species } from "../../api/collections";
 import { server } from "../../mocks/server";
 import { emitStreamNotice } from "../../realtime/streamNotices";
+import { useNotificationStore } from "../../stores/notificationStore";
 import { renderWithProviders } from "../../test/render";
 import { kstDateDaysAgo } from "../../lib/time";
 import StatsPage from "./StatsPage";
@@ -583,6 +584,33 @@ describe("StatsPage", () => {
           "2026-10-19 09:35:00에 수거한 불가사리의 수거 기록과 당시 이미지입니다.",
       }),
     ).toBeDefined();
+  });
+
+  it("확인하지 않은 새 수거 줄은 신규 표시를 붙이고 배경은 잠시 강조했다가 돌아오게 한다", async () => {
+    // given: 1523번만 헤더 알림에서 아직 확인하지 않았다.
+    useNotificationStore.getState().add({
+      id: 1523,
+      species: "starfish",
+      collectedAt: "2026-10-19T09:35:00.000+09:00",
+    });
+
+    // when
+    renderWithProviders(<StatsPage />, { route: "/" });
+    const newCell = (await screen.findByText("2026-10-19 09:35:00")).closest(
+      "td",
+    );
+    const oldCell = screen.getByText("2026-10-19 09:30:00").closest("td");
+
+    // then
+    // 배경은 계속 칠하지 않고, 칸마다 한 번만 도는 강조 애니메이션으로 준다(jsdom에는 애니메이션이 없어 클래스로 확인한다).
+    const newRow = newCell?.closest("tr");
+    expect(newRow?.className).not.toContain("bg-accent-subtle");
+    expect(newRow?.className).toContain("[&>td]:animate-highlight-fade");
+    expect(within(newCell as HTMLElement).getByText("신규")).toBeDefined();
+    expect(oldCell?.closest("tr")?.className).not.toContain(
+      "animate-highlight-fade",
+    );
+    expect(within(oldCell as HTMLElement).queryByText("신규")).toBeNull();
   });
 
   it("기록 줄을 누르면 상세가 열리고 닫기로 닫힌다", async () => {

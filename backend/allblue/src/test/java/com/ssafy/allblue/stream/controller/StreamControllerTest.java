@@ -37,6 +37,7 @@ import com.ssafy.allblue.common.domain.Species;
 import com.ssafy.allblue.config.JacksonConfig;
 import com.ssafy.allblue.config.properties.StreamProperties;
 import com.ssafy.allblue.connection.event.ConnectionStateChangedEvent;
+import com.ssafy.allblue.connection.event.HeartbeatReceivedEvent;
 import com.ssafy.allblue.robot.event.RobotStateSavedEvent;
 import com.ssafy.allblue.stream.StreamEventNames;
 import com.ssafy.allblue.stream.listener.StreamEventListener;
@@ -190,6 +191,23 @@ class StreamControllerTest {
 			event:collection
 			data:{"id":1523,"event_id":"%s","collected_at":"%s","species":"sea_urchin","depth_m":2.35}
 			""".formatted(eventId, NOW_KST));
+	}
+
+	@DisplayName("heartbeat를 받으면 받은 시각으로 heartbeat 이벤트를 보낸다.")
+	@Test
+	void sendsHeartbeatEvent() throws Exception {
+		// given
+		var response = connect();
+
+		// when
+		publisher.publishEvent(new HeartbeatReceivedEvent(NOW));
+
+		// then
+		awaitBodyContains(response, "event:heartbeat");
+		assertThat(body(response)).contains("""
+			event:heartbeat
+			data:{"received_at":"%s"}
+			""".formatted(NOW_KST));
 	}
 
 	@DisplayName("연결된 모든 브라우저에 같은 이벤트를 보낸다.")

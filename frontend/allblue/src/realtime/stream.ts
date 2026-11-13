@@ -12,6 +12,7 @@ import { showCollectionToast } from "./collectionToast";
 import { emitStreamNotice } from "./streamNotices";
 import {
   parseCollectionEvent,
+  parseHeartbeatEvent,
   parseConnectionEvent,
   parsePingEvent,
   parseStateEvent,
@@ -151,6 +152,9 @@ export function openStream({
       invalidateConnectionHistory(queryClient);
       emitStreamNotice({ type: "connection", event });
     });
+    listen("heartbeat", parseHeartbeatEvent, (event) =>
+      emitStreamNotice({ type: "heartbeat", event }),
+    );
     listen("collection", parseCollectionEvent, (event) => {
       invalidateCollections(queryClient);
       emitStreamNotice({ type: "collection", event });

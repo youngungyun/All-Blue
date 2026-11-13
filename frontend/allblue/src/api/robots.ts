@@ -54,8 +54,32 @@ export type RobotReplayResponse = {
 /** 로봇 상태 쿼리 key 팩토리 */
 export const robotKeys = {
   all: ["robots"] as const,
+  latest: () => [...robotKeys.all, "latest"] as const,
   replay: () => [...robotKeys.all, "replay"] as const,
 };
+
+/**
+ * 가장 최근에 저장된 로봇 상태를 가져온다.
+ *
+ * @throws {ApiError} 응답이 2xx가 아닐 때. 저장된 상태가 없으면 `NOT_FOUND`(404)
+ */
+export function fetchLatestRobotState(
+  signal?: AbortSignal,
+): Promise<RobotState> {
+  return apiGet<RobotState>("/api/robots/latest", signal);
+}
+
+/**
+ * 진입 시 보여 줄 로봇 상태 쿼리. 이후에는 SSE `state`가 store를 갱신하므로
+ * 오래됐다고 다시 부르지 않는다(`staleTime: Infinity`).
+ */
+export function useLatestRobotState() {
+  return useQuery({
+    queryKey: robotKeys.latest(),
+    queryFn: ({ signal }) => fetchLatestRobotState(signal),
+    staleTime: Infinity,
+  });
+}
 
 /**
  * 최근 1시간의 로봇 상태를 가져온다.

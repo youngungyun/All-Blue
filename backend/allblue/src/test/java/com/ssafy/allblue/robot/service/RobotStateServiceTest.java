@@ -2,6 +2,7 @@ package com.ssafy.allblue.robot.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
@@ -11,6 +12,7 @@ import static org.mockito.Mockito.never;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -23,6 +25,8 @@ import org.springframework.context.ApplicationEventPublisher;
 
 import com.ssafy.allblue.common.domain.Quaternion;
 import com.ssafy.allblue.common.domain.RcCommand;
+import com.ssafy.allblue.common.error.BusinessException;
+import com.ssafy.allblue.common.error.ErrorCode;
 import com.ssafy.allblue.robot.entity.RobotState;
 import com.ssafy.allblue.robot.event.RobotStateSavedEvent;
 import com.ssafy.allblue.robot.repository.RobotStateRepository;
@@ -209,6 +213,41 @@ class RobotStateServiceTest {
 			assertThat(samples.get(1).depthM()).isNull();
 			assertThat(samples.get(1).q()).isNull();
 			assertThat(samples.get(1).rc()).isEqualTo(RcCommand.STOP);
+		}
+	}
+
+	@Nested
+	@DisplayName("getLatest")
+	class GetLatest {
+
+		@DisplayName("가장 최근 상태를 측정 시각, 수심, 쿼터니언, rc 그대로 응답한다.")
+		@Test
+		void mapsLatestState() {
+			// given
+			given(repository.findTopByOrderByMeasuredAtDesc())
+				.willReturn(Optional.of(RobotState.of(NOW, QUATERNION, 2.35f, RcCommand.FORWARD)));
+
+			// when
+			var latest = service.getLatest();
+
+			// then
+			assertThat(latest.ts()).isEqualTo(NOW);
+			assertThat(latest.depthM()).isEqualTo(2.35f);
+			assertThat(latest.q()).isEqualTo(QUATERNION);
+			assertThat(latest.rc()).isEqualTo(RcCommand.FORWARD);
+		}
+
+		@DisplayName("저장된 상태가 없으면 NOT_FOUND 예외를 던진다.")
+		@Test
+		void throwsNotFoundWhenEmpty() {
+			// given
+			given(repository.findTopByOrderByMeasuredAtDesc()).willReturn(Optional.empty());
+
+			// when & then
+			assertThatThrownBy(() -> service.getLatest())
+				.isInstanceOf(BusinessException.class)
+				.extracting("errorCode")
+				.isEqualTo(ErrorCode.NOT_FOUND);
 		}
 	}
 }

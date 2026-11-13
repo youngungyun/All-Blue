@@ -13,6 +13,6 @@ describe("DashboardPage", () => {
     expect(await screen.findByRole("table")).toBeDefined();
     expect(
       screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
-    ).toEqual(["카메라 실시간 스트리밍", "현재 로봇 상태", "수거 요약"]);
+    ).toEqual(["카메라 실시간 스트리밍", "로봇 상태", "수거 요약"]);
   });
 });

@@ -59,6 +59,9 @@ if (typeof globalThis.ResizeObserver !== "function") {
   };
 }
 
+// jsdom은 canvas 그리기를 구현하지 않아 getContext가 "Not implemented" 오류를 남긴다. 그릴 수 없는 환경(null)으로 둔다.
+HTMLCanvasElement.prototype.getContext = () => null;
+
 // 핸들러가 없는 요청은 테스트 실패로 처리해 명세에 없는 호출을 바로 드러낸다.
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {
