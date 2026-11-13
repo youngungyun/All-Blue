@@ -6,6 +6,7 @@ import type {
   CollectionTrendResponse,
 } from "../api/collections";
 import type { MockSimulationResponse } from "../api/mockSimulation";
+import type { RobotState } from "../api/robots";
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL;
 
@@ -48,6 +49,14 @@ const connectionTimeline = {
       end: null,
     },
   ],
+};
+
+/** `GET /api/robots/latest` 백엔드 실제 응답 형태 */
+const latestRobotState: RobotState = {
+  ts: "2026-10-19T09:30:00.000+09:00",
+  depth_m: 1.8,
+  q: { w: 1, x: 0, y: 0, z: 0 },
+  rc: "stop",
 };
 
 /** `GET /api/robots/replay` 백엔드 실제 응답 형태(10초 간격 3건) */
@@ -192,6 +201,9 @@ export const handlers: AnyHandler[] = [
   ),
   http.get(`${baseUrl}/api/connections/timeline`, () =>
     HttpResponse.json(connectionTimeline),
+  ),
+  http.get(`${baseUrl}/api/robots/latest`, () =>
+    HttpResponse.json(latestRobotState),
   ),
   http.get(`${baseUrl}/api/robots/replay`, () =>
     HttpResponse.json(robotReplay),
