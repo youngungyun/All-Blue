@@ -1,0 +1,52 @@
+# Jetson Nano 에서:  cd jetson && cp .env.example .env (값 수정) && sudo docker compose up -d
+# 카메라 Pi 는 하단 카메라를 UDP 5000(robot 용) / 5001(원본, RELAY_BOTTOM_PORT=5001 일 때 relay-bottom 용), 정면 카메라를 5002(relay-front 용)로 보낸다 (pi/install_camstream.sh)
+# robot 은 하단 영상에 탐지 박스를 그려 UDP 5003 으로 보내고, relay-bottom 이 이를 robot-bottom 으로 중계한다
+services:
+  robot:
+    image: starfish-jetson:jp46
+    build:
+      context: ..
+      dockerfile: jetson/docker/Dockerfile
+    container_name: allblue-robot
+    runtime: nvidia
+    network_mode: host          # 파이 UDP 스트림 수신 + MCU TCP + 브로커 접속
+    env_file: .env
+    volumes:
+      - ./weights:/app/weights  # best.pt / best.engine
+      - ./calib:/app/calib      # cm3.npz, cm3_pose.npz
+    # MCU 를 USB 시리얼로 연결할 때만 주석 해제 (이더넷 tcp:// 면 불필요. 장치가 없으면 컨테이너가 안 뜬다)
+    # devices:
+    #   - /dev/ttyUSB0:/dev/ttyUSB0
+    restart: unless-stopped
+    command: ["python3", "app/main.py"]
+
+  # 파이 영상을 재인코딩 없이 EC2 미디어 서버(RTSP)로 중계. 송출 주소(MEDIA_RTSP_URL_*)는 .env
+  # compose 변수 치환(${...})은 실행 위치/버전에 따라 비어 들어가므로, env_file 로 받아 컨테이너 셸이 읽게 한다($$)
+  # 하단 카메라(카메라모듈3) → robot-bottom
+  # 기본은 robot 컨테이너(overlay.py)가 탐지 박스를 그려 보내는 UDP 5003. 원본으로 되돌리려면 .env 에 RELAY_BOTTOM_PORT=5001
+  relay-bottom:
+    image: linuxserver/ffmpeg:latest
+    container_name: allblue-relay-bottom
+    network_mode: host
+    env_file: .env
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        exec ffmpeg -hide_banner -loglevel warning -fflags nobuffer
+        -i "udp://@:$${RELAY_BOTTOM_PORT:-5003}?overrun_nonfatal=1&fifo_size=1000000"
+        -c copy -f rtsp -rtsp_transport tcp "$$MEDIA_RTSP_URL_BOTTOM"
+
+  # 정면 카메라(USB): UDP 5002 → robot-front
+  relay-front:
+    image: linuxserver/ffmpeg:latest
+    container_name: allblue-relay-front
+    network_mode: host
+    env_file: .env
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        exec ffmpeg -hide_banner -loglevel warning -fflags nobuffer
+        -i "udp://@:5002?overrun_nonfatal=1&fifo_size=1000000"
+        -c copy -f rtsp -rtsp_transport tcp "$$MEDIA_RTSP_URL_FRONT"

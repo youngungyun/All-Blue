@@ -20,3 +20,17 @@ desktop.ini
 
 ### Logs ###
 *.log
+
+### Jetson runtime (Git 제외) ###
+jetson/weights/
+jetson/calib/*.npz
+__pycache__/
+*.py[cod]
+
+### 로컬 학습/데이터 산출물 (대용량, Git 제외) ###
+/img/
+/ml/
+/runs/
+/weights/
+/frame.jpg
+*.pt

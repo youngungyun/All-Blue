@@ -1,0 +1,22 @@
+[Unit]
+Description=Camera Module 3 (bottom) -> Jetson UDP stream (5000: detector, 5001: media relay robot-bottom)
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+# JETSON_IP 는 /etc/camstream.env 에서 읽는다 (install_camstream.sh 가 만든다)
+EnvironmentFile=/etc/camstream.env
+# rpicam-vid 는 출력이 하나뿐이라 stdout 으로 뽑아 ffmpeg tee 로 두 포트에 복제한다. 재인코딩 없음(-c copy).
+# mpegts 로 감싸는 이유: 패킷 손실/중간 합류에 raw h264 보다 강하고 OpenCV, ffmpeg 둘 다 바로 읽는다.
+# 타임스탬프는 -framerate 30 기준으로 생성(+genpts). -use_wallclock_as_timestamps 는 파이프에서 한 번에 읽힌 프레임들이
+# 같은 시각을 받아 dts 가 증가하지 않게 되고, mpegts muxer 가 "Invalid argument" 로 죽으므로 쓰지 않는다.
+ExecStart=/bin/sh -c '/usr/bin/rpicam-vid -t 0 -n --width 1280 --height 720 --framerate 30 --autofocus-mode continuous --inline --intra 15 --codec h264 -o - \
+  | /usr/bin/ffmpeg -hide_banner -loglevel warning -fflags +genpts+nobuffer -f h264 -framerate 30 -i pipe:0 -c copy -map 0:v -f tee \
+    "[f=mpegts]udp://${JETSON_IP}:5000?pkt_size=1316|[f=mpegts]udp://${JETSON_IP}:5001?pkt_size=1316"'
+Restart=always
+RestartSec=1
+User=${CAM_USER}
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,22 @@
+[Unit]
+Description=USB front camera -> Jetson UDP stream (5002: media relay robot-front)
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+# JETSON_IP, FRONT_DEV, FRONT_SIZE, FRONT_FPS 는 /etc/camstream.env 에서 읽는다 (install_camstream.sh 가 만든다)
+EnvironmentFile=/etc/camstream.env
+# USB 카메라는 MJPEG 만 내보내므로 디코드 → yuv420p → Pi 4 HW 인코더(h264_v4l2m2m)로 H.264 재인코딩.
+# HW 인코더는 하단 카메라(rpicam-vid)와 나눠 쓴다 (720p30 + 720p15 는 Pi 4 인코더 한계 1080p30 안쪽).
+# -profile:v 66 = Baseline, -g = 키프레임 1초, dump_extra = 키프레임마다 SPS/PPS (중간 합류용, rpicam-vid --inline 과 같은 역할)
+ExecStart=/usr/bin/ffmpeg -hide_banner -loglevel warning \
+  -f v4l2 -input_format mjpeg -video_size ${FRONT_SIZE} -framerate ${FRONT_FPS} -i ${FRONT_DEV} \
+  -an -vf format=yuv420p -c:v h264_v4l2m2m -profile:v 66 -b:v 2M -g ${FRONT_FPS} -bsf:v dump_extra \
+  -f mpegts udp://${JETSON_IP}:5002?pkt_size=1316
+Restart=always
+RestartSec=2
+User=${CAM_USER}
+
+[Install]
+WantedBy=multi-user.target
