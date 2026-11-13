@@ -29,7 +29,7 @@ paths:
 - query key는 `src/api`의 key 팩토리 한곳에서 만듭니다(예: `collectionKeys.list(params)`). 문자열 배열을 여기저기서 직접 쓰지 않습니다.
 - "진입 시 한 번만 호출, 이후 SSE로 갱신"인 API(`/api/connections/current`, `/api/robots/state`)는 `refetchInterval`로 폴링하지 않습니다. SSE 이벤트로 캐시를 갱신합니다(`queryClient.setQueryData`).
 - 수거 기록 목록은 `useInfiniteQuery`로 `next_cursor`를 그대로 넘깁니다. 커서를 해석하지 않습니다. 정렬·필터가 바뀌면 key가 바뀌어 첫 페이지부터 다시 받게 합니다.
-- SSE `collection` 이벤트가 무효화할 쿼리(요약, 목록, 추이, 히트맵)는 한곳에 정의합니다.
+- SSE `collection` 이벤트가 무효화할 쿼리(요약, 목록, 추이, 히트맵)는 한곳에 정의합니다. 목록은 무효화 전에 이벤트를 캐시에 먼저 넣습니다(`insertCollectionIntoLists`, `realtime.md` 참고).
 
 ## MSW 핸들러
 

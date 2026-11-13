@@ -57,9 +57,9 @@ function SummaryBody({ summary }: { summary: CollectionSummaryResponse }) {
       </dl>
       <div className="flex min-w-0 flex-col gap-2">
         <h3 className="text-label font-bold text-fg">종별 수거량</h3>
-        <table className="w-full text-body desktop:h-full">
+        <table className="w-full text-body-lg desktop:h-full">
           <thead>
-            <tr className="border-b border-border text-label text-fg-muted">
+            <tr className="border-b border-border text-body text-fg-muted">
               <th scope="col" className="py-2 text-left font-medium">
                 종
               </th>
