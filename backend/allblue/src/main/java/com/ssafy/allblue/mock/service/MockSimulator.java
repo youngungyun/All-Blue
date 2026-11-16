@@ -136,7 +136,7 @@ public class MockSimulator {
 
 	private void state(Run target) {
 		var sample = target.motion.next();
-		robotStateService.record(clock.instant(), sample.depthM(), sample.q(), sample.rc());
+		robotStateService.record(clock.instant(), sample.depthM(), sample.angle(), sample.rc());
 		target.states.incrementAndGet();
 	}
 

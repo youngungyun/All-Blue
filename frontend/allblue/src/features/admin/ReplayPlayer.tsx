@@ -48,7 +48,7 @@ export default function ReplayPlayer({ samples }: ReplayPlayerProps) {
   return (
     <div ref={stageRef} className="flex flex-col gap-4">
       <AttitudeViewer
-        q={sample?.q ?? null}
+        angle={sample?.angle ?? null}
         emptyLabel={sample ? undefined : "데이터 없음"}
         className="h-72 desktop:h-96"
       >

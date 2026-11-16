@@ -55,7 +55,7 @@ const connectionTimeline = {
 const latestRobotState: RobotState = {
   ts: "2026-10-19T09:30:00.000+09:00",
   depth_m: 1.8,
-  q: { w: 1, x: 0, y: 0, z: 0 },
+  angle: { roll: 0, pitch: 0, yaw: 0 },
   rc: "stop",
 };
 
@@ -67,19 +67,19 @@ const robotReplay = {
     {
       ts: "2026-10-19T10:00:00.000+09:00",
       depth_m: 1.2,
-      q: { w: 1, x: 0, y: 0, z: 0 },
+      angle: { roll: 0, pitch: 0, yaw: 0 },
       rc: "forward",
     },
     {
       ts: "2026-10-19T10:00:10.000+09:00",
       depth_m: null,
-      q: null,
+      angle: null,
       rc: "no_signal",
     },
     {
       ts: "2026-10-19T10:00:20.000+09:00",
       depth_m: 3.5,
-      q: { w: 1, x: 0, y: 0, z: 0 },
+      angle: { roll: 0, pitch: 0, yaw: 0 },
       rc: "up",
     },
   ],

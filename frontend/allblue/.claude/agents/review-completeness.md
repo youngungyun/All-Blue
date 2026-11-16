@@ -22,7 +22,7 @@ Bash는 `git diff`, `git log`, `git show` 같은 읽기 명령에만 씁니다. 
   - SSE: `GET /api/stream`, 이벤트 이름 `state`·`connection`·`collection`·`ping`과 각 `data` 형식.
   - 오류 응답은 RFC 9457 `ProblemDetails`(`title`, `status`, `detail`)로 처리하는지.
   - MSW 핸들러 응답도 명세와 같은지(테스트가 틀린 명세로 통과하는 경우).
-- **null과 경계 값**: `depth_m`, `q`(쿼터니언 전체), 히트맵 `counts[]` 원소, `next_cursor`, `segments[].end`, 연결 상태 `unknown`이 null·예외 값일 때 화면이 깨지거나 `NaN`, `undefined`가 보이지 않는지.
+- **null과 경계 값**: `depth_m`, `angle`(roll·pitch·yaw 전체), 히트맵 `counts[]` 원소, `next_cursor`, `segments[].end`, 연결 상태 `unknown`이 null·예외 값일 때 화면이 깨지거나 `NaN`, `undefined`가 보이지 않는지.
 - **시간**: 명세의 시각은 ISO 8601 KST 오프셋(`+09:00`) 문자열입니다. `new Date("YYYY-MM-DD")`처럼 UTC로 해석되는 날짜 파싱, 브라우저 로컬 타임존에 의존한 표시, 측정 시각(`ts`, `collected_at`)과 수신 시각(`received_at`) 혼동이 없는지.
 - **화면 상태**: 모든 데이터 영역에 로딩·오류·빈 상태가 있는지. SSE가 끊겼을 때(`ping`이 끊김, `onerror`) 사용자에게 보이는지, 재연결 후 놓친 데이터를 REST로 다시 맞추는지. 영상 연결 실패 표시.
 - **환경 변수**: 새 `VITE_` 변수가 `.env.example`과 README 표에 함께 있는지, 코드가 값이 없을 때 조용히 `undefined`로 요청하지 않는지.

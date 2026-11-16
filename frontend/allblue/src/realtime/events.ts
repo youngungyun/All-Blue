@@ -3,7 +3,7 @@ import type { Species } from "../api/collections";
 import { toConnectionState } from "../api/connections";
 import type { ConnectionState } from "../api/connections";
 import { RC_COMMANDS } from "../api/robots";
-import type { Quaternion, RobotState } from "../api/robots";
+import type { Angle, RobotState } from "../api/robots";
 import { toEpochMs } from "../lib/time";
 
 /** SSE 이벤트 이름 */
@@ -52,17 +52,17 @@ export function parseStateEvent(data: unknown): RobotState | null {
   if (!isRecord(data)) {
     return null;
   }
-  const { ts, depth_m, q } = data;
+  const { ts, depth_m, angle } = data;
   const rc = RC_COMMANDS.find((command) => command === data.rc);
   if (
     !isTime(ts) ||
     !isNumberOrNull(depth_m) ||
-    !(q === null || isQuaternion(q)) ||
+    !(angle === null || isAngle(angle)) ||
     rc === undefined
   ) {
     return null;
   }
-  return { ts, depth_m, q, rc };
+  return { ts, depth_m, angle, rc };
 }
 
 /**
@@ -158,10 +158,10 @@ function isTime(value: unknown): value is string {
   return typeof value === "string" && !Number.isNaN(toEpochMs(value));
 }
 
-function isQuaternion(value: unknown): value is Quaternion {
+function isAngle(value: unknown): value is Angle {
   return (
     isRecord(value) &&
-    ["w", "x", "y", "z"].every((key) => {
+    ["roll", "pitch", "yaw"].every((key) => {
       const component = value[key];
       return typeof component === "number" && Number.isFinite(component);
     })

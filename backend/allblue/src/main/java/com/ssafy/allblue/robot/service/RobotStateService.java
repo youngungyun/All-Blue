@@ -8,7 +8,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.ssafy.allblue.common.domain.Quaternion;
+import com.ssafy.allblue.common.domain.Angle;
 import com.ssafy.allblue.common.domain.RcCommand;
 import com.ssafy.allblue.common.error.BusinessException;
 import com.ssafy.allblue.common.error.ErrorCode;
@@ -38,7 +38,7 @@ public class RobotStateService {
 	 * 보관 기간이 지난 상태는 버리고, 같은 측정 시간이 이미 있으면 저장하지 않는다.
 	 */
 	public void record(Instant measuredAt, Float depthM,
-		Quaternion quaternion, RcCommand rc) {
+		Angle angle, RcCommand rc) {
 
 		if (measuredAt.isBefore(getExpiredBefore())) {
 			log.atDebug()
@@ -47,11 +47,11 @@ public class RobotStateService {
 		}
 
 		int inserted;
-		if (quaternion == null) {
-			inserted = repository.insertIfAbsent(measuredAt, null, null, null, null, depthM, rc.name());
+		if (angle == null) {
+			inserted = repository.insertIfAbsent(measuredAt, null, null, null, depthM, rc.name());
 		} else {
-			inserted = repository.insertIfAbsent(measuredAt, quaternion.w(), quaternion.x(), quaternion.y(),
-				quaternion.z(), depthM, rc.name());
+			inserted = repository.insertIfAbsent(measuredAt, angle.roll(), angle.pitch(), angle.yaw(),
+				depthM, rc.name());
 		}
 		if (inserted == 0) {
 			log.atDebug()
@@ -59,7 +59,7 @@ public class RobotStateService {
 			return;
 		}
 		// 이벤트 발행
-		publisher.publishEvent(new RobotStateSavedEvent(measuredAt, depthM, quaternion, rc));
+		publisher.publishEvent(new RobotStateSavedEvent(measuredAt, depthM, angle, rc));
 	}
 
 	/**
@@ -103,7 +103,7 @@ public class RobotStateService {
 		return new RobotStateResponse.Sample(
 			state.getMeasuredAt(),
 			state.getDepthM(),
-			state.getQuaternion(),
+			state.getAngle(),
 			state.getRc()
 		);
 	}

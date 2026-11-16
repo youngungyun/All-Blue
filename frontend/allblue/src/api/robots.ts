@@ -20,8 +20,8 @@ export const RC_COMMANDS = [
  */
 export type RcCommand = (typeof RC_COMMANDS)[number];
 
-/** 로봇 자세 쿼터니언 */
-export type Quaternion = { w: number; x: number; y: number; z: number };
+/** 로봇 자세 각도(도). 각 값은 -180~180이다. */
+export type Angle = { roll: number; pitch: number; yaw: number };
 
 /**
  * 로봇 상태 한 건. SSE `state` 이벤트와 리플레이 샘플이 같은 모양이다.
@@ -33,8 +33,8 @@ export type RobotState = {
   ts: string;
   /** 수심(m). 센서 이상이면 null */
   depth_m: number | null;
-  /** 자세. 센서 이상이면 null */
-  q: Quaternion | null;
+  /** 자세 각도. 센서 이상이면 null */
+  angle: Angle | null;
   rc: RcCommand;
 };
 

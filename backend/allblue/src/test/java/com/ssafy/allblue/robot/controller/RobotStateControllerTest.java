@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.ssafy.allblue.common.domain.Quaternion;
+import com.ssafy.allblue.common.domain.Angle;
 import com.ssafy.allblue.common.domain.RcCommand;
 import com.ssafy.allblue.common.error.BusinessException;
 import com.ssafy.allblue.common.error.ErrorCode;
@@ -48,7 +48,7 @@ class RobotStateControllerTest {
 			given(service.getLatest()).willReturn(new RobotStateResponse.Sample(
 				Instant.parse("2026-10-19T00:35:00Z"),
 				2.35f,
-				new Quaternion(1f, 0f, 0f, 0f),
+				new Angle(0f, 0f, 90f),
 				RcCommand.FORWARD
 			));
 
@@ -57,7 +57,7 @@ class RobotStateControllerTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.ts").value("2026-10-19T09:35:00.000+09:00"))
 				.andExpect(jsonPath("$.depth_m").value(2.35))
-				.andExpect(jsonPath("$.q.w").value(1.0))
+				.andExpect(jsonPath("$.angle.yaw").value(90.0))
 				.andExpect(jsonPath("$.rc").value("forward"));
 		}
 

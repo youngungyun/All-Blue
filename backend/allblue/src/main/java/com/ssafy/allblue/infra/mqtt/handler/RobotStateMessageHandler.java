@@ -31,7 +31,7 @@ public class RobotStateMessageHandler implements MqttMessageHandler {
 				service.record(
 					Instant.ofEpochMilli(payload.ts()),
 					payload.depthM(),
-					payload.q(),
+					payload.angle(),
 					payload.rc()
 				)
 			);

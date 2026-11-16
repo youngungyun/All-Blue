@@ -1,11 +1,11 @@
 import type { CSSProperties } from "react";
-import type { Quaternion } from "../api/robots";
-import { quaternionToCssMatrix } from "../lib/attitude";
+import type { Angle } from "../api/robots";
+import { angleToCssMatrix } from "../lib/attitude";
 import { cn } from "../lib/cn";
 
 type CssRobotBoxProps = {
   /** 로봇 자세. null이면 회전 없이 흐리게 보여 준다. */
-  q: Quaternion | null;
+  angle: Angle | null;
 };
 
 /** 로봇 몸체 크기(px): 폭(로봇 y), 길이(로봇 x, 화면 세로), 높이(로봇 z) */
@@ -80,7 +80,7 @@ const FACES: { name: string; style: CSSProperties; className: string }[] = [
  * CSS 3D(`matrix3d`)로 돌리는 로봇 상자. 위에서 50° 비스듬히 본다. 전방이 화면 위쪽이다.
  * three.js 모델을 쓸 수 없거나(WebGL 없음, 모델 실패) 불러오는 동안 대신 보여 준다.
  */
-export default function CssRobotBox({ q }: CssRobotBoxProps) {
+export default function CssRobotBox({ angle }: CssRobotBoxProps) {
   return (
     <div
       className="absolute inset-0 grid place-items-center"
@@ -93,9 +93,9 @@ export default function CssRobotBox({ q }: CssRobotBoxProps) {
         style={{ transform: "rotateX(50deg)", transformStyle: "preserve-3d" }}
       >
         <div
-          className={cn("relative size-0", q === null && "opacity-40")}
+          className={cn("relative size-0", angle === null && "opacity-40")}
           style={{
-            transform: q === null ? "none" : quaternionToCssMatrix(q),
+            transform: angle === null ? "none" : angleToCssMatrix(angle),
             transformStyle: "preserve-3d",
           }}
         >
