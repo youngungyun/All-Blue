@@ -1,126 +1,72 @@
 import { describe, expect, it } from "vitest";
 import {
+  angleToCssMatrix,
   robotToThreeQuaternion,
-  quaternionToCssMatrix,
-  quaternionToEuler,
   screenRotation,
 } from "./attitude";
 
-/** 축 하나로 `degrees`만큼 돌리는 쿼터니언 */
-function aroundAxis(axis: "x" | "y" | "z", degrees: number) {
-  const half = (degrees * Math.PI) / 360;
-  return {
-    w: Math.cos(half),
-    x: axis === "x" ? Math.sin(half) : 0,
-    y: axis === "y" ? Math.sin(half) : 0,
-    z: axis === "z" ? Math.sin(half) : 0,
-  };
-}
+const LEVEL = { roll: 0, pitch: 0, yaw: 0 };
 
-function rounded(values: Record<string, number>) {
-  return Object.fromEntries(
-    Object.entries(values).map(([key, value]) => [
-      key,
-      Math.round(value * 1000) / 1000 + 0,
-    ]),
+/** 화면 좌표계 벡터를 행렬로 돌리고 정수로 반올림한다. */
+function rotate(m: number[][], vector: number[]) {
+  return m.map(
+    (row) =>
+      Math.round(row.reduce((sum, value, i) => sum + value * vector[i], 0)) + 0,
   );
 }
 
-describe("quaternionToEuler", () => {
-  it("회전이 없으면 roll·pitch·yaw가 모두 0이다", () => {
-    // given
-    const q = { w: 1, x: 0, y: 0, z: 0 };
-
-    // when
-    const euler = quaternionToEuler(q);
-
-    // then
-    expect(rounded(euler)).toEqual({ roll: 0, pitch: 0, yaw: 0 });
-  });
-
-  it.each([
-    ["x", 30, { roll: 30, pitch: 0, yaw: 0 }],
-    ["y", 20, { roll: 0, pitch: 20, yaw: 0 }],
-    ["z", 90, { roll: 0, pitch: 0, yaw: 90 }],
-  ] as const)(
-    "%s축으로 %d° 돌리면 그 각도만 바뀐다",
-    (axis, degrees, expected) => {
-      // given
-      const q = aroundAxis(axis, degrees);
-
-      // when
-      const euler = quaternionToEuler(q);
-
-      // then
-      expect(rounded(euler)).toEqual(expected);
-    },
-  );
-
-  it("짐벌락 근처에서도 pitch가 ±90을 넘지 않는다", () => {
-    // given
-    const q = aroundAxis("y", 90);
-
-    // when
-    const euler = quaternionToEuler(q);
-
-    // then
-    expect(rounded(euler).pitch).toBe(90);
-  });
-
-  it("길이가 1이 아닌 센서 값도 정규화해서 계산한다", () => {
-    // given
-    const q = {
-      w: 2 * Math.cos(Math.PI / 4),
-      x: 0,
-      y: 0,
-      z: 2 * Math.sin(Math.PI / 4),
-    };
-
-    // when
-    const euler = quaternionToEuler(q);
-
-    // then
-    expect(rounded(euler).yaw).toBe(90);
-  });
-
-  it("길이가 0이면 회전 없음으로 본다", () => {
-    // given
-    const q = { w: 0, x: 0, y: 0, z: 0 };
-
-    // when
-    const euler = quaternionToEuler(q);
-
-    // then
-    expect(rounded(euler)).toEqual({ roll: 0, pitch: 0, yaw: 0 });
-  });
-});
+function fixed(values: number[]) {
+  return values.map((value) => Number(value.toFixed(6)) + 0);
+}
 
 describe("screenRotation", () => {
   it("왼쪽으로 90° 돌면(yaw +90) 화면 위를 보던 전방이 화면 왼쪽을 본다", () => {
     // given
-    const m = screenRotation(aroundAxis("z", 90));
-    const forwardOnScreen = [0, -1, 0];
+    const m = screenRotation({ roll: 0, pitch: 0, yaw: 90 });
 
     // when
-    const turned = m.map(
-      (row) =>
-        Math.round(
-          row.reduce((sum, value, i) => sum + value * forwardOnScreen[i], 0),
-        ) + 0,
-    );
+    const forward = rotate(m, [0, -1, 0]);
 
     // then
-    expect(turned).toEqual([-1, 0, 0]);
+    expect(forward).toEqual([-1, 0, 0]);
+  });
+
+  it("yaw 180과 -180은 같은 자세다", () => {
+    // when
+    const plus = screenRotation({ roll: 0, pitch: 0, yaw: 180 });
+    const minus = screenRotation({ roll: 0, pitch: 0, yaw: -180 });
+
+    // then
+    expect(plus.map(fixed)).toEqual(minus.map(fixed));
+  });
+
+  it("머리를 숙이면(pitch +90) 전방이 바닥(보는 사람 반대쪽)을 본다", () => {
+    // given
+    const m = screenRotation({ roll: 0, pitch: 90, yaw: 0 });
+
+    // when
+    const forward = rotate(m, [0, -1, 0]);
+
+    // then
+    expect(forward).toEqual([0, 0, -1]);
+  });
+
+  it("오른쪽으로 기울면(roll +90) 위쪽 면이 화면 오른쪽을 본다", () => {
+    // given
+    const m = screenRotation({ roll: 90, pitch: 0, yaw: 0 });
+
+    // when
+    const up = rotate(m, [0, 0, 1]);
+
+    // then
+    expect(up).toEqual([1, 0, 0]);
   });
 });
 
-describe("quaternionToCssMatrix", () => {
+describe("angleToCssMatrix", () => {
   it("회전이 없으면 단위 행렬이다", () => {
-    // given
-    const q = { w: 1, x: 0, y: 0, z: 0 };
-
     // when
-    const matrix = quaternionToCssMatrix(q);
+    const matrix = angleToCssMatrix(LEVEL);
 
     // then
     expect(matrix).toBe(
@@ -132,35 +78,24 @@ describe("quaternionToCssMatrix", () => {
 describe("robotToThreeQuaternion", () => {
   it("로봇 z(위) 회전은 three.js y 회전으로, y(왼쪽) 회전은 three.js -z 회전으로 옮긴다", () => {
     // given
-    const half = Math.SQRT1_2;
-    const yawLeft90 = { w: half, x: 0, y: 0, z: half };
-    const pitch90 = { w: half, x: 0, y: half, z: 0 };
+    const half = Number(Math.SQRT1_2.toFixed(6));
 
     // when
-    const yaw = robotToThreeQuaternion(yawLeft90);
-    const pitch = robotToThreeQuaternion(pitch90);
+    const yaw = robotToThreeQuaternion({ roll: 0, pitch: 0, yaw: 90 });
+    const pitch = robotToThreeQuaternion({ roll: 0, pitch: 90, yaw: 0 });
+    const roll = robotToThreeQuaternion({ roll: 90, pitch: 0, yaw: 0 });
 
     // then
-    expect(yaw.map((value) => Number(value.toFixed(6)))).toEqual([
-      0,
-      Number(half.toFixed(6)),
-      0,
-      Number(half.toFixed(6)),
-    ]);
-    expect(pitch.map((value) => Number(value.toFixed(6)))).toEqual([
-      0,
-      0,
-      -Number(half.toFixed(6)),
-      Number(half.toFixed(6)),
-    ]);
+    expect(fixed(yaw)).toEqual([0, half, 0, half]);
+    expect(fixed(pitch)).toEqual([0, 0, -half, half]);
+    expect(fixed(roll)).toEqual([half, 0, 0, half]);
   });
 
-  it("길이가 1이 아니어도 정규화하고, 회전 없음은 그대로 둔다", () => {
-    // given
+  it("각도가 모두 0이면 회전 없음이다", () => {
     // when
+    const quaternion = robotToThreeQuaternion(LEVEL);
+
     // then
-    expect(robotToThreeQuaternion({ w: 2, x: 0, y: 0, z: 0 })).toEqual([
-      0, 0, -0, 1,
-    ]);
+    expect(fixed(quaternion)).toEqual([0, 0, 0, 1]);
   });
 });

@@ -216,7 +216,7 @@ describe("MockAdminPage", () => {
       useRobotStateStore.getState().receive({
         ts: "2026-10-19T09:35:00.000+09:00",
         depth_m: null,
-        q: null,
+        angle: null,
         rc: "forward",
       });
       emitStreamNotice({

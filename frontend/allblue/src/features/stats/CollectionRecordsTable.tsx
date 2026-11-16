@@ -4,6 +4,7 @@ import { cn } from "../../lib/cn";
 import { formatDepth } from "../../lib/format";
 import { SPECIES_LABEL } from "../../lib/labels";
 import { formatKstSeconds } from "../../lib/time";
+import { useStreamNoticeKeys } from "../../realtime/useStreamNoticeKeys";
 import { useNotificationStore } from "../../stores/notificationStore";
 
 type CollectionRecordsTableProps = {
@@ -15,7 +16,9 @@ type CollectionRecordsTableProps = {
 
 /**
  * 수거 기록 한 페이지의 표. 줄 어디를 눌러도 그 기록의 상세가 열린다.
- * 헤더 알림에서 아직 확인하지 않은 기록에는 "신규"를 붙이고(확인할 때까지), 줄은 잠시 강조했다가 원래 배경으로 돌린다.
+ * 헤더 알림에서 아직 확인하지 않은 기록에는 "신규"를 붙인다(확인할 때까지).
+ * 줄 배경 강조는 이 화면을 보는 동안 SSE로 받은 수거에만 한 번 준다. 확인하지 않았더라도 들어오기 전에 생긴 기록은
+ * 화면에 들어올 때마다 다시 강조하지 않는다.
  */
 export default function CollectionRecordsTable({
   items,
@@ -30,6 +33,9 @@ export default function CollectionRecordsTable({
           .map((notification) => notification.id),
       ),
     [notifications],
+  );
+  const receivedIds = useStreamNoticeKeys((notice) =>
+    notice.type === "collection" ? notice.event.id : null,
   );
 
   return (
@@ -57,9 +63,9 @@ export default function CollectionRecordsTable({
                 key={item.id}
                 className={cn(
                   "border-b border-border transition-colors duration-150 hover:bg-surface-muted active:bg-border",
-                  // 아직 확인하지 않은 새 수거는 강조색으로 나타났다가 잠시 뒤 원래 배경으로 돌아온다(길이는 `index.css` 토큰).
+                  // 보는 중에 들어온 수거는 강조색으로 나타났다가 잠시 뒤 원래 배경으로 돌아온다(길이는 `index.css` 토큰).
                   // 애니메이션이 끝난 배경(forwards)이 줄의 hover 색을 덮지 않도록 줄이 아니라 칸에 건다.
-                  isNew && "[&>td]:animate-highlight-fade",
+                  receivedIds.has(item.id) && "[&>td]:animate-highlight-fade",
                 )}
               >
                 {/*

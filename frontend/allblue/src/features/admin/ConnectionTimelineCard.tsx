@@ -8,6 +8,7 @@ import QueryBoundary from "../../components/QueryBoundary";
 import Skeleton from "../../components/Skeleton";
 import { connectionRuns, segmentBars } from "../../lib/connectionTimeline";
 import { toEpochMs } from "../../lib/time";
+import { useStreamNoticeKeys } from "../../realtime/useStreamNoticeKeys";
 import ConnectionHistoryTable from "./ConnectionHistoryTable";
 import ConnectionTimelineDialog from "./ConnectionTimelineDialog";
 import TimelineBar from "./TimelineBar";
@@ -61,11 +62,14 @@ function TimelineBody({
   const [expanded, setExpanded] = useState(false);
   const bars = segmentBars(timeline);
   const runs = connectionRuns(timeline);
-  // 처음 그릴 때 가장 늦게 시작한 구간. 이보다 뒤에 시작한 구간은 이 화면을 보는 동안 새로 생긴 것이다.
+  // 이 화면을 보는 동안 SSE로 받은 상태 변경 시각. 가장 이른 것부터 뒤에 시작한 구간이 보는 중에 새로 생긴 것이다.
+  // 처음 그린 데이터를 기준으로 삼으면, 캐시의 오래된 데이터를 먼저 그린 뒤 다시 받은 구간(들어오기 전에 생긴 것)까지 강조된다.
   // 맨 앞 구간은 창이 밀리며 시작 시각이 바뀌므로, id가 아니라 시각으로 비교한다.
-  const [initialLatestStart] = useState(() =>
-    Math.max(...runs.map((run) => toEpochMs(run.start)), 0),
+  const receivedChanges = useStreamNoticeKeys((notice) =>
+    notice.type === "connection" ? toEpochMs(notice.event.changed_at) : null,
   );
+  const liveSinceMs =
+    receivedChanges.size === 0 ? null : Math.min(...receivedChanges);
   const startMs = toEpochMs(timeline.window_start);
   const endMs = toEpochMs(timeline.window_end);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -117,7 +121,7 @@ function TimelineBody({
       ) : (
         <ConnectionHistoryTable
           runs={runs}
-          initialLatestStart={initialLatestStart}
+          liveSinceMs={liveSinceMs}
           receivedAtMs={receivedAtMs}
         />
       )}

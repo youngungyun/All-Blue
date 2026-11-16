@@ -11,73 +11,70 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import com.ssafy.allblue.common.domain.Quaternion;
+import com.ssafy.allblue.common.domain.Angle;
 import com.ssafy.allblue.common.domain.RcCommand;
 
 class RobotStateTest {
 
 	static final Instant MEASURED_AT = Instant.parse("2026-10-19T00:35:00Z");
-	static final Quaternion QUATERNION = new Quaternion(0.9987f, 0.0123f, -0.0241f, 0.0432f);
+	static final Angle ANGLE = new Angle(1.25f, -2.8f, 92.1f);
 
-	@DisplayName("쿼터니언을 넣으면 네 값이 그대로 저장되고 같은 쿼터니언으로 돌려준다.")
+	@DisplayName("각도를 넣으면 세 값이 그대로 저장되고 같은 각도로 돌려준다.")
 	@Test
-	void keepsQuaternionValues() {
+	void keepsAngleValues() {
 		// when
-		var state = RobotState.of(MEASURED_AT, QUATERNION, 2.35f, RcCommand.FORWARD);
+		var state = RobotState.of(MEASURED_AT, ANGLE, 2.35f, RcCommand.FORWARD);
 
 		// then
 		assertThat(state.getMeasuredAt()).isEqualTo(MEASURED_AT);
-		assertThat(state.getQw()).isEqualTo(0.9987f);
-		assertThat(state.getQx()).isEqualTo(0.0123f);
-		assertThat(state.getQy()).isEqualTo(-0.0241f);
-		assertThat(state.getQz()).isEqualTo(0.0432f);
+		assertThat(state.getRoll()).isEqualTo(1.25f);
+		assertThat(state.getPitch()).isEqualTo(-2.8f);
+		assertThat(state.getYaw()).isEqualTo(92.1f);
 		assertThat(state.getDepthM()).isEqualTo(2.35f);
 		assertThat(state.getRc()).isEqualTo(RcCommand.FORWARD);
-		assertThat(state.getQuaternion()).isEqualTo(QUATERNION);
+		assertThat(state.getAngle()).isEqualTo(ANGLE);
 	}
 
-	@DisplayName("쿼터니언이 null이면 네 값이 모두 null이고 쿼터니언도 null이다.")
+	@DisplayName("각도가 null이면 세 값이 모두 null이고 각도도 null이다.")
 	@Test
-	void storesNullQuaternion() {
+	void storesNullAngle() {
 		// when
 		var state = RobotState.of(MEASURED_AT, null, null, RcCommand.STOP);
 
 		// then
-		assertThat(state.getQw()).isNull();
-		assertThat(state.getQx()).isNull();
-		assertThat(state.getQy()).isNull();
-		assertThat(state.getQz()).isNull();
+		assertThat(state.getRoll()).isNull();
+		assertThat(state.getPitch()).isNull();
+		assertThat(state.getYaw()).isNull();
 		assertThat(state.getDepthM()).isNull();
-		assertThat(state.getQuaternion()).isNull();
+		assertThat(state.getAngle()).isNull();
 	}
 
-	static Stream<Quaternion> partialQuaternions() {
+	static Stream<Angle> partialAngles() {
 		return Stream.of(
-			new Quaternion(null, 0f, 0f, 0f),
-			new Quaternion(1f, null, 0f, 0f),
-			new Quaternion(1f, 0f, null, 0f),
-			new Quaternion(1f, 0f, 0f, null)
+			new Angle(null, 0f, 0f),
+			new Angle(0f, null, 0f),
+			new Angle(0f, 0f, null)
 		);
 	}
 
-	@DisplayName("쿼터니언 값이 하나라도 null이면 쿼터니언을 null로 돌려준다.")
+	@DisplayName("각도 값이 하나라도 null이면 각도를 null로 돌려준다.")
 	@ParameterizedTest
-	@MethodSource("partialQuaternions")
-	void returnsNullWhenAnyComponentMissing(Quaternion partial) {
+	@MethodSource("partialAngles")
+	void returnsNullWhenAnyComponentMissing(Angle partial) {
 		// given
 		var state = RobotState.of(MEASURED_AT, partial, 2.35f, RcCommand.STOP);
 
 		// when
-		var quaternion = state.getQuaternion();
+		var angle = state.getAngle();
 
 		// then
-		assertThat(quaternion).isNull();
+		assertThat(angle).isNull();
 	}
 
 	@DisplayName("측정 시각이 없으면 만들지 않는다.")
 	@Test
 	void rejectsNullMeasuredAt() {
-		assertThatThrownBy(() -> RobotState.of(null, QUATERNION, 2.35f, RcCommand.STOP))
+		assertThatThrownBy(() -> RobotState.of(null, ANGLE, 2.35f, RcCommand.STOP))
 			.isInstanceOf(NullPointerException.class);
 	}
 }

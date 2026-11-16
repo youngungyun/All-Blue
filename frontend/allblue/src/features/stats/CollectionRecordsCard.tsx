@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { CheckCheck, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import Card from "../../components/Card";
 import EmptyState from "../../components/EmptyState";
 import QueryBoundary from "../../components/QueryBoundary";
@@ -8,7 +8,10 @@ import SegmentedControl from "../../components/ui/SegmentedControl";
 import { cn } from "../../lib/cn";
 import { collectionExportUrl } from "../../api/collections";
 import { formatKstDate, kstDateToDate, kstToday } from "../../lib/time";
-import { useNotificationStore } from "../../stores/notificationStore";
+import {
+  selectUnreadCount,
+  useNotificationStore,
+} from "../../stores/notificationStore";
 import CollectionExportLink from "./CollectionExportLink";
 import CollectionRecordsTable from "./CollectionRecordsTable";
 import LiveSyncIndicator from "./LiveSyncIndicator";
@@ -33,6 +36,7 @@ const PAGER_BUTTON_CLASS =
  * - "오늘·1주·1달"은 오늘(KST)까지의 기간을 한 번에 고른다.
  * - 이전/다음은 커서 페이지를 앞뒤로 오간다. 이미 받은 페이지는 다시 부르지 않는다.
  * - 새 수거는 SSE가 쿼리를 무효화해 다시 받고, 헤더 알림에서 아직 확인하지 않은 기록에는 "신규"를 붙인다.
+ * - "모두 확인"은 헤더 알림을 전부 확인한 것으로 바꿔 "신규" 표시를 한 번에 지운다.
  */
 export default function CollectionRecordsCard({
   className,
@@ -40,6 +44,8 @@ export default function CollectionRecordsCard({
   const [filters, setFilters] = useRecordsFilters();
   const [, setCollection] = useCollectionParam();
   const markRead = useNotificationStore((state) => state.markRead);
+  const markAllRead = useNotificationStore((state) => state.markAllRead);
+  const unread = useNotificationStore(selectUnreadCount);
   const onFiltersChange = (next: Partial<RecordsFilters>) =>
     void setFilters(next);
   const onOpen = (id: number) => {
@@ -106,6 +112,16 @@ export default function CollectionRecordsCard({
         >
           <RotateCcw className="size-4" aria-hidden="true" />
           초기화
+        </button>
+        {/* 헤더 알림의 "전부 확인"과 같다. 확인하지 않은 수거가 없으면 누를 수 없다. */}
+        <button
+          type="button"
+          onClick={markAllRead}
+          disabled={unread === 0}
+          className="inline-flex h-(--layout-control-height) items-center gap-2 rounded-control border border-border px-3 text-body text-fg-muted transition-colors duration-150 hover:text-fg disabled:cursor-not-allowed disabled:text-fg-disabled disabled:hover:text-fg-disabled"
+        >
+          <CheckCheck className="size-4" aria-hidden="true" />
+          모두 확인
         </button>
         <CollectionExportLink
           href={collectionExportUrl(params)}

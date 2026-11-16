@@ -1,10 +1,19 @@
+import { QueryClient } from "@tanstack/react-query";
+import type { InfiniteData } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
 import { server } from "../mocks/server";
 import {
   collectionExportUrl,
+  collectionKeys,
   fetchCollections,
+  insertCollectionIntoLists,
   toSpecies,
+} from "./collections";
+import type {
+  Collection,
+  CollectionListParams,
+  CollectionListResponse,
 } from "./collections";
 
 const LIST_URL = `${import.meta.env.VITE_API_BASE_URL}/api/collections`;
@@ -101,5 +110,118 @@ describe("collectionExportUrl", () => {
 
     // then
     expect(url.search).toBe("?order=DESC");
+  });
+});
+
+describe("insertCollectionIntoLists", () => {
+  /** 목록 한 줄 */
+  function row(id: number, collectedAt: string): Collection {
+    return {
+      id,
+      event_id: `e${id}`,
+      collected_at: collectedAt,
+      species: "starfish",
+      depth_m: 1,
+    };
+  }
+
+  /** 첫 페이지에 10:00 기록 하나, 둘째 페이지에 09:00 기록 하나가 있는 캐시 */
+  function cached(queryClient: QueryClient, params: CollectionListParams) {
+    queryClient.setQueryData<InfiniteData<CollectionListResponse>>(
+      collectionKeys.list(params),
+      {
+        pages: [
+          {
+            items: [row(2, "2026-10-19T10:00:00.000+09:00")],
+            next_cursor: "c1",
+          },
+          {
+            items: [row(1, "2026-10-19T09:00:00.000+09:00")],
+            next_cursor: null,
+          },
+        ],
+        pageParams: [null, "c1"],
+      },
+    );
+  }
+
+  /** 각 페이지의 id */
+  function ids(queryClient: QueryClient, params: CollectionListParams) {
+    return queryClient
+      .getQueryData<InfiniteData<CollectionListResponse>>(
+        collectionKeys.list(params),
+      )
+      ?.pages.map((page) => page.items.map((item) => item.id));
+  }
+
+  const NEW = row(3, "2026-10-19T10:30:00.000+09:00");
+
+  it("최신순 목록의 첫 페이지 맨 앞에 넣고 다른 페이지와 커서는 그대로 둔다", () => {
+    // given
+    const queryClient = new QueryClient();
+    cached(queryClient, { order: "desc" });
+
+    // when
+    insertCollectionIntoLists(queryClient, NEW);
+
+    // then
+    expect(ids(queryClient, { order: "desc" })).toEqual([[3, 2], [1]]);
+    expect(
+      queryClient.getQueryData<InfiniteData<CollectionListResponse>>(
+        collectionKeys.list({ order: "desc" }),
+      )?.pageParams,
+    ).toEqual([null, "c1"]);
+  });
+
+  it("오래된순이거나 종·기간 조건에 맞지 않는 목록에는 넣지 않는다", () => {
+    // given
+    const queryClient = new QueryClient();
+    const asc: CollectionListParams = { order: "asc" };
+    const urchin: CollectionListParams = {
+      order: "desc",
+      species: "sea_urchin",
+    };
+    const past: CollectionListParams = {
+      order: "desc",
+      from: "2026-10-18T00:00:00.000+09:00",
+      to: "2026-10-19T00:00:00.000+09:00",
+    };
+    const today: CollectionListParams = {
+      order: "desc",
+      species: "starfish",
+      from: "2026-10-19T00:00:00.000+09:00",
+      to: "2026-10-20T00:00:00.000+09:00",
+    };
+    for (const params of [asc, urchin, past, today]) {
+      cached(queryClient, params);
+    }
+
+    // when
+    insertCollectionIntoLists(queryClient, NEW);
+
+    // then
+    expect(ids(queryClient, asc)).toEqual([[2], [1]]);
+    expect(ids(queryClient, urchin)).toEqual([[2], [1]]);
+    expect(ids(queryClient, past)).toEqual([[2], [1]]);
+    expect(ids(queryClient, today)).toEqual([[3, 2], [1]]);
+  });
+
+  it("이미 있는 id이거나 첫 줄보다 이른 시각이면 넣지 않는다", () => {
+    // given
+    const queryClient = new QueryClient();
+    cached(queryClient, { order: "desc" });
+
+    // when
+    insertCollectionIntoLists(
+      queryClient,
+      row(1, "2026-10-19T10:30:00.000+09:00"),
+    );
+    insertCollectionIntoLists(
+      queryClient,
+      row(4, "2026-10-19T09:30:00.000+09:00"),
+    );
+
+    // then
+    expect(ids(queryClient, { order: "desc" })).toEqual([[2], [1]]);
   });
 });

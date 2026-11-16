@@ -10,7 +10,7 @@ import RobotStateCard from "./RobotStateCard";
 const STATE: RobotState = {
   ts: "2026-10-19T09:35:00.000+09:00",
   depth_m: 2.35,
-  q: { w: Math.cos(Math.PI / 4), x: 0, y: 0, z: Math.sin(Math.PI / 4) },
+  angle: { roll: 0, pitch: 0, yaw: 90 },
   rc: "forward",
 };
 
@@ -20,7 +20,7 @@ const latestUrl = `${import.meta.env.VITE_API_BASE_URL}/api/robots/latest`;
 const STORED: RobotState = {
   ts: "2026-10-19T09:30:00.000+09:00",
   depth_m: 1.8,
-  q: { w: 1, x: 0, y: 0, z: 0 },
+  angle: { roll: 0, pitch: 0, yaw: 0 },
   rc: "stop",
 };
 
@@ -157,7 +157,7 @@ describe("RobotStateCard", () => {
     expect(screen.getByRole("list", { name: "RC 명령" })).toBeDefined();
   });
 
-  it("쿼터니언으로 계산한 roll·pitch·yaw를 보여 준다", () => {
+  it("받은 roll·pitch·yaw 각도를 그대로 보여 준다", () => {
     // given
     renderWithProviders(<RobotStateCard />);
 
@@ -175,7 +175,7 @@ describe("RobotStateCard", () => {
     renderWithProviders(<RobotStateCard />);
 
     // when
-    act(() => useRobotStateStore.getState().receive({ ...STATE, q: null }));
+    act(() => useRobotStateStore.getState().receive({ ...STATE, angle: null }));
 
     // then
     expect(angle("roll")).toBe("-");
@@ -207,6 +207,7 @@ describe("RobotStateCard", () => {
     act(() => useRobotStateStore.getState().receive({ ...STATE, rc: "up" }));
 
     // then
+    expect(screen.getByRole("heading", { name: "RC 명령" })).toBeDefined();
     const chips = within(screen.getByRole("list", { name: "RC 명령" }))
       .getAllByRole("listitem")
       .map((chip) => [chip.textContent, chip.getAttribute("aria-current")]);

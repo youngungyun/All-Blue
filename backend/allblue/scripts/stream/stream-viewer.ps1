@@ -3,7 +3,7 @@
 #
 # 출력 예
 #   [connected] retry=3000ms
-#   09:35:00.500  state        depth_m=2.35  rc=forward  q=(0.9987, 0.0123, -0.0241, 0.0432)
+#   09:35:00.500  state        depth_m=2.35  rc=forward  angle=(1.25, -2.80, 92.10)
 #   09:35:01.000  connection   disconnected
 #   09:35:05.000  collection   #1523 sea_urchin depth_m=2.35 event_id=b7f1c2e0-...
 #   09:35:06.000  ping                                   (-Ping일 때만)
@@ -57,12 +57,12 @@ function Show-Event([string]$Name, [string]$Data) {
 			}
 		}
 		'state' {
-			$w = Get-Field $Data 'w'
-			$q = if ($w -eq '') { 'null' } else {
-				'({0}, {1}, {2}, {3})' -f $w, (Get-Field $Data 'x'), (Get-Field $Data 'y'), (Get-Field $Data 'z')
+			$roll = Get-Field $Data 'roll'
+			$angle = if ($roll -eq '') { 'null' } else {
+				'({0}, {1}, {2})' -f $roll, (Get-Field $Data 'pitch'), (Get-Field $Data 'yaw')
 			}
 			Write-Label (Get-Clock (Get-Field $Data 'ts')) 'state' 'Cyan'
-			Write-Host ('depth_m={0}  rc={1}  q={2}' -f (Get-Field $Data 'depth_m'), (Get-Field $Data 'rc'), $q)
+			Write-Host ('depth_m={0}  rc={1}  angle={2}' -f (Get-Field $Data 'depth_m'), (Get-Field $Data 'rc'), $angle)
 		}
 		'connection' {
 			$state = Get-Field $Data 'state'

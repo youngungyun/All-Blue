@@ -69,7 +69,7 @@ src/
 - 데이터 경로: 진입 시 REST로 현재 값을 한 번 받고, 이후에는 SSE(`/api/stream`)의 `state`(0.5초), `connection`, `collection`, `ping`(2초) 이벤트로 갱신합니다. 같은 데이터를 폴링하지 않습니다.
 - 시각은 서버가 ISO 8601 KST 오프셋(`+09:00`) 문자열로 줍니다. 표시도 KST 기준입니다. `"YYYY-MM-DD"`만 있는 날짜(`days[].date`, `rows[].date`)를 `new Date()`로 파싱하면 UTC 자정이 되므로 문자열 그대로 다룹니다.
 - 날짜 포맷과 계산은 `src/lib/time.ts`에서 date-fns와 `@date-fns/tz`의 `TZDate`(`Asia/Seoul`)로만 합니다. date-fns 기본 함수는 브라우저 시간대를 쓰므로 컴포넌트에서 직접 부르지 않습니다. 서버 시각이 KST여도 `Date`로 바꾸면 시간대가 사라지고, 헤더 현재 시각·기간 경계(`from`/`to`)·날짜 선택기는 브라우저가 만드는 시각이라 KST 변환이 필요합니다(convention 4-2절).
-- null이 정상인 값: `depth_m`, 쿼터니언 `q`(센서 이상), 히트맵 `counts[]`(아직 지나지 않은 시간대), `next_cursor`(마지막 페이지), 타임라인 `segments[].end`(진행 중).
+- null이 정상인 값: `depth_m`, 자세 각도 `angle`(센서 이상, roll·pitch·yaw 3개가 함께 null), 히트맵 `counts[]`(아직 지나지 않은 시간대), `next_cursor`(마지막 페이지), 타임라인 `segments[].end`(진행 중).
 - 연결 상태: `normal`, `delayed`, `disconnected`, 타임라인에만 `unknown`. 로봇 연결 상태(`connection` 이벤트)와 대시보드-서버 연결 상태(SSE `ping`)는 다른 것입니다.
 - 수거 종: `starfish`(불가사리), `sea_urchin`(성게).
 - 오류 응답은 RFC 9457 `ProblemDetails`입니다.

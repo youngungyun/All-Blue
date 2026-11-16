@@ -31,7 +31,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.ssafy.allblue.collection.event.CollectionSavedEvent;
 import com.ssafy.allblue.common.domain.ConnectionState;
-import com.ssafy.allblue.common.domain.Quaternion;
+import com.ssafy.allblue.common.domain.Angle;
 import com.ssafy.allblue.common.domain.RcCommand;
 import com.ssafy.allblue.common.domain.Species;
 import com.ssafy.allblue.config.JacksonConfig;
@@ -131,13 +131,13 @@ class StreamControllerTest {
 
 		// when
 		publisher.publishEvent(new RobotStateSavedEvent(
-			NOW, 2.35f, new Quaternion(0.9987f, 0.0123f, -0.0241f, 0.0432f), RcCommand.FORWARD));
+			NOW, 2.35f, new Angle(1.25f, -2.8f, 92.1f), RcCommand.FORWARD));
 
 		// then
 		awaitBodyContains(response, "event:" + StreamEventNames.STATE);
 		assertThat(body(response)).contains("""
 			event:state
-			data:{"ts":"%s","depth_m":2.35,"q":{"w":0.9987,"x":0.0123,"y":-0.0241,"z":0.0432},"rc":"forward"}
+			data:{"ts":"%s","depth_m":2.35,"angle":{"roll":1.25,"pitch":-2.8,"yaw":92.1},"rc":"forward"}
 
 			""".formatted(NOW_KST));
 	}
@@ -154,7 +154,7 @@ class StreamControllerTest {
 		// then
 		awaitBodyContains(response, "event:state");
 		assertThat(body(response)).contains("""
-			data:{"ts":"%s","depth_m":null,"q":null,"rc":"no_signal"}
+			data:{"ts":"%s","depth_m":null,"angle":null,"rc":"no_signal"}
 			""".formatted(NOW_KST));
 	}
 

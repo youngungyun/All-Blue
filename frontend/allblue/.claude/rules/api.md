@@ -13,7 +13,7 @@ paths:
 - 엔드포인트, 쿼리 파라미터, 응답 필드는 `docs/communication_spec.md`의 "서버 - 대시보드 간 API 명세서"와 똑같이 맞춥니다. 명세에 없는 필드·파라미터를 쓰거나 만들지 않습니다.
 - 명세와 실제 백엔드 응답이 다르거나 명세가 비어 있으면 추측해서 맞추지 말고 사용자에게 확인합니다.
 - 응답 타입은 명세의 필드 이름(snake_case) 그대로 `src/api`에 둡니다. 화면에 맞게 바꿔야 하면 변환 함수 하나에서 합니다. 변환을 컴포넌트마다 하지 않습니다.
-- nullable 필드는 타입에 `| null`로 드러냅니다: `depth_m`, `q`, `next_cursor`, `segments[].end`, 히트맵 `counts[]` 원소.
+- nullable 필드는 타입에 `| null`로 드러냅니다: `depth_m`, `angle`, `next_cursor`, `segments[].end`, 히트맵 `counts[]` 원소.
 - 문자열 enum은 유니온 타입으로 한곳에 둡니다: `species`(`starfish`|`sea_urchin`), 연결 `state`(`normal`|`delayed`|`disconnected`, 타임라인은 `unknown` 추가), `range`(`7d`|`30d`).
 
 ## 요청
@@ -29,7 +29,7 @@ paths:
 - query key는 `src/api`의 key 팩토리 한곳에서 만듭니다(예: `collectionKeys.list(params)`). 문자열 배열을 여기저기서 직접 쓰지 않습니다.
 - "진입 시 한 번만 호출, 이후 SSE로 갱신"인 API(`/api/connections/current`, `/api/robots/state`)는 `refetchInterval`로 폴링하지 않습니다. SSE 이벤트로 캐시를 갱신합니다(`queryClient.setQueryData`).
 - 수거 기록 목록은 `useInfiniteQuery`로 `next_cursor`를 그대로 넘깁니다. 커서를 해석하지 않습니다. 정렬·필터가 바뀌면 key가 바뀌어 첫 페이지부터 다시 받게 합니다.
-- SSE `collection` 이벤트가 무효화할 쿼리(요약, 목록, 추이, 히트맵)는 한곳에 정의합니다.
+- SSE `collection` 이벤트가 무효화할 쿼리(요약, 목록, 추이, 히트맵)는 한곳에 정의합니다. 목록은 무효화 전에 이벤트를 캐시에 먼저 넣습니다(`insertCollectionIntoLists`, `realtime.md` 참고).
 
 ## MSW 핸들러
 

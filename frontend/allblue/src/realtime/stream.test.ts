@@ -86,7 +86,7 @@ describe("openStream", () => {
     latest().emit("state", {
       ts: "2026-10-19T09:35:00.000+09:00",
       depth_m: 2.35,
-      q: null,
+      angle: null,
       rc: "stop",
     });
     vi.advanceTimersByTime(SERVER_DELAYED_MS - 1);
@@ -137,7 +137,7 @@ describe("openStream", () => {
     const state = {
       ts: "2026-10-19T09:35:00.000+09:00",
       depth_m: null,
-      q: { w: 0.9987, x: 0.0123, y: -0.0241, z: 0.0432 },
+      angle: { roll: 1.25, pitch: -2.8, yaw: 92.1 },
       rc: "forward",
     };
 
@@ -232,6 +232,35 @@ describe("openStream", () => {
         event: { received_at: "2026-10-19T09:35:00.000+09:00" },
       },
     ]);
+  });
+
+  it("collection 이벤트를 받으면 받아 둔 최신순 목록 맨 앞에 넣은 뒤 다시 받도록 무효화한다", () => {
+    // given
+    const { latest, queryClient } = setup();
+    const params = { order: "desc" } as const;
+    queryClient.setQueryData(collectionKeys.list(params), {
+      pages: [{ items: [], next_cursor: null }],
+      pageParams: [null],
+    });
+    const event = {
+      id: 1523,
+      event_id: "b7f1c2e0-4a3d-4f8b-9c21-5e6d7a8b9c0d",
+      collected_at: "2026-10-19T10:32:20.000+09:00",
+      species: "starfish",
+      depth_m: 1.2,
+    };
+
+    // when
+    latest().emit("collection", event);
+
+    // then
+    const list = queryClient.getQueryState(collectionKeys.list(params));
+    expect(list?.data).toEqual({
+      pages: [{ items: [event], next_cursor: null }],
+      pageParams: [null],
+    });
+    // 넣은 뒤에 무효화해야 다시 받을 대상으로 남는다.
+    expect(list?.isInvalidated).toBe(true);
   });
 
   it("collection 이벤트를 받으면 수거 쿼리를 무효화하고 화면에 알린 뒤 새 수거 알림을 띄운다", () => {

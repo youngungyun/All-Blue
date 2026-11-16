@@ -17,7 +17,7 @@ paths:
 - 컴포넌트가 아닌 파일(`api`, `hooks`, `stores`, `lib`, `router.tsx`)은 named export를 씁니다.
 - 컴포넌트는 표시를 맡고, 데이터 가져오기·변환·상태 전이는 훅으로 뺍니다. 컴포넌트에서 `fetch`, `new EventSource`를 직접 하지 않습니다.
 - 데이터 영역에는 로딩·오류·빈 상태를 항상 만듭니다. 오류 상태는 고정 안내 문구와 다시 시도 방법만 보여 주고, `ProblemDetails`의 `title`/`detail`이나 오류 메시지, 상태 코드는 화면에 보여 주지 않습니다.
-- null일 수 있는 값(`depth_m`, 쿼터니언 `q`, 히트맵 `null` 칸)은 `-` 같은 표시로 바꿉니다. `NaN`, `undefined`, `null`이 화면에 그대로 나오지 않게 합니다.
+- null일 수 있는 값(`depth_m`, 자세 각도 `angle`, 히트맵 `null` 칸)은 `-` 같은 표시로 바꿉니다. `NaN`, `undefined`, `null`이 화면에 그대로 나오지 않게 합니다.
 - 시각 표시는 `src/lib/time.ts`의 공용 포맷 함수를 거칩니다. 이 함수들은 date-fns와 `@date-fns/tz`의 `TZDate`로 KST(`Asia/Seoul`)를 고정해 포맷합니다. 컴포넌트에서 date-fns, `toLocaleString()`, 날짜 문자열 조작을 직접 쓰지 않습니다. 필요한 포맷이 없으면 `time.ts`에 함수를 추가하고 테스트합니다.
 - 다른 상태에서 계산할 수 있는 값은 상태로 두지 않고 렌더 중에 계산합니다. effect로 상태를 맞추지 않습니다.
 - `features/*`는 서로 직접 import하지 않습니다. 같이 쓰는 것은 `components`, `hooks`, `lib`로 옮깁니다.
@@ -44,7 +44,7 @@ paths:
   - 색 변화(hover, 선택): `transition-colors duration-150`
   - 크기·위치 변화(사이드바 접기): `transition-[width] duration-200 ease-standard`
   - 나타나고 사라지는 요소(서랍, 대화상자, 팝오버): Radix `data-[state=open]`/`data-[state=closed]`에 `animate-*` 토큰(`fade-in/out`, `drawer-in/out`)을 붙입니다. Radix가 닫힘 애니메이션이 끝날 때까지 요소를 남겨 둡니다.
-  - 테마 전환: `useApplyTheme`이 바꾸는 200ms 동안 `<html data-theme-changing>`을 붙이고, `index.css`가 그동안만 색을 transition합니다. View Transitions API는 카메라 영상 색이 잠깐 물빠져 보여서 쓰지 않습니다.
+  - 테마 전환: `useApplyTheme`이 `<html data-theme>`만 바꾸고 애니메이션은 넣지 않습니다. View Transitions API는 카메라 영상 색이 잠깐 물빠져 보이고, 전체 요소 색 transition은 요소가 많은 화면에서 렉이 걸려서 쓰지 않습니다.
 - 길이는 200ms 이하로 짧게 둡니다. 관제 화면이라 값이 늦게 보이면 안 됩니다. 0.5초마다 바뀌는 `state` 값(수심, 자세)에는 전환 효과를 넣지 않습니다.
 - `prefers-reduced-motion: reduce`이면 움직임을 없앱니다. `index.css`가 CSS 애니메이션 길이를 0에 가깝게 줄이고, JS로 시작하는 효과(테마 색 전환)는 코드에서 확인해 건너뜁니다.
 

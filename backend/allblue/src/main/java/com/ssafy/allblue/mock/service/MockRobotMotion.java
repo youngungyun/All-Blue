@@ -2,7 +2,7 @@ package com.ssafy.allblue.mock.service;
 
 import java.util.random.RandomGenerator;
 
-import com.ssafy.allblue.common.domain.Quaternion;
+import com.ssafy.allblue.common.domain.Angle;
 import com.ssafy.allblue.common.domain.RcCommand;
 import com.ssafy.allblue.common.domain.Species;
 
@@ -63,7 +63,7 @@ public class MockRobotMotion {
 		pitch = tilt(pitch, pitchTarget(rc));
 		roll = tilt(roll, rollTarget(rc));
 		depth = clamp(depth + dive(rc) + noise(DEPTH_NOISE), MIN_DEPTH, MAX_DEPTH);
-		return new Sample((float)depth, toQuaternion(yaw, pitch, roll), rc);
+		return new Sample((float)depth, toAngle(yaw, pitch, roll), rc);
 	}
 
 	/**
@@ -131,23 +131,16 @@ public class MockRobotMotion {
 	}
 
 	/**
-	 * Z(yaw)-Y(pitch)-X(roll) 순서의 오일러 각을 단위 쿼터니언으로 바꾼다.
+	 * rad 자세를 도 단위 각도로 바꾼다. yaw는 계속 쌓이므로 -180~180으로 감싼다.
 	 */
-	static Quaternion toQuaternion(double yaw, double pitch, double roll) {
-		double cy = Math.cos(yaw / 2);
-		double sy = Math.sin(yaw / 2);
-		double cp = Math.cos(pitch / 2);
-		double sp = Math.sin(pitch / 2);
-		double cr = Math.cos(roll / 2);
-		double sr = Math.sin(roll / 2);
-		return new Quaternion(
-			(float)(cr * cp * cy + sr * sp * sy),
-			(float)(sr * cp * cy - cr * sp * sy),
-			(float)(cr * sp * cy + sr * cp * sy),
-			(float)(cr * cp * sy - sr * sp * cy)
+	static Angle toAngle(double yaw, double pitch, double roll) {
+		return new Angle(
+			(float)Math.toDegrees(roll),
+			(float)Math.toDegrees(pitch),
+			(float)Math.IEEEremainder(Math.toDegrees(yaw), 360)
 		);
 	}
 
-	public record Sample(float depthM, Quaternion q, RcCommand rc) {
+	public record Sample(float depthM, Angle angle, RcCommand rc) {
 	}
 }
