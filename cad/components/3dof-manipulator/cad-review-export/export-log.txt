@@ -1,0 +1,15 @@
+조립 STEP: C:\geonhee\AllBlue\cad\components\3dof-manipulator\cad-review-export\assembly\arm-assembly.step (22 개 솔리드)
+부품 STEP: housing_S1_original                솔리드 1 부피   22279.4 BoundBox 45.6 x 27.0 x 52.4
+부품 STEP: housing_mock_with_temp_tabs        솔리드 1 부피   23133.4 BoundBox 45.6 x 39.0 x 52.4
+부품 STEP: L0_base_bracket                    솔리드 1 부피   46320.9 BoundBox 70.0 x 76.0 x 90.4
+부품 STEP: L1_link                            솔리드 1 부피   17099.6 BoundBox 56.0 x 56.0 x 45.4
+부품 STEP: J2_pivot_bridge                    솔리드 1 부피    3621.3 BoundBox 15.3 x 22.4 x 29.0
+부품 STEP: L2_link                            솔리드 1 부피   11758.7 BoundBox 100.5 x 11.0 x 49.0
+부품 STEP: J3_pivot_bridge                    솔리드 1 부피    3748.9 BoundBox 15.3 x 22.4 x 30.0
+부품 STEP: L3_link                            솔리드 1 부피   11862.9 BoundBox 100.5 x 11.0 x 49.0
+부품 STEP: gripper_finger_A_CONCEPT           솔리드 1 부피    4099.8 BoundBox 71.8 x 14.0 x 19.5
+부품 STEP: gripper_finger_B_CONCEPT           솔리드 1 부피    3436.2 BoundBox 71.8 x 12.0 x 19.5
+부품 STEP: gripper_post_B_CONCEPT             솔리드 1 부피     268.6 BoundBox 8.0 x 14.4 x 8.0
+부품 STEP: temp_tabs_IF01_in_housing_frame    솔리드 2 부피    1008.0 BoundBox 21.0 x 39.0 x 4.0
+부품 STEP: mockup_dummy_shaft_d5.9_l36        솔리드 1 부피     984.2 BoundBox 5.9 x 5.9 x 36.0
+복사 완료 (stl 9, source 4 + arm_fk.py, docs 2)

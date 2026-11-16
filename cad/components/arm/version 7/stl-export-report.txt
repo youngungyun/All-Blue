@@ -1,0 +1,9 @@
+arm-link-L3-claw.stl | L3 + 갈고리 뒷벽 (1개): -y 가 위, 지지대 필요 | facets 6008 solid True manifold True | 181.1 x 53.5 x 61.2 | vol 36161 mm3
+arm-grip-crank.stl | 그리퍼 크랭크 (1개): 판이 눕고 보스가 위 | facets 2508 solid True manifold True | 39.0 x 28.0 x 12.0 | vol 5657 mm3
+arm-grip-rod.stl | 그리퍼 막대 (1개): 판이 눕는다 | facets 884 solid True manifold True | 44.0 x 10.0 x 4.0 | vol 1362 mm3
+arm-grip-slider.stl | 슬라이더 (1개): 앞면(귀 쪽)이 베드, 막대 포크가 위 | facets 1682 solid True manifold True | 33.4 x 29.0 x 28.0 | vol 5217 mm3
+arm-grip-tine.stl | 손가락 (3개): 평평하게 눕는다 | facets 1404 solid True manifold True | 67.3 x 40.6 x 8.0 | vol 4201 mm3
+arm-grip-link-plate.stl | 링크 판 (6장 = 링크 3개 x 2장): 평평하게 눕는다 | facets 780 solid True manifold True | 40.0 x 8.0 x 3.0 | vol 864 mm3
+arm-link-L2.stl | 링크 L2 (1개): 70 mm, B 끝 보스가 아래 -> 막대 아래에 지지대 필요 | facets 4004 solid True manifold True | 98.0 x 28.0 x 20.0 | vol 13305 mm3
+arm-crank.stl | J3 크랭크 (1개): 20 mm, 판이 눕고 보스가 위 | facets 2650 solid True manifold True | 41.0 x 28.0 x 15.5 | vol 6437 mm3
+arm-rod.stl | J3 막대 (1개): 70 mm, 판이 눕는다 | facets 896 solid True manifold True | 84.0 x 14.0 x 4.0 | vol 3451 mm3
