@@ -2,3 +2,5 @@
 paho-mqtt==2.1.0
 pyserial==3.5
 requests==2.32.3
+# TensorRT 8.2 가 np.bool 을 써서 1.24 이상이면 깨진다. 안 박아 두면 ultralytics 가 실행 중에 바꿔 깔고 첫 실행이 죽는다
+numpy==1.23.5

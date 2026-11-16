@@ -24,6 +24,8 @@ desktop.ini
 ### Jetson runtime (Git 제외) ###
 jetson/weights/
 jetson/calib/*.npz
+jetson/*.mp4
+jetson/*.jpg
 __pycache__/
 *.py[cod]
 
@@ -34,3 +36,4 @@ __pycache__/
 /weights/
 /frame.jpg
 *.pt
+*.png

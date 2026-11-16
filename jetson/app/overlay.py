@@ -1,7 +1,7 @@
 """
 탐지 박스를 그린 영상을 H.264 로 인코딩해 UDP(mpegts) 로 내보낸다. relay-bottom 이 받아 미디어 서버(robot-bottom)로 중계.
 
-    frame-pump(30fps) → overlay.frame()      최신 원본 프레임만 보관
+    frame-pump(15fps) → overlay.frame()      최신 원본 프레임만 보관
     main(추론 수 fps) → overlay.update()     최신 박스만 보관
     overlay 스레드    → OVERLAY_FPS 고정 주기로 최신 프레임 + 최신 박스를 그려 gst-launch stdin 으로
 

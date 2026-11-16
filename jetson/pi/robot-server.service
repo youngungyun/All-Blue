@@ -1,0 +1,18 @@
+[Unit]
+Description=allblue robot server (Jetson TCP 9000 + SG90 gripper on GPIO18 hardware PWM)
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+# 서보 각도/시간은 /etc/robot-server.env (install_robot_server.sh 가 만든다)
+EnvironmentFile=-/etc/robot-server.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /opt/allblue/robot_server.py
+Restart=always
+RestartSec=2
+# /sys/class/pwm 쓰기 권한 때문에 root
+User=root
+
+[Install]
+WantedBy=multi-user.target
