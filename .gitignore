@@ -37,3 +37,6 @@ __pycache__/
 /frame.jpg
 *.pt
 *.png
+
+### FreeCAD 자동 백업 (Git 제외) ###
+*.FCBak
