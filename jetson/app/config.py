@@ -19,19 +19,25 @@ def _env(key, default=None, cast=str):
 class Config:
     # 카메라 (파이 rpicam-vid --listen 스트림). 테스트용으로 이미지 폴더/파일/웹캠 번호도 허용
     source: str = field(default_factory=lambda: _env("SOURCE", "tcp://192.168.0.10:8554"))
+    # 정면 카메라 (Pi camstream 이 5002 와 함께 5004 로도 보낸다). 수거 사진용으로 최신 프레임만 들고 있는다. 비우면 끔
+    front_source: str = field(default_factory=lambda: _env("FRONT_SOURCE", ""))
 
     # 모델
     weights: str = field(default_factory=lambda: _env("WEIGHTS", "/app/weights/best.engine"))
     imgsz: int = field(default_factory=lambda: _env("IMGSZ", 640, int))
     conf: float = field(default_factory=lambda: _env("CONF", 0.35, float))
+    # 클래스별 임계값 "클래스번호:conf,..." (0 불가사리 / 1 보라성게 / 2 말똥성게). 여기 없는 클래스는 CONF
+    class_conf: str = field(default_factory=lambda: _env("CLASS_CONF", "0:0.6"))
     device: str = field(default_factory=lambda: _env("DEVICE", "0"))
 
     # 거리/각도 (캘리브레이션 파일이 없으면 HFOV + 높이/각도 기본값으로 근사)
     calib_dir: str = field(default_factory=lambda: _env("CALIB_DIR", "/app/calib"))
-    calib_name: str = field(default_factory=lambda: _env("CALIB_NAME", "cm3"))
+    calib_name: str = field(default_factory=lambda: _env("CALIB_NAME", "usb"))
     cam_height_cm: float = field(default_factory=lambda: _env("CAM_HEIGHT_CM", 30.0, float))
     cam_alpha_deg: float = field(default_factory=lambda: _env("CAM_ALPHA_DEG", 20.0, float))
     cam_hfov_deg: float = field(default_factory=lambda: _env("CAM_HFOV_DEG", 66.0, float))
+    # 비우면 정사각 픽셀(fy = fx). 가로로 늘린 영상이면 원래 카메라의 수직 화각
+    cam_vfov_deg: float = field(default_factory=lambda: _env("CAM_VFOV_DEG", None, float))
 
     # MCU 시리얼 (JSON lines). "fake" 면 가짜 MCU 로 로컬 테스트
     mcu_port: str = field(default_factory=lambda: _env("MCU_PORT", "/dev/ttyUSB0"))
@@ -73,10 +79,10 @@ class Config:
     overlay_enable: bool = field(default_factory=lambda: _env("OVERLAY_ENABLE", False, bool))
     overlay_host: str = field(default_factory=lambda: _env("OVERLAY_HOST", "127.0.0.1"))
     overlay_port: int = field(default_factory=lambda: _env("OVERLAY_PORT", 5003, int))
-    overlay_fps: int = field(default_factory=lambda: _env("OVERLAY_FPS", 30, int))
-    overlay_bitrate: int = field(default_factory=lambda: _env("OVERLAY_BITRATE", 2_000_000, int))
+    overlay_fps: int = field(default_factory=lambda: _env("OVERLAY_FPS", 15, int))
+    overlay_bitrate: int = field(default_factory=lambda: _env("OVERLAY_BITRATE", 2_500_000, int))
     overlay_encoder: str = field(default_factory=lambda: _env("OVERLAY_ENCODER", "nv"))  # nv / x264
-    overlay_idr_interval: int = field(default_factory=lambda: _env("OVERLAY_IDR_INTERVAL", 30, int))
+    overlay_idr_interval: int = field(default_factory=lambda: _env("OVERLAY_IDR_INTERVAL", 15, int))
 
     show: bool = field(default_factory=lambda: _env("SHOW", False, bool))  # 디버그 창 (모니터 있을 때만)
     log_level: str = field(default_factory=lambda: _env("LOG_LEVEL", "INFO"))

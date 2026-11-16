@@ -1,0 +1,14 @@
+﻿file,solids,volume_mm3,bbox_x_mm,bbox_y_mm,bbox_z_mm,local_frame,description
+housing_S1_original.step,1,22279.4,45.60,27.00,52.40,"하우징 좌표 (z_h = 출력축, 림 z_h = -17, 보스 끝 z_h = +35.4, 긴 쪽 +x_h)","housing-mg90s.FCStd 의 Housing_Body (S1 원본, 탭 없음, 뚜껑·글랜드·서보 선반 없음) — PROVISIONAL"
+housing_mock_with_temp_tabs.step,1,23133.4,45.60,39.00,52.40,하우징 좌표 (housing_S1_original 과 같은 좌표),"목업용: S1 + 임시 탭 2개(IF-01 v0, 원본 하우징에 없음) + 탭 볼트 구멍 Ø3.5 x 4. 3D 프린트 목업(mockup/stl/housing_mock.stl)과 같은 형상"
+L0_base_bracket.step,1,46320.9,70.00,76.00,90.40,"Arm_Assembly 프레임 (원점 = J1 축 ∩ 본체 장착점, +Z 위로, 판 윗면 z = 0)","본체 브래킷 (J1 고정부, 베이스 판 + 다리 + 탭 패드 + J1 수동 피벗 팔)"
+L1_link.step,1,17099.6,56.00,56.00,45.40,"J1_Yaw 프레임 (원점 = J1 축 ∩ 본체 장착점 높이, 회전부 = 월드 Z)","L1 링크 (J1 구동 원판 + 허브 + J2 고정 수직 판, 너트 포켓·국소 보스, 아래 열린 홈)"
+J2_pivot_bridge.step,1,3621.3,15.30,22.40,29.00,J1_Yaw 프레임,"J2 수동 피벗 브릿지 (L1 판에 체결, 삽입 너트 구멍 2)"
+L2_link.step,1,11758.7,100.50,11.00,49.00,"J2_Pitch 프레임 (원점 = J2 축 위, +x = 링크 방향, 판 두께 = y)",L2 링크 (J2 구동부 + J3 고정 판)
+J3_pivot_bridge.step,1,3748.9,15.30,22.40,30.00,J2_Pitch 프레임,J3 수동 피벗 브릿지 (L2 머리에 체결)
+L3_link.step,1,11862.9,100.50,11.00,49.00,"J3_Pitch 프레임 (원점 = J3 축 위, +x = 링크 방향, 판 두께 = y)",L3 링크 (J3 구동부 + J4 고정 판)
+gripper_finger_A_CONCEPT.step,1,4099.8,71.75,14.00,19.50,"Tool_Mount_J4Frame 안의 G_FingerA_Frame (원점 = J4 축, 개폐각 0)","[개념 스터디, 구조 재검토 중] 그리퍼 손가락 A (서보 축에 클램프되는 기어 원판 + 손가락)"
+gripper_finger_B_CONCEPT.step,1,3436.2,71.75,12.00,19.50,"Tool_Mount_J4Frame 안의 G_FingerB_Frame (원점 = 기어 B 핀 축, 개폐각 0)","[개념 스터디, 구조 재검토 중] 그리퍼 손가락 B (기어 B 원판 + 손가락, 핀에서 회전)"
+gripper_post_B_CONCEPT.step,1,268.6,8.00,14.40,8.00,Tool_Mount_J4Frame (원점 = J4 축 ∩ L3 판 중심면),"[개념 스터디, 구조 재검토 중] 기어 B 지지 기둥 + 핀 + 캡 (L3 머리에 고정)"
+temp_tabs_IF01_in_housing_frame.step,2,1008.0,21.00,39.00,4.00,하우징 좌표 (housing_S1_original 위에 겹쳐 쓴다),"임시 탭 영역 박스 2개 (IF-01 v0 TabZone, 구멍 없음, 하우징 원본에 없음). 위치·크기만 보여주는 자리표시"
+mockup_dummy_shaft_d5.9_l36.step,1,984.2,5.90,5.90,36.00,"하우징 좌표 (z_h 17.9 ~ 53.9, 하우징 Ref_Shaft 위치)",목업 전용 더미 축 Ø5.9 x 36

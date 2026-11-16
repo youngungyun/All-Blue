@@ -1,0 +1,57 @@
+== 전달 패키지 재검증 (C:\geonhee\AllBlue\cad\components\3dof-manipulator\cad-review-export)
+
+== 1. assembly/arm-assembly.step
+  스키마 ['AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'], 길이 단위 mm(.MILLI.) True, 솔리드(MANIFOLD_SOLID_BREP) 21, 조립 사용 관계(NAUO) 22
+  STEP 안 제품 이름 23 개 중 기대 부품 이름과 일치 22 / 22: OK (CAD 에서 부품 이름으로 개별 선택 가능)
+  FreeCAD 로 다시 불러온 솔리드 객체 22 개 (기대 22)
+    H1_Housing_S1              유효 True 솔리드 1(기대 1) 부피 오차 3.3e-16 무게중심 오차 1.6e-14 mm BoundBox 오차 3.6e-15 mm → OK
+    H2_Housing_S1              유효 True 솔리드 1(기대 1) 부피 오차 8.2e-16 무게중심 오차 3.0e-14 mm BoundBox 오차 7.1e-15 mm → OK
+    H3_Housing_S1              유효 True 솔리드 1(기대 1) 부피 오차 0.0e+00 무게중심 오차 3.6e-15 mm BoundBox 오차 0.0e+00 mm → OK
+    H4_Housing_S1              유효 True 솔리드 1(기대 1) 부피 오차 1.6e-16 무게중심 오차 1.1e-14 mm BoundBox 오차 0.0e+00 mm → OK
+    L0_BaseBracket             유효 True 솔리드 1(기대 1) 부피 오차 8.3e-15 무게중심 오차 2.1e-13 mm BoundBox 오차 0.0e+00 mm → OK
+    L1_Part                    유효 True 솔리드 1(기대 1) 부피 오차 2.1e-14 무게중심 오차 2.6e-13 mm BoundBox 오차 2.3e-12 mm → OK
+    J2_PivotBridge             유효 True 솔리드 1(기대 1) 부피 오차 2.5e-16 무게중심 오차 8.6e-14 mm BoundBox 오차 1.8e-15 mm → OK
+    L2_Part                    유효 True 솔리드 1(기대 1) 부피 오차 7.7e-16 무게중심 오차 3.2e-14 mm BoundBox 오차 0.0e+00 mm → OK
+    J3_PivotBridge             유효 True 솔리드 1(기대 1) 부피 오차 1.2e-16 무게중심 오차 2.9e-14 mm BoundBox 오차 0.0e+00 mm → OK
+    L3_Part                    유효 True 솔리드 1(기대 1) 부피 오차 2.6e-15 무게중심 오차 9.0e-14 mm BoundBox 오차 1.8e-15 mm → OK
+    G_FingerA_Part             유효 True 솔리드 1(기대 1) 부피 오차 2.2e-15 무게중심 오차 3.6e-15 mm BoundBox 오차 1.8e-15 mm → OK
+    G_FingerB_Part             유효 True 솔리드 1(기대 1) 부피 오차 2.1e-15 무게중심 오차 2.9e-14 mm BoundBox 오차 1.8e-15 mm → OK
+    G_PostB_Part               유효 True 솔리드 1(기대 1) 부피 오차 4.2e-16 무게중심 오차 1.8e-15 mm BoundBox 오차 1.8e-15 mm → OK
+    H1_TabZone_P_TEMP          유효 True 솔리드 1(기대 1) 부피 오차 0.0e+00 무게중심 오차 3.6e-15 mm BoundBox 오차 0.0e+00 mm → OK
+    H1_TabZone_M_TEMP          유효 True 솔리드 1(기대 1) 부피 오차 0.0e+00 무게중심 오차 3.6e-15 mm BoundBox 오차 0.0e+00 mm → OK
+    H2_TabZone_P_TEMP          유효 True 솔리드 1(기대 1) 부피 오차 0.0e+00 무게중심 오차 7.1e-15 mm BoundBox 오차 8.9e-15 mm → OK
+    H2_TabZone_M_TEMP          유효 True 솔리드 1(기대 1) 부피 오차 0.0e+00 무게중심 오차 8.9e-15 mm BoundBox 오차 8.9e-15 mm → OK
+    H3_TabZone_P_TEMP          유효 True 솔리드 1(기대 1) 부피 오차 1.1e-16 무게중심 오차 3.1e-15 mm BoundBox 오차 3.6e-15 mm → OK
+    H3_TabZone_M_TEMP          유효 True 솔리드 1(기대 1) 부피 오차 1.1e-16 무게중심 오차 3.1e-15 mm BoundBox 오차 3.6e-15 mm → OK
+    H4_TabZone_P_TEMP          유효 True 솔리드 1(기대 1) 부피 오차 0.0e+00 무게중심 오차 3.6e-15 mm BoundBox 오차 3.6e-15 mm → OK
+    H4_TabZone_M_TEMP          유효 True 솔리드 1(기대 1) 부피 오차 0.0e+00 무게중심 오차 3.6e-15 mm BoundBox 오차 3.6e-15 mm → OK
+    Hull_Ref_REFERENCE         유효 True 솔리드 1(기대 1) 부피 오차 0.0e+00 무게중심 오차 3.0e-15 mm BoundBox 오차 0.0e+00 mm → OK
+  최대 오차: 부피(상대) 2.11e-14, 무게중심 2.64e-13 mm, BoundBox 2.27e-12 mm (원본 홈 자세 전역 좌표와 비교 = 위치·방향 유지)
+
+== 2. parts/*.step
+  housing_S1_original                  솔리드 1(기대 1) 유효 True 부피 오차 0.0e+00 BoundBox 오차 3.6e-15 크기 45.6 x 27.0 x 52.4 mm 제품 이름 ['housing_S1_original'] → OK
+  housing_mock_with_temp_tabs          솔리드 1(기대 1) 유효 True 부피 오차 7.9e-16 BoundBox 오차 3.6e-15 크기 45.6 x 39.0 x 52.4 mm 제품 이름 ['housing_mock_with_temp_tabs'] → OK
+  L0_base_bracket                      솔리드 1(기대 1) 유효 True 부피 오차 8.6e-15 BoundBox 오차 0.0e+00 크기 70.0 x 76.0 x 90.4 mm 제품 이름 ['L0_base_bracket'] → OK
+  L1_link                              솔리드 1(기대 1) 유효 True 부피 오차 2.1e-14 BoundBox 오차 2.3e-12 크기 56.0 x 56.0 x 45.4 mm 제품 이름 ['L1_link'] → OK
+  J2_pivot_bridge                      솔리드 1(기대 1) 유효 True 부피 오차 5.0e-16 BoundBox 오차 1.4e-14 크기 15.3 x 22.4 x 29.0 mm 제품 이름 ['J2_pivot_bridge'] → OK
+  L2_link                              솔리드 1(기대 1) 유효 True 부피 오차 2.0e-15 BoundBox 오차 0.0e+00 크기 100.5 x 11.0 x 49.0 mm 제품 이름 ['L2_link'] → OK
+  J3_pivot_bridge                      솔리드 1(기대 1) 유효 True 부피 오차 2.4e-16 BoundBox 오차 0.0e+00 크기 15.3 x 22.4 x 30.0 mm 제품 이름 ['J3_pivot_bridge'] → OK
+  L3_link                              솔리드 1(기대 1) 유효 True 부피 오차 3.5e-15 BoundBox 오차 0.0e+00 크기 100.5 x 11.0 x 49.0 mm 제품 이름 ['L3_link'] → OK
+  gripper_finger_A_CONCEPT             솔리드 1(기대 1) 유효 True 부피 오차 2.4e-15 BoundBox 오차 1.8e-15 크기 71.8 x 14.0 x 19.5 mm 제품 이름 ['gripper_finger_A_CONCEPT'] → OK
+  gripper_finger_B_CONCEPT             솔리드 1(기대 1) 유효 True 부피 오차 2.2e-15 BoundBox 오차 1.8e-15 크기 71.8 x 12.0 x 19.5 mm 제품 이름 ['gripper_finger_B_CONCEPT'] → OK
+  gripper_post_B_CONCEPT               솔리드 1(기대 1) 유효 True 부피 오차 2.1e-16 BoundBox 오차 0.0e+00 크기 8.0 x 14.4 x 8.0 mm 제품 이름 ['gripper_post_B_CONCEPT'] → OK
+  temp_tabs_IF01_in_housing_frame      솔리드 2(기대 2) 유효 True 부피 오차 0.0e+00 BoundBox 오차 0.0e+00 크기 21.0 x 39.0 x 4.0 mm 제품 이름 ['p_11', 'temp_tabs_IF01_in_housing_frame_P'] → OK
+  mockup_dummy_shaft_d5.9_l36          솔리드 1(기대 1) 유효 True 부피 오차 0.0e+00 BoundBox 오차 0.0e+00 크기 5.9 x 5.9 x 36.0 mm 제품 이름 ['mockup_dummy_shaft_d5.9_l36'] → OK
+
+== 3. source/ 사본이 상대 경로 링크로 열리는가 (원본 폴더가 아니라 이 패키지 안의 사본을 쓰는지)
+  열린 문서: arm_concept      C:/geonhee/AllBlue/cad/components/3dof-manipulator/cad-review-export/source/assembly/arm-concept.FCStd
+  열린 문서: arm_std          C:/geonhee/AllBlue/cad/components/3dof-manipulator/cad-review-export/source/common/arm-std.FCStd
+  열린 문서: housing_mg90s    C:/geonhee/AllBlue/cad/components/3dof-manipulator/cad-review-export/source/housing-mg90s/housing-mg90s.FCStd
+  열린 문서: mg90s_ref        C:/geonhee/AllBlue/cad/components/3dof-manipulator/cad-review-export/source/servo-ref/mg90s-ref.FCStd
+  모든 열린 문서가 패키지 안의 사본: True
+  재계산 오류 객체: 없음
+  L2_Part: 유효 True 부피 11758.7
+  H2_Housing: 유효 True 부피 22279.4
+  G_FingerA_Part: 유효 True 부피 4099.8
+
+종합: 모두 통과

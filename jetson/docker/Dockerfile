@@ -7,7 +7,8 @@ FROM ultralytics/ultralytics:latest-jetson-jetpack4
 
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    DEVICE=0
+    DEVICE=0 \
+    YOLO_AUTOINSTALL=false
 
 WORKDIR /app
 

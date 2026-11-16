@@ -1,0 +1,28 @@
+[Unit]
+Description=USB camera (bottom) -> Jetson UDP stream (5000: detector, 5001: media relay robot-bottom)
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+# JETSON_IP, USB_DEV, USB_SIZE, USB_FPS, USB_KEEP_W, CM3_WIDTH, CM3_HEIGHT 는 /etc/camstream.env 에서 읽는다 (install_camstream.sh 가 만든다)
+EnvironmentFile=/etc/camstream.env
+# USB 카메라는 MJPEG 만 내보내므로 디코드 → yuv420p → Pi 4 HW 인코더(h264_v4l2m2m)로 H.264 재인코딩.
+# HW 인코더는 정면 카메라(rpicam-vid)와 나눠 쓴다 (720p30 + 720p15 는 Pi 4 인코더 한계 1080p30 안쪽).
+# USB 화각이 카메라모듈3 보다 넓어서 가로를 USB_KEEP_W 비율만큼만 가운데서 잘라 쓴다 (0.75 = 좌우 1/8 씩 버림).
+# 자른 뒤 카메라모듈3 과 화면 비율을 맞추려고 CM3_WIDTH x CM3_HEIGHT 로 늘린다 (setsar=1: 늘린 그대로 정사각 픽셀로 표시).
+# 늘린 영상은 픽셀이 정사각이 아니므로 Jetson 거리 계산은 CAM_VFOV_DEG 를 같이 준다 (.env.example 참고).
+# -profile:v 66 = Baseline, -g = 키프레임 1초, dump_extra = 키프레임마다 SPS/PPS (중간 합류용, rpicam-vid --inline 과 같은 역할)
+ExecStart=/usr/bin/ffmpeg -hide_banner -loglevel warning \
+  -f v4l2 -input_format mjpeg -video_size ${USB_SIZE} -framerate ${USB_FPS} -i ${USB_DEV} \
+  -an -vf crop=trunc(iw*${USB_KEEP_W}/2)*2:ih,scale=${CM3_WIDTH}:${CM3_HEIGHT},setsar=1,format=yuv420p \
+  -c:v h264_v4l2m2m -profile:v 66 -b:v 4M -g ${USB_FPS} -bsf:v dump_extra -map 0:v -f tee \
+  "[f=mpegts]udp://${JETSON_IP}:5000?pkt_size=1316|[f=mpegts]udp://${JETSON_IP}:5001?pkt_size=1316"
+Restart=always
+RestartSec=2
+# 종료 시 h264_v4l2m2m 이 인코더를 비우다 멈춰 기본 90초를 다 기다리므로 5초 뒤 강제 종료
+TimeoutStopSec=5
+User=${CAM_USER}
+
+[Install]
+WantedBy=multi-user.target

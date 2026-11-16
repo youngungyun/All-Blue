@@ -9,7 +9,7 @@ from pathlib import Path
 import cv2
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from detector import Detector
+from detector import Detector, parse_class_conf
 
 ROOT = Path(__file__).resolve().parents[2]
 COLORS = {0: (60, 60, 255), 1: (255, 60, 160), 2: (60, 200, 60)}
@@ -29,11 +29,12 @@ def main():
     ap.add_argument("--source", default=None, help="이미지/영상 경로 또는 카메라 인덱스. 없으면 test 분할에서 랜덤 n장")
     ap.add_argument("--n", type=int, default=8)
     ap.add_argument("--conf", type=float, default=0.35)
+    ap.add_argument("--class-conf", default="0:0.6", help='클래스별 임계값 "0:0.6,2:0.4". 빈 문자열이면 --conf 하나만')
     ap.add_argument("--out", default=str(ROOT / "runs" / "detector_test"))
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
 
-    det = Detector(a.weights, conf=a.conf)
+    det = Detector(a.weights, conf=a.conf, class_conf=parse_class_conf(a.class_conf))
     if a.source is None:
         imgs = glob.glob(str(ROOT / "ml" / "dataset" / "yolo_output" / "images" / "test" / "*.jpg"))
         random.seed(0); random.shuffle(imgs); imgs = imgs[: a.n]

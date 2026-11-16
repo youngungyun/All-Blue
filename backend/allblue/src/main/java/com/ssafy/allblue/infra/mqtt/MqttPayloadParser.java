@@ -1,5 +1,6 @@
 package com.ssafy.allblue.infra.mqtt;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
 import org.eclipse.paho.mqttv5.common.MqttMessage;
@@ -17,6 +18,8 @@ import tools.jackson.databind.json.JsonMapper;
 @Slf4j
 @Component
 public class MqttPayloadParser {
+
+	private static final int MAX_PAYLOAD_LOG_LENGTH = 1000;
 
 	private final JsonMapper mapper;
 	private final Validator validator;
@@ -42,8 +45,20 @@ public class MqttPayloadParser {
 		} catch (JacksonException | IllegalArgumentException e) {
 			log.atWarn()
 				.addKeyValue("topic", topic)
+				.addKeyValue("payload", preview(message.getPayload()))
 				.log("Mqtt Payload Invalid");
 			return Optional.empty();
 		}
+	}
+
+	/**
+	 * 로그가 너무 길어지지 않도록 페이로드를 앞부분만 잘라 문자열로 만든다.
+	 */
+	private static String preview(byte[] payload) {
+		var text = new String(payload, StandardCharsets.UTF_8);
+		if (text.length() <= MAX_PAYLOAD_LOG_LENGTH) {
+			return text;
+		}
+		return text.substring(0, MAX_PAYLOAD_LOG_LENGTH) + "...(truncated)";
 	}
 }

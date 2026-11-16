@@ -1,0 +1,12 @@
+arm-link-bent-B-60.stl | 굽은 링크 (변형 B, bend -60: 막대와 크랭크가 겹치지 않는 쪽): 판이 눕는다, 지지대 필요 (solids 1 valid True) | facets 6824 solid True manifold True | 162.4 x 118.3 x 54.8 | vol 37186 mm3
+arm-j1-bracket.stl | J1 브래킷 (1개): 모터 간격 72 mm, 샤프트 50 mm 기준, 보스가 위(뒤집음), 날개 아래 지지대 | facets 4564 solid True manifold True | 53.3 x 72.0 x 70.2 | vol 26052 mm3
+arm-crank.stl | 아래 크랭크 (1개, 20 mm): 판이 눕고 기둥이 위 | facets 2650 solid True manifold True | 41.0 x 28.0 x 17.0 | vol 6499 mm3
+arm-rod.stl | 평행사변형 막대 (1개, 70 mm): 판이 눕는다 | facets 896 solid True manifold True | 84.0 x 14.0 x 4.0 | vol 3451 mm3
+arm-grip-crank.stl | 그리퍼 크랭크 (1개): 굽은 곳 핀에서 헐겁게 돈다, 판이 눕고 보스가 위 | facets 1240 solid True manifold True | 35.0 x 20.0 x 12.0 | vol 3035 mm3
+arm-grip-rod.stl | 그리퍼 막대 (1개): 판이 눕는다 | facets 884 solid True manifold True | 44.0 x 10.0 x 4.0 | vol 1362 mm3
+arm-grip-slider.stl | 슬라이더 (1개): 앞면(귀 쪽)이 베드, 막대 포크가 위 | facets 1682 solid True manifold True | 33.4 x 29.0 x 28.0 | vol 5217 mm3
+arm-grip-tine.stl | 손가락 (3개): 평평하게 눕는다 | facets 1404 solid True manifold True | 67.3 x 40.6 x 8.0 | vol 4201 mm3
+arm-grip-link-plate.stl | 링크 판 (6장): 평평하게 눕는다 | facets 780 solid True manifold True | 40.0 x 8.0 x 3.0 | vol 864 mm3
+arm-spacer-4mm.stl | 스페이서 4.0 mm 링 Ø17 (J4 용 1개) | facets 512 solid True manifold True | 17.0 x 17.0 x 4.0 | vol 787 mm3
+arm-spacer-12mm.stl | 스페이서 12 mm 링 Ø17 (J1, J2, J3 용 3개) | facets 512 solid True manifold True | 17.0 x 17.0 x 12.0 | vol 2361 mm3
+arm-collar-J4.stl | 칼라 Ø17 x 8 (1개): 굽은 곳 샤프트 끝, 슬릿 + M3×12 클램프 볼트 + 너트 홈 | facets 1266 solid True manifold True | 17.0 x 17.0 x 8.0 | vol 1334 mm3
