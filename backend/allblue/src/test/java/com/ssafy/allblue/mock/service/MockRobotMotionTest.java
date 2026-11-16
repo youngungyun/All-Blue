@@ -9,17 +9,13 @@ import java.util.SplittableRandom;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.ssafy.allblue.common.domain.Quaternion;
+import com.ssafy.allblue.common.domain.Angle;
 import com.ssafy.allblue.common.domain.RcCommand;
 import com.ssafy.allblue.common.domain.Species;
 
 class MockRobotMotionTest {
 
-	static double norm(Quaternion q) {
-		return Math.sqrt(q.w() * q.w() + q.x() * q.x() + q.y() * q.y() + q.z() * q.z());
-	}
-
-	@DisplayName("오래 움직여도 수심은 범위 안에 있고 자세는 단위 쿼터니언이다.")
+	@DisplayName("오래 움직여도 수심은 범위 안에 있고 각도는 -180~180도, 기울기는 ±MAX_TILT 안에 있다.")
 	@Test
 	void staysWithinBounds() {
 		// given
@@ -31,34 +27,36 @@ class MockRobotMotionTest {
 
 			// then
 			assertThat((double)sample.depthM()).isBetween(MockRobotMotion.MIN_DEPTH, MockRobotMotion.MAX_DEPTH);
-			assertThat(norm(sample.q())).isCloseTo(1.0, within(1e-5));
+			double maxTilt = Math.toDegrees(MockRobotMotion.MAX_TILT) + 1e-3;
+			assertThat((double)sample.angle().roll()).isBetween(-maxTilt, maxTilt);
+			assertThat((double)sample.angle().pitch()).isBetween(-maxTilt, maxTilt);
+			assertThat((double)sample.angle().yaw()).isBetween(-180.0, 180.0);
 			assertThat(sample.rc()).isNotNull().isNotEqualTo(RcCommand.NO_SIGNAL);
 		}
 	}
 
-	@DisplayName("자세가 3D 화면에서 보일 만큼 바뀐다. 선회 중에는 상태 하나마다 0.15 rad 넘게 돈다.")
+	@DisplayName("자세가 3D 화면에서 보일 만큼 바뀐다. 선회 중에는 상태 하나마다 yaw가 8도 넘게 바뀐다.")
 	@Test
 	void attitudeChangesVisibly() {
 		// given
 		var motion = new MockRobotMotion(new SplittableRandom(11));
-		var previous = motion.next().q();
+		var previous = motion.next().angle();
 		double largest = 0;
 
 		for (int i = 0; i < 1_000; i++) {
 			// when
-			var current = motion.next().q();
-			largest = Math.max(largest, angleBetween(previous, current));
+			var current = motion.next().angle();
+			largest = Math.max(largest, yawDifference(previous, current));
 			previous = current;
 		}
 
 		// then
-		assertThat(largest).isGreaterThan(0.15);
+		assertThat(largest).isGreaterThan(8.0);
 	}
 
-	/** 두 자세 사이의 회전 각도(rad) */
-	static double angleBetween(Quaternion a, Quaternion b) {
-		double dot = Math.abs(a.w() * b.w() + a.x() * b.x() + a.y() * b.y() + a.z() * b.z());
-		return 2 * Math.acos(Math.min(dot, 1.0));
+	/** 두 자세의 yaw 차이(도). -180과 180 경계를 넘으면 짧은 쪽으로 잰다. */
+	static double yawDifference(Angle a, Angle b) {
+		return Math.abs(Math.IEEEremainder(b.yaw() - a.yaw(), 360));
 	}
 
 	@DisplayName("RC 명령은 정해진 개수만큼 유지하다가 바뀐다.")
@@ -109,18 +107,21 @@ class MockRobotMotionTest {
 		assertThat(motion.depth()).isEqualTo(sample.depthM());
 	}
 
-	@DisplayName("각이 모두 0이면 회전 없는 쿼터니언, yaw만 있으면 z축 회전이다.")
+	@DisplayName("rad 자세를 도로 바꾸고, 쌓인 yaw는 -180~180으로 감싼다.")
 	@Test
-	void convertsEulerToQuaternion() {
+	void convertsRadiansToDegrees() {
 		// when
-		var identity = MockRobotMotion.toQuaternion(0, 0, 0);
-		var yaw = MockRobotMotion.toQuaternion(Math.PI / 2, 0, 0);
+		var identity = MockRobotMotion.toAngle(0, 0, 0);
+		var tilted = MockRobotMotion.toAngle(Math.PI / 2, Math.PI / 18, -Math.PI / 36);
+		var wrapped = MockRobotMotion.toAngle(Math.toRadians(190), 0, 0);
+		var turnedTwice = MockRobotMotion.toAngle(Math.toRadians(-370), 0, 0);
 
 		// then
-		assertThat(identity).isEqualTo(new Quaternion(1f, 0f, 0f, 0f));
-		assertThat((double)yaw.w()).isCloseTo(Math.sqrt(0.5), within(1e-6));
-		assertThat((double)yaw.z()).isCloseTo(Math.sqrt(0.5), within(1e-6));
-		assertThat((double)yaw.x()).isCloseTo(0, within(1e-6));
-		assertThat((double)yaw.y()).isCloseTo(0, within(1e-6));
+		assertThat(identity).isEqualTo(new Angle(0f, 0f, 0f));
+		assertThat((double)tilted.yaw()).isCloseTo(90, within(1e-4));
+		assertThat((double)tilted.pitch()).isCloseTo(10, within(1e-4));
+		assertThat((double)tilted.roll()).isCloseTo(-5, within(1e-4));
+		assertThat((double)wrapped.yaw()).isCloseTo(-170, within(1e-4));
+		assertThat((double)turnedTwice.yaw()).isCloseTo(-10, within(1e-4));
 	}
 }

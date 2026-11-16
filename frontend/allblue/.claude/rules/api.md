@@ -13,7 +13,7 @@ paths:
 - 엔드포인트, 쿼리 파라미터, 응답 필드는 `docs/communication_spec.md`의 "서버 - 대시보드 간 API 명세서"와 똑같이 맞춥니다. 명세에 없는 필드·파라미터를 쓰거나 만들지 않습니다.
 - 명세와 실제 백엔드 응답이 다르거나 명세가 비어 있으면 추측해서 맞추지 말고 사용자에게 확인합니다.
 - 응답 타입은 명세의 필드 이름(snake_case) 그대로 `src/api`에 둡니다. 화면에 맞게 바꿔야 하면 변환 함수 하나에서 합니다. 변환을 컴포넌트마다 하지 않습니다.
-- nullable 필드는 타입에 `| null`로 드러냅니다: `depth_m`, `q`, `next_cursor`, `segments[].end`, 히트맵 `counts[]` 원소.
+- nullable 필드는 타입에 `| null`로 드러냅니다: `depth_m`, `angle`, `next_cursor`, `segments[].end`, 히트맵 `counts[]` 원소.
 - 문자열 enum은 유니온 타입으로 한곳에 둡니다: `species`(`starfish`|`sea_urchin`), 연결 `state`(`normal`|`delayed`|`disconnected`, 타임라인은 `unknown` 추가), `range`(`7d`|`30d`).
 
 ## 요청

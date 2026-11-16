@@ -12,12 +12,12 @@ import {
 } from "three";
 import type { Material } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import type { Quaternion } from "../api/robots";
+import type { Angle } from "../api/robots";
 import { robotToThreeQuaternion } from "../lib/attitude";
 
 type RobotModelViewerProps = {
   /** 로봇 자세. null이면 회전 없이 둔다(흐리게 보이는 것은 부모가 정한다). */
-  q: Quaternion | null;
+  angle: Angle | null;
   /** 모델을 불러와 장면에 올리면 부른다. 부모가 모델을 기다리는 동안의 스피너를 걷는다. */
   onReady: () => void;
   /** 모델을 불러오지 못하거나 WebGL을 만들 수 없으면 부른다. 부모가 CSS 상자로 바꿔 보여 준다. */
@@ -37,7 +37,7 @@ const VIEW_DIRECTION = new Vector3(0.75, 0.55, 1).normalize();
  * - 화면에서 사라지면 렌더러와 모델의 GPU 자원을 정리한다.
  */
 export default function RobotModelViewer({
-  q,
+  angle,
   onReady,
   onFail,
 }: RobotModelViewerProps) {
@@ -162,13 +162,13 @@ export default function RobotModelViewer({
     if (!current) {
       return;
     }
-    if (q === null) {
+    if (angle === null) {
       current.pivot.quaternion.identity();
     } else {
-      current.pivot.quaternion.set(...robotToThreeQuaternion(q));
+      current.pivot.quaternion.set(...robotToThreeQuaternion(angle));
     }
     current.render();
-  }, [q, loaded]);
+  }, [angle, loaded]);
 
   return <div ref={containerRef} className="absolute inset-0" />;
 }

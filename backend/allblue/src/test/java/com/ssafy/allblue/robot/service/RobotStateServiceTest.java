@@ -23,7 +23,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
-import com.ssafy.allblue.common.domain.Quaternion;
+import com.ssafy.allblue.common.domain.Angle;
 import com.ssafy.allblue.common.domain.RcCommand;
 import com.ssafy.allblue.common.error.BusinessException;
 import com.ssafy.allblue.common.error.ErrorCode;
@@ -39,7 +39,7 @@ class RobotStateServiceTest {
 	static final Instant NOW = Instant.parse("2026-10-19T00:35:00Z");
 	// TestProperties.robot()의 보관 기간
 	static final Duration RETENTION = Duration.ofDays(1);
-	static final Quaternion QUATERNION = new Quaternion(0.9987f, 0.0123f, -0.0241f, 0.0432f);
+	static final Angle ANGLE = new Angle(1.25f, -2.8f, 92.1f);
 
 	@Mock
 	RobotStateRepository repository;
@@ -58,21 +58,21 @@ class RobotStateServiceTest {
 	@DisplayName("record")
 	class Record {
 
-		@DisplayName("쿼터니언 네 값과 수심, 대문자 rc를 저장을 맡긴다.")
+		@DisplayName("각도 세 값과 수심, 대문자 rc를 저장을 맡긴다.")
 		@Test
 		void insertsAllValues() {
 			// given
 			var measuredAt = NOW.minusMillis(500);
 
 			// when
-			service.record(measuredAt, 2.35f, QUATERNION, RcCommand.FORWARD);
+			service.record(measuredAt, 2.35f, ANGLE, RcCommand.FORWARD);
 
 			// then
 			then(repository).should()
-				.insertIfAbsent(measuredAt, 0.9987f, 0.0123f, -0.0241f, 0.0432f, 2.35f, "FORWARD");
+				.insertIfAbsent(measuredAt, 1.25f, -2.8f, 92.1f, 2.35f, "FORWARD");
 		}
 
-		@DisplayName("쿼터니언과 수심이 null이면 null로 저장을 맡긴다.")
+		@DisplayName("각도와 수심이 null이면 null로 저장을 맡긴다.")
 		@Test
 		void insertsNullSensorValues() {
 			// when
@@ -80,18 +80,18 @@ class RobotStateServiceTest {
 
 			// then
 			then(repository).should()
-				.insertIfAbsent(NOW, null, null, null, null, null, "NO_SIGNAL");
+				.insertIfAbsent(NOW, null, null, null, null, "NO_SIGNAL");
 		}
 
 		@DisplayName("보관 기간보다 1ms라도 오래된 상태는 저장하지 않는다.")
 		@Test
 		void dropsExpiredState() {
 			// when
-			service.record(NOW.minus(RETENTION).minusMillis(1), 2.35f, QUATERNION, RcCommand.STOP);
+			service.record(NOW.minus(RETENTION).minusMillis(1), 2.35f, ANGLE, RcCommand.STOP);
 
 			// then
 			then(repository).should(never())
-				.insertIfAbsent(any(), any(), any(), any(), any(), any(), anyString());
+				.insertIfAbsent(any(), any(), any(), any(), any(), anyString());
 			then(publisher).should(never()).publishEvent(any(Object.class));
 		}
 
@@ -102,22 +102,22 @@ class RobotStateServiceTest {
 			var boundary = NOW.minus(RETENTION);
 
 			// when
-			service.record(boundary, 2.35f, QUATERNION, RcCommand.STOP);
+			service.record(boundary, 2.35f, ANGLE, RcCommand.STOP);
 
 			// then
 			then(repository).should()
-				.insertIfAbsent(boundary, 0.9987f, 0.0123f, -0.0241f, 0.0432f, 2.35f, "STOP");
+				.insertIfAbsent(boundary, 1.25f, -2.8f, 92.1f, 2.35f, "STOP");
 		}
 
 		@DisplayName("이미 같은 측정 시각이 있어 저장되지 않아도 예외를 던지지 않는다.")
 		@Test
 		void ignoresDuplicate() {
 			// given
-			given(repository.insertIfAbsent(NOW, 0.9987f, 0.0123f, -0.0241f, 0.0432f, 2.35f, "STOP"))
+			given(repository.insertIfAbsent(NOW, 1.25f, -2.8f, 92.1f, 2.35f, "STOP"))
 				.willReturn(0);
 
 			// when & then
-			assertThatCode(() -> service.record(NOW, 2.35f, QUATERNION, RcCommand.STOP))
+			assertThatCode(() -> service.record(NOW, 2.35f, ANGLE, RcCommand.STOP))
 				.doesNotThrowAnyException();
 			then(publisher).should(never()).publishEvent(any(Object.class));
 		}
@@ -126,22 +126,22 @@ class RobotStateServiceTest {
 		@Test
 		void publishesSavedEvent() {
 			// given
-			given(repository.insertIfAbsent(NOW, 0.9987f, 0.0123f, -0.0241f, 0.0432f, 2.35f, "FORWARD"))
+			given(repository.insertIfAbsent(NOW, 1.25f, -2.8f, 92.1f, 2.35f, "FORWARD"))
 				.willReturn(1);
 
 			// when
-			service.record(NOW, 2.35f, QUATERNION, RcCommand.FORWARD);
+			service.record(NOW, 2.35f, ANGLE, RcCommand.FORWARD);
 
 			// then
 			then(publisher).should()
-				.publishEvent(new RobotStateSavedEvent(NOW, 2.35f, QUATERNION, RcCommand.FORWARD));
+				.publishEvent(new RobotStateSavedEvent(NOW, 2.35f, ANGLE, RcCommand.FORWARD));
 		}
 
-		@DisplayName("쿼터니언과 수심이 null이어도 null 그대로 이벤트를 발행한다.")
+		@DisplayName("각도와 수심이 null이어도 null 그대로 이벤트를 발행한다.")
 		@Test
 		void publishesSavedEventWithNullSensorValues() {
 			// given
-			given(repository.insertIfAbsent(NOW, null, null, null, null, null, "NO_SIGNAL"))
+			given(repository.insertIfAbsent(NOW, null, null, null, null, "NO_SIGNAL"))
 				.willReturn(1);
 
 			// when
@@ -196,7 +196,7 @@ class RobotStateServiceTest {
 			var second = NOW.minusMillis(500);
 			given(repository.findByMeasuredAtBetweenOrderByMeasuredAtAsc(NOW.minus(Duration.ofHours(1)), NOW))
 				.willReturn(List.of(
-					RobotState.of(first, QUATERNION, 2.35f, RcCommand.FORWARD),
+					RobotState.of(first, ANGLE, 2.35f, RcCommand.FORWARD),
 					RobotState.of(second, null, null, RcCommand.STOP)
 				));
 
@@ -207,11 +207,11 @@ class RobotStateServiceTest {
 			assertThat(samples).hasSize(2);
 			assertThat(samples.get(0).ts()).isEqualTo(first);
 			assertThat(samples.get(0).depthM()).isEqualTo(2.35f);
-			assertThat(samples.get(0).q()).isEqualTo(QUATERNION);
+			assertThat(samples.get(0).angle()).isEqualTo(ANGLE);
 			assertThat(samples.get(0).rc()).isEqualTo(RcCommand.FORWARD);
 			assertThat(samples.get(1).ts()).isEqualTo(second);
 			assertThat(samples.get(1).depthM()).isNull();
-			assertThat(samples.get(1).q()).isNull();
+			assertThat(samples.get(1).angle()).isNull();
 			assertThat(samples.get(1).rc()).isEqualTo(RcCommand.STOP);
 		}
 	}
@@ -220,12 +220,12 @@ class RobotStateServiceTest {
 	@DisplayName("getLatest")
 	class GetLatest {
 
-		@DisplayName("가장 최근 상태를 측정 시각, 수심, 쿼터니언, rc 그대로 응답한다.")
+		@DisplayName("가장 최근 상태를 측정 시각, 수심, 각도, rc 그대로 응답한다.")
 		@Test
 		void mapsLatestState() {
 			// given
 			given(repository.findTopByOrderByMeasuredAtDesc())
-				.willReturn(Optional.of(RobotState.of(NOW, QUATERNION, 2.35f, RcCommand.FORWARD)));
+				.willReturn(Optional.of(RobotState.of(NOW, ANGLE, 2.35f, RcCommand.FORWARD)));
 
 			// when
 			var latest = service.getLatest();
@@ -233,7 +233,7 @@ class RobotStateServiceTest {
 			// then
 			assertThat(latest.ts()).isEqualTo(NOW);
 			assertThat(latest.depthM()).isEqualTo(2.35f);
-			assertThat(latest.q()).isEqualTo(QUATERNION);
+			assertThat(latest.angle()).isEqualTo(ANGLE);
 			assertThat(latest.rc()).isEqualTo(RcCommand.FORWARD);
 		}
 

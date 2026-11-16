@@ -10,7 +10,7 @@ import {
 const STATE = {
   ts: "2026-10-19T09:35:00.000+09:00",
   depth_m: 2.35,
-  q: { w: 0.9987, x: 0.0123, y: -0.0241, z: 0.0432 },
+  angle: { roll: 1.25, pitch: -2.8, yaw: 92.1 },
   rc: "forward",
 };
 
@@ -34,7 +34,7 @@ describe("parseStateEvent", () => {
 
   it("depth_m과 q가 null이어도 받는다", () => {
     // given
-    const data = { ...STATE, depth_m: null, q: null };
+    const data = { ...STATE, depth_m: null, angle: null };
 
     // when
     const parsed = parseStateEvent(data);
@@ -46,7 +46,7 @@ describe("parseStateEvent", () => {
   it.each([
     ["시각이 아닌 ts", { ...STATE, ts: "어제" }],
     ["문자열 depth_m", { ...STATE, depth_m: "2.35" }],
-    ["성분이 빠진 q", { ...STATE, q: { w: 1, x: 0, y: 0 } }],
+    ["성분이 빠진 angle", { ...STATE, angle: { roll: 0, pitch: 0 } }],
     ["모르는 rc", { ...STATE, rc: "jump" }],
     ["객체가 아닌 본문", [STATE]],
   ])("%s이면 null을 돌려준다", (_, data) => {

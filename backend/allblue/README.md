@@ -110,11 +110,11 @@ ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -c:v libx264 -profile:v bas
 
 - 종료는 `Ctrl+C`입니다.
 - 주기는 0.5초입니다. `PERIOD_SECONDS=1 ./...sh` 또는 `-PeriodSeconds 1`로 바꿉니다.
-- 페이로드는 `{"ts": <발행 시각 에포크 밀리초>, "depth_m": <1.000~20.000>, "q": {"w", "x", "y", "z"}, "rc": <RC 명령>}`입니다.
-  - `depth_m`은 매번 ±0.05 m씩, `q`는 roll·pitch가 ±15도 안에서 ±2도씩, yaw가 ±5도씩 움직여 리플레이에서 이어지는 값으로 보입니다.
+- 페이로드는 `{"ts": <발행 시각 에포크 밀리초>, "depth_m": <1.000~20.000>, "angle": {"roll", "pitch", "yaw"}, "rc": <RC 명령>}`입니다.
+  - `depth_m`은 매번 ±0.05 m씩 움직입니다. `angle`은 도 단위(-180~180)이고, 각속도(축별 ±45도/초)를 조금씩 바꾸며 자세를 이어 돌려 리플레이에서 이어지는 값으로 보입니다.
   - `rc`는 `forward`, `backward`, `left`, `right`, `up`, `down`, `stop`, `no_signal` 중 하나이고 5번에 1번꼴로 바뀝니다.
-  - `SENSOR_FAIL_PERCENT`(기본 2, PowerShell은 `-SensorFailPercent`)% 확률로 `q`와 `depth_m`을 각각 `null`로 보냅니다.
-- 메시지가 많아 20건(10초)마다 한 번 `[시각] sent #N, depth_m=…, yaw=…, rc=…`를 출력합니다.
+  - `SENSOR_FAIL_PERCENT`(기본 2, PowerShell은 `-SensorFailPercent`)% 확률로 `angle`과 `depth_m`을 각각 `null`로 보냅니다.
+- 메시지가 많아 20건(10초)마다 한 번 `[시각] sent #N, depth_m=…, angle=(roll, pitch, yaw), rc=…`를 출력합니다.
 - 접속 정보와 mosquitto_pub 선택 방식은 heartbeat 스크립트와 같습니다. 토픽 기본값만 `robot/state`입니다.
 
 ### 로봇 시뮬레이터 (전체 발행)
@@ -176,7 +176,7 @@ curl -H "Content-Type: application/json" -d '{"collection_interval":"fast"}'   h
 
 ```
 [connected] retry=3000ms
-09:35:00.500  state        depth_m=2.35  rc=forward  q=(0.9987, 0.0123, -0.0241, 0.0432)
+09:35:00.500  state        depth_m=2.35  rc=forward  angle=(1.25, -2.80, 92.10)
 09:35:01.000  connection   disconnected
 09:35:05.000  collection   #1523 sea_urchin depth_m=2.35 event_id=b7f1c2e0-4a3d-4f8b-9c21-5e6d7a8b9c0d
 09:35:06.000  ping
@@ -574,7 +574,7 @@ Get-Content k6/<테스트>/<이름>.js | docker run --rm -i -e BASE_URL=http://h
 | `replay` | 최근 1시간 로봇 상태 |
 
 - 리플레이가 "최근 1시간"을 조회하므로, 래퍼가 **실행할 때마다 `now()` 기준으로 최근 N시간(기본 24)에 0.5초 간격 시드를 새로 넣고** 바로 측정합니다. 시간당 7,200행이라 기본값이면 172,800행입니다.
-- 시드의 q는 roll(±10도)·pitch(±8도)·yaw를 함께 돌린 값이고, q를 50행 중 1행, 수심을 50행 중 1행(겹치지 않게) `NULL`로 두고, rc는 10초마다 8개 명령을 차례로 바꿉니다.
+- 시드의 각도는 roll(±10도)·pitch(±8도)·yaw(-180~180, 6분에 한 바퀴)를 함께 움직인 값이고, 각도를 50행 중 1행, 수심을 50행 중 1행(겹치지 않게) `NULL`로 두고, rc는 10초마다 8개 명령을 차례로 바꿉니다.
 - 결과 JSON에는 응답 시간과 함께 표본 수(`sampleCount`)와 응답 크기(`responseBytes`)도 남깁니다.
 
 #### 실행

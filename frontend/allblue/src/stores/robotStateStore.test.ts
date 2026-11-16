@@ -3,7 +3,7 @@ import type { RobotState } from "../api/robots";
 import { useRobotStateStore } from "./robotStateStore";
 
 function stateAt(ts: string, depth: number): RobotState {
-  return { ts, depth_m: depth, q: null, rc: "stop" };
+  return { ts, depth_m: depth, angle: null, rc: "stop" };
 }
 
 describe("useRobotStateStore", () => {

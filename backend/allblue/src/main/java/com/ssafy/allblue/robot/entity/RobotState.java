@@ -3,7 +3,7 @@ package com.ssafy.allblue.robot.entity;
 import java.time.Instant;
 import java.util.Objects;
 
-import com.ssafy.allblue.common.domain.Quaternion;
+import com.ssafy.allblue.common.domain.Angle;
 import com.ssafy.allblue.common.domain.RcCommand;
 
 import jakarta.persistence.Column;
@@ -27,13 +27,11 @@ public class RobotState {
 	@Column(name = "measured_at", nullable = false, updatable = false)
 	private Instant measuredAt;
 
-	private Float qw;
+	private Float roll;
 
-	private Float qx;
+	private Float pitch;
 
-	private Float qy;
-
-	private Float qz;
+	private Float yaw;
 
 	@Column(name = "depth_m")
 	private Float depthM;
@@ -43,36 +41,35 @@ public class RobotState {
 	private RcCommand rc;
 
 	@Builder(access = AccessLevel.PRIVATE)
-	private RobotState(Instant measuredAt, Float qw, Float qx, Float qy, Float qz,
+	private RobotState(Instant measuredAt, Float roll, Float pitch, Float yaw,
 		Float depthM, RcCommand rc) {
 		this.measuredAt = measuredAt;
-		this.qw = qw;
-		this.qx = qx;
-		this.qy = qy;
-		this.qz = qz;
+		this.roll = roll;
+		this.pitch = pitch;
+		this.yaw = yaw;
 		this.depthM = depthM;
 		this.rc = rc;
 	}
 
-	public static RobotState of(Instant measuredAt, Quaternion quaternion, Float depthM,
+	public static RobotState of(Instant measuredAt, Angle angle, Float depthM,
 		RcCommand rc) {
 		var builder = RobotState.builder()
 			.measuredAt(Objects.requireNonNull(measuredAt))
 			.depthM(depthM)
 			.rc(rc);
-		if (quaternion != null) {
-			builder.qw(quaternion.w()).qx(quaternion.x()).qy(quaternion.y()).qz(quaternion.z());
+		if (angle != null) {
+			builder.roll(angle.roll()).pitch(angle.pitch()).yaw(angle.yaw());
 		}
 		return builder.build();
 	}
 
 	/**
-	 * 쿼터니언 값이 하나라도 null이면 null을 응답한다.
+	 * 각도 값이 하나라도 null이면 null을 응답한다.
 	 */
-	public Quaternion getQuaternion() {
-		if (qw == null || qx == null || qy == null || qz == null) {
+	public Angle getAngle() {
+		if (roll == null || pitch == null || yaw == null) {
 			return null;
 		}
-		return new Quaternion(qw, qx, qy, qz);
+		return new Angle(roll, pitch, yaw);
 	}
 }

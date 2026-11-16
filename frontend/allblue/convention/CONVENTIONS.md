@@ -90,7 +90,7 @@ export function usePing() {
 ### 1-5. 타입
 
 - 응답 타입은 `docs/communication_spec.md`의 필드 이름(snake_case)을 그대로 씁니다. 화면에 맞게 바꿔야 하면 `api` 파일 안의 변환 함수 하나에서 하고, 컴포넌트마다 변환하지 않습니다.
-- null이 정상인 필드는 `| null`로 드러냅니다. 예: `depth_m`, `q`, `next_cursor`, `segments[].end`, 히트맵 `counts[]` 원소
+- null이 정상인 필드는 `| null`로 드러냅니다. 예: `depth_m`, `angle`, `next_cursor`, `segments[].end`, 히트맵 `counts[]` 원소
 - 시각은 `string`(ISO 8601, `+09:00`)으로 받습니다. `Date`로 바꾸지 않고, 표시할 때 `src/lib/time.ts`를 거칩니다.
 - `"YYYY-MM-DD"`만 있는 날짜는 `new Date()`로 파싱하지 않습니다(UTC 자정이 됨). 문자열 그대로 다룹니다.
 - 명세에 없는 필드나 파라미터를 만들지 않습니다. 명세가 없거나 실제 응답과 다르면 추측하지 말고 확인합니다.
@@ -306,7 +306,7 @@ describe("StatusPage", () => {
 
 - 데이터 영역은 성공 하나로 끝내지 않고 로딩, 오류(`ProblemDetails` 응답), 빈 상태를 함께 씁니다.
 - 이 프로젝트에서 특히 확인할 것
-  - `depth_m`, `q`가 `null`이거나 히트맵 칸이 `null`일 때 `NaN`, `undefined`, `null`이 화면에 나오지 않는지
+  - `depth_m`, `angle`이 `null`이거나 히트맵 칸이 `null`일 때 `NaN`, `undefined`, `null`이 화면에 나오지 않는지
   - KST 자정 경계(`2026-10-19T00:00:00.000+09:00`)가 올바른 날짜로 표시되는지
   - 목록의 다음 페이지(`next_cursor`)와 마지막 페이지(`null`)
   - 연결 상태 `normal`, `delayed`, `disconnected`, `unknown` 각각의 표시
@@ -473,11 +473,12 @@ export function formatKstDateTime(iso: string): string {
 | hover, 선택 색 변화         | CSS transition                      | `transition-colors duration-150`                                             |
 | 사이드바 접기·펼치기        | 폭 transition                       | `transition-[width] duration-200 ease-standard` + `overflow-hidden`          |
 | 메뉴 서랍, 대화상자, 팝오버 | Radix 상태 속성 + `@keyframes` 토큰 | `data-[state=open]:animate-drawer-in data-[state=closed]:animate-drawer-out` |
-| 테마 전환                   | 색 transition(바꾸는 200ms 동안만)  | `useApplyTheme`이 `<html data-theme-changing>`을 붙이고 `index.css`가 전환   |
 
 - 키프레임과 곡선은 `index.css`의 `@theme` 토큰(`--ease-standard`, `--animate-*`)으로 정의하고, 화면에서 시간·곡선을 임의 값으로 쓰지 않습니다.
 - Radix는 `data-state="closed"`가 된 뒤 애니메이션이 끝날 때까지 요소를 남겨 두므로, 닫힘 애니메이션도 CSS만으로 됩니다.
-- 테마 전환에 View Transitions API(`document.startViewTransition`)를 쓰지 않습니다. 화면 전체를 스냅숏하는 동안 카메라 영상이 하드웨어 오버레이에서 빠져 OS 영상 보정이 꺼진 색(물빠진 색)으로 잠깐 보입니다.
+- 테마 전환은 애니메이션 없이 바로 바꿉니다.
+  - View Transitions API(`document.startViewTransition`)는 화면 전체를 스냅숏하는 동안 카메라 영상이 하드웨어 오버레이에서 빠져 OS 영상 보정이 꺼진 색(물빠진 색)으로 잠깐 보입니다.
+  - 모든 요소(`*`)에 색 transition을 거는 방법은 요소가 많은 화면(통계의 히트맵·그래프)에서 매 프레임 스타일 계산과 다시 그리기가 일어나 렉이 걸립니다.
 
 ### 6-2. 지킬 것
 

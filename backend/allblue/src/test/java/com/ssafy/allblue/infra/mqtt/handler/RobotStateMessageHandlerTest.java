@@ -20,7 +20,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.ssafy.allblue.common.domain.Quaternion;
+import com.ssafy.allblue.common.domain.Angle;
 import com.ssafy.allblue.common.domain.RcCommand;
 import com.ssafy.allblue.infra.mqtt.MqttPayloadParser;
 import com.ssafy.allblue.infra.mqtt.MqttTopics;
@@ -35,8 +35,8 @@ import tools.jackson.databind.json.JsonMapper;
 class RobotStateMessageHandlerTest {
 
 	static final long TS = 1_760_834_100_000L;
-	static final String Q_JSON = "{\"w\": 0.9987, \"x\": 0.0123, \"y\": -0.0241, \"z\": 0.0432}";
-	static final Quaternion QUATERNION = new Quaternion(0.9987f, 0.0123f, -0.0241f, 0.0432f);
+	static final String ANGLE_JSON = "{\"roll\": 1.25, \"pitch\": -2.8, \"yaw\": 92.1}";
+	static final Angle ANGLE = new Angle(1.25f, -2.8f, 92.1f);
 
 	static final ValidatorFactory VALIDATOR_FACTORY = Validation.buildDefaultValidatorFactory();
 
@@ -79,14 +79,14 @@ class RobotStateMessageHandlerTest {
 	void recordsValidPayload() {
 		// given
 		var message = message("""
-			{"ts": %d, "depth_m": 2.35, "q": %s, "rc": "forward"}
-			""".formatted(TS, Q_JSON));
+			{"ts": %d, "depth_m": 2.35, "angle": %s, "rc": "forward"}
+			""".formatted(TS, ANGLE_JSON));
 
 		// when
 		handler.handle(message);
 
 		// then
-		then(service).should().record(Instant.ofEpochMilli(TS), 2.35f, QUATERNION, RcCommand.FORWARD);
+		then(service).should().record(Instant.ofEpochMilli(TS), 2.35f, ANGLE, RcCommand.FORWARD);
 	}
 
 	@DisplayName("밑줄이 들어간 rc도 enum으로 바꾼다.")
@@ -94,14 +94,14 @@ class RobotStateMessageHandlerTest {
 	void recordsNoSignal() {
 		// given
 		var message = message("""
-			{"ts": %d, "depth_m": 2.35, "q": %s, "rc": "no_signal"}
-			""".formatted(TS, Q_JSON));
+			{"ts": %d, "depth_m": 2.35, "angle": %s, "rc": "no_signal"}
+			""".formatted(TS, ANGLE_JSON));
 
 		// when
 		handler.handle(message);
 
 		// then
-		then(service).should().record(Instant.ofEpochMilli(TS), 2.35f, QUATERNION, RcCommand.NO_SIGNAL);
+		then(service).should().record(Instant.ofEpochMilli(TS), 2.35f, ANGLE, RcCommand.NO_SIGNAL);
 	}
 
 	@DisplayName("rc는 대소문자를 가리지 않는다.")
@@ -110,39 +110,38 @@ class RobotStateMessageHandlerTest {
 	void recordsRcIgnoringCase(String rc) {
 		// given
 		var message = message("""
-			{"ts": %d, "depth_m": 2.35, "q": %s, "rc": "%s"}
-			""".formatted(TS, Q_JSON, rc));
+			{"ts": %d, "depth_m": 2.35, "angle": %s, "rc": "%s"}
+			""".formatted(TS, ANGLE_JSON, rc));
 
 		// when
 		handler.handle(message);
 
 		// then
-		then(service).should().record(Instant.ofEpochMilli(TS), 2.35f, QUATERNION, RcCommand.NO_SIGNAL);
+		then(service).should().record(Instant.ofEpochMilli(TS), 2.35f, ANGLE, RcCommand.NO_SIGNAL);
 	}
 
 	@DisplayName("depth_m이 null이거나 없어도 저장을 맡긴다.")
 	@ParameterizedTest
 	@ValueSource(strings = {
-		"{\"ts\": 1760834100000, \"depth_m\": null, \"q\": {\"w\": 0.9987, \"x\": 0.0123, \"y\": -0.0241, "
-			+ "\"z\": 0.0432}, \"rc\": \"stop\"}",
-		"{\"ts\": 1760834100000, \"q\": {\"w\": 0.9987, \"x\": 0.0123, \"y\": -0.0241, \"z\": 0.0432}, "
-			+ "\"rc\": \"stop\"}"
+		"{\"ts\": 1760834100000, \"depth_m\": null, \"angle\": {\"roll\": 1.25, \"pitch\": -2.8, \"yaw\": 92.1}, "
+			+ "\"rc\": \"stop\"}",
+		"{\"ts\": 1760834100000, \"angle\": {\"roll\": 1.25, \"pitch\": -2.8, \"yaw\": 92.1}, \"rc\": \"stop\"}"
 	})
 	void recordsNullDepth(String json) {
 		// when
 		handler.handle(message(json));
 
 		// then
-		then(service).should().record(Instant.ofEpochMilli(TS), null, QUATERNION, RcCommand.STOP);
+		then(service).should().record(Instant.ofEpochMilli(TS), null, ANGLE, RcCommand.STOP);
 	}
 
-	@DisplayName("q가 null이거나 없어도 저장을 맡긴다.")
+	@DisplayName("angle이 null이거나 없어도 저장을 맡긴다.")
 	@ParameterizedTest
 	@ValueSource(strings = {
-		"{\"ts\": 1760834100000, \"depth_m\": 2.35, \"q\": null, \"rc\": \"stop\"}",
+		"{\"ts\": 1760834100000, \"depth_m\": 2.35, \"angle\": null, \"rc\": \"stop\"}",
 		"{\"ts\": 1760834100000, \"depth_m\": 2.35, \"rc\": \"stop\"}"
 	})
-	void recordsNullQuaternion(String json) {
+	void recordsNullAngle(String json) {
 		// when
 		handler.handle(message(json));
 
@@ -150,7 +149,7 @@ class RobotStateMessageHandlerTest {
 		then(service).should().record(Instant.ofEpochMilli(TS), 2.35f, null, RcCommand.STOP);
 	}
 
-	@DisplayName("형식이 틀리거나 필수 값이 없거나 q가 일부만 있거나 모르는 rc면 저장하지 않고 예외도 던지지 않는다.")
+	@DisplayName("형식이 틀리거나 필수 값이 없거나 angle이 일부만 있거나 모르는 rc면 저장하지 않고 예외도 던지지 않는다.")
 	@ParameterizedTest
 	@ValueSource(strings = {
 		"not-json",
@@ -163,10 +162,10 @@ class RobotStateMessageHandlerTest {
 		"{\"ts\": \"abc\", \"depth_m\": 2.35, \"rc\": \"stop\"}",
 		"{\"ts\": 1760834100000, \"rc\": \"jump\"}",
 		"{\"ts\": 1760834100000, \"rc\": \"\"}",
-		"{\"ts\": 1760834100000, \"q\": {}, \"rc\": \"stop\"}",
-		"{\"ts\": 1760834100000, \"q\": {\"w\": null, \"x\": 0.0, \"y\": 0.0, \"z\": 0.0}, \"rc\": \"stop\"}",
-		"{\"ts\": 1760834100000, \"q\": {\"w\": 1.0, \"x\": 0.0, \"y\": 0.0}, \"rc\": \"stop\"}",
-		"{\"ts\": 1760834100000, \"q\": {\"w\": \"abc\", \"x\": 0.0, \"y\": 0.0, \"z\": 0.0}, \"rc\": \"stop\"}"
+		"{\"ts\": 1760834100000, \"angle\": {}, \"rc\": \"stop\"}",
+		"{\"ts\": 1760834100000, \"angle\": {\"roll\": null, \"pitch\": 0.0, \"yaw\": 0.0}, \"rc\": \"stop\"}",
+		"{\"ts\": 1760834100000, \"angle\": {\"roll\": 0.0, \"pitch\": 0.0}, \"rc\": \"stop\"}",
+		"{\"ts\": 1760834100000, \"angle\": {\"roll\": \"abc\", \"pitch\": 0.0, \"yaw\": 0.0}, \"rc\": \"stop\"}"
 	})
 	void dropsInvalidPayload(String json) {
 		// when & then

@@ -12,7 +12,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
 
-import com.ssafy.allblue.common.domain.Quaternion;
+import com.ssafy.allblue.common.domain.Angle;
 import com.ssafy.allblue.common.domain.RcCommand;
 import com.ssafy.allblue.robot.entity.RobotState;
 import com.ssafy.allblue.support.container.PostgresContainerConfig;
@@ -32,7 +32,7 @@ class RobotStateRepositoryTest {
 	RobotStateRepository repository;
 
 	int insert(Instant measuredAt, RcCommand rc) {
-		return repository.insertIfAbsent(measuredAt, 1f, 0f, 0f, 0f, 2.35f, rc.name());
+		return repository.insertIfAbsent(measuredAt, 0f, 0f, 0f, 2.35f, rc.name());
 	}
 
 	@Nested
@@ -43,26 +43,26 @@ class RobotStateRepositoryTest {
 		@Test
 		void insertsAllValues() {
 			// when
-			int inserted = repository.insertIfAbsent(BASE, 0.9987f, 0.0123f, -0.0241f, 0.0432f, 2.35f, "FORWARD");
+			int inserted = repository.insertIfAbsent(BASE, 1.25f, -2.8f, 92.1f, 2.35f, "FORWARD");
 
 			// then
 			assertThat(inserted).isEqualTo(1);
 			var saved = repository.findById(BASE).orElseThrow();
-			assertThat(saved.getQuaternion()).isEqualTo(new Quaternion(0.9987f, 0.0123f, -0.0241f, 0.0432f));
+			assertThat(saved.getAngle()).isEqualTo(new Angle(1.25f, -2.8f, 92.1f));
 			assertThat(saved.getDepthM()).isEqualTo(2.35f);
 			assertThat(saved.getRc()).isEqualTo(RcCommand.FORWARD);
 		}
 
-		@DisplayName("쿼터니언과 수심이 null이어도 저장한다.")
+		@DisplayName("각도와 수심이 null이어도 저장한다.")
 		@Test
 		void insertsNullSensorValues() {
 			// when
-			int inserted = repository.insertIfAbsent(BASE, null, null, null, null, null, "NO_SIGNAL");
+			int inserted = repository.insertIfAbsent(BASE, null, null, null, null, "NO_SIGNAL");
 
 			// then
 			assertThat(inserted).isEqualTo(1);
 			var saved = repository.findById(BASE).orElseThrow();
-			assertThat(saved.getQuaternion()).isNull();
+			assertThat(saved.getAngle()).isNull();
 			assertThat(saved.getDepthM()).isNull();
 			assertThat(saved.getRc()).isEqualTo(RcCommand.NO_SIGNAL);
 		}

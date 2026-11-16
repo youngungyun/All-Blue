@@ -3,10 +3,11 @@
 # 페이로드
 #   - ts: 발행 시각(에포크 밀리초)
 #   - depth_m: 1.000~20.000 m 안에서 매번 ±0.05 m씩 움직인다
-#   - q: 단위 쿼터니언. 각속도(축별 ±45도/초)를 매번 조금씩 바꾸고 그만큼 현재 자세를 돌린다.
-#        자세가 끊기지 않고 이어지면서 결국 모든 방향을 돌아, w·x·y·z가 각각 -1~1 전체를 오간다
+#   - angle: roll·pitch·yaw(도, -180~180). 각속도(축별 ±45도/초)를 매번 조금씩 바꾸고 그만큼 현재 자세를 돌린다.
+#        자세는 내부에서 쿼터니언으로 이어 돌리고 ZYX(yaw → pitch → roll) 각도로 바꿔 보낸다.
+#        결국 모든 방향을 돌아 roll·yaw는 -180~180, pitch는 -90~90 전체를 오간다
 #   - rc: 8개 명령 중 하나. 5번에 1번꼴로 바뀐다
-#   - SensorFailPercent(%) 확률로 q, depth_m을 각각 null로 보낸다(센서 이상)
+#   - SensorFailPercent(%) 확률로 angle, depth_m을 각각 null로 보낸다(센서 이상)
 #
 # 사용법: .\state-publisher.ps1      (종료: Ctrl+C)
 #         .\state-publisher.ps1 -PeriodSeconds 1 -SensorFailPercent 10
@@ -87,6 +88,12 @@ Write-Host "Publishing robot states to '$topic' every ${PeriodSeconds}s. Ctrl+C 
 			$norm = [Math]::Sqrt($nw * $nw + $nx * $nx + $ny * $ny + $nz * $nz)
 			$qw = $nw / $norm; $qx = $nx / $norm; $qy = $ny / $norm; $qz = $nz / $norm
 		}
+		# ZYX(yaw → pitch → roll) 각도(도)로 바꾼다.
+		$toDeg = 180 / [Math]::PI
+		$roll = [Math]::Atan2(2 * ($qw * $qx + $qy * $qz), 1 - 2 * ($qx * $qx + $qy * $qy)) * $toDeg
+		$sinPitch = [Math]::Min(1, [Math]::Max(-1, 2 * ($qw * $qy - $qz * $qx)))
+		$pitch = [Math]::Asin($sinPitch) * $toDeg
+		$yaw = [Math]::Atan2(2 * ($qw * $qz + $qx * $qy), 1 - 2 * ($qy * $qy + $qz * $qz)) * $toDeg
 		if ((Get-Random -Maximum 5) -eq 0) {
 			$rc = $rcCommands | Get-Random
 		}
@@ -97,22 +104,21 @@ Write-Host "Publishing robot states to '$topic' every ${PeriodSeconds}s. Ctrl+C 
 			$depth = ($depthMilli / 1000).ToString('0.000', $invariant)
 		}
 		if ((Get-Random -Maximum 100) -lt $SensorFailPercent) {
-			$q = 'null'
+			$angle = 'null'
 		} else {
-			$w = $qw.ToString('0.0000', $invariant)
-			$x = $qx.ToString('0.0000', $invariant)
-			$y = $qy.ToString('0.0000', $invariant)
-			$z = $qz.ToString('0.0000', $invariant)
-			$q = "{`"w`":$w,`"x`":$x,`"y`":$y,`"z`":$z}"
+			$r = $roll.ToString('0.00', $invariant)
+			$p = $pitch.ToString('0.00', $invariant)
+			$y = $yaw.ToString('0.00', $invariant)
+			$angle = "{`"roll`":$r,`"pitch`":$p,`"yaw`":$y}"
 		}
 
 		$ts = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-		"{`"ts`":$ts,`"depth_m`":$depth,`"q`":$q,`"rc`":`"$rc`"}"
+		"{`"ts`":$ts,`"depth_m`":$depth,`"angle`":$angle,`"rc`":`"$rc`"}"
 		if ($count % $logEvery -eq 1) {
-			Write-Host ("[{0}] sent #{1}, depth_m={2}, q=({3}, {4}, {5}, {6}), rc={7}" -f
+			Write-Host ("[{0}] sent #{1}, depth_m={2}, angle=({3}, {4}, {5}), rc={6}" -f
 				(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $count, $depth,
-				$qw.ToString('0.00', $invariant), $qx.ToString('0.00', $invariant),
-				$qy.ToString('0.00', $invariant), $qz.ToString('0.00', $invariant), $rc)
+				$roll.ToString('0.00', $invariant), $pitch.ToString('0.00', $invariant),
+				$yaw.ToString('0.00', $invariant), $rc)
 		}
 
 		# 메시지를 만드는 시간이 주기에 더해지지 않도록 다음 발행 예정 시각까지만 쉰다.

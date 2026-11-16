@@ -4,10 +4,11 @@
 # 페이로드
 #   - ts: 발행 시각(에포크 밀리초)
 #   - depth_m: 1.000~20.000 m 안에서 매번 ±0.05 m씩 움직인다
-#   - q: 단위 쿼터니언. 각속도(축별 ±45도/초)를 매번 조금씩 바꾸고 그만큼 현재 자세를 돌린다.
-#        자세가 끊기지 않고 이어지면서 결국 모든 방향을 돌아, w·x·y·z가 각각 -1~1 전체를 오간다
+#   - angle: roll·pitch·yaw(도, -180~180). 각속도(축별 ±45도/초)를 매번 조금씩 바꾸고 그만큼 현재 자세를 돌린다.
+#        자세는 내부에서 쿼터니언으로 이어 돌리고 ZYX(yaw → pitch → roll) 각도로 바꿔 보낸다.
+#        결국 모든 방향을 돌아 roll·yaw는 -180~180, pitch는 -90~90 전체를 오간다
 #   - rc: 8개 명령 중 하나. 5번에 1번꼴로 바뀐다
-#   - SENSOR_FAIL_PERCENT(%) 확률로 q, depth_m을 각각 null로 보낸다(센서 이상)
+#   - SENSOR_FAIL_PERCENT(%) 확률로 angle, depth_m을 각각 null로 보낸다(센서 이상)
 #
 # 사용법: ./state-publisher.sh      (종료: Ctrl+C)
 # 환경 변수(모두 선택):
@@ -51,7 +52,8 @@ epoch_ms() {
 	perl -MTime::HiRes=time -e 'printf "%d", time * 1000' 2>/dev/null || echo "$(date +%s)000"
 }
 
-# 자세를 한 주기만큼 돌린다. 입력: 쿼터니언 4개, 각속도 3개(도/초), 난수 시드. 출력: 새 쿼터니언 4개, 새 각속도 3개(한 줄).
+# 자세를 한 주기만큼 돌린다. 입력: 쿼터니언 4개, 각속도 3개(도/초), 난수 시드.
+# 출력: 새 쿼터니언 4개, 새 각속도 3개, roll·pitch·yaw(도) 3개(한 줄).
 # 줄바꿈으로 끝내야 한다. 없으면 read가 실패 코드를 돌려 set -e에 걸린다.
 # 각속도를 조금씩 바꾸고, 그만큼 돈 회전(dq)을 현재 자세에 곱한 뒤(로봇 기준 회전) 길이를 1로 맞춘다.
 # bash는 실수와 삼각함수가 없어 awk로 계산한다.
@@ -59,6 +61,7 @@ attitude_step() {
 	awk -v qw="$1" -v qx="$2" -v qy="$3" -v qz="$4" -v rx="$5" -v ry="$6" -v rz="$7" -v seed="$8" \
 		-v dt="$PERIOD_SECONDS" -v max="$MAX_RATE" -v step="$RATE_STEP" '
 	function clamp(v) { return v > max ? max : (v < -max ? -max : v) }
+	function deg(r) { return r * 180 / 3.14159265358979 }
 	BEGIN {
 		srand(seed)
 		rx = clamp(rx + (rand() * 2 - 1) * step)
@@ -76,7 +79,14 @@ attitude_step() {
 			norm = sqrt(nw * nw + nx * nx + ny * ny + nz * nz)
 			qw = nw / norm; qx = nx / norm; qy = ny / norm; qz = nz / norm
 		}
-		printf "%.6f %.6f %.6f %.6f %.3f %.3f %.3f\n", qw, qx, qy, qz, rx, ry, rz
+		# ZYX(yaw → pitch → roll) 각도로 바꾼다. awk에는 asin이 없어 atan2로 구한다.
+		roll = atan2(2 * (qw * qx + qy * qz), 1 - 2 * (qx * qx + qy * qy))
+		sp = 2 * (qw * qy - qz * qx)
+		if (sp > 1) sp = 1
+		if (sp < -1) sp = -1
+		pitch = atan2(sp, sqrt(1 - sp * sp))
+		yaw = atan2(2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))
+		printf "%.6f %.6f %.6f %.6f %.3f %.3f %.3f %.2f %.2f %.2f\n", qw, qx, qy, qz, rx, ry, rz, deg(roll), deg(pitch), deg(yaw)
 	}'
 }
 
@@ -86,9 +96,9 @@ sensor_failed() {
 
 # 메시지 한 줄 = 로봇 상태 하나. 발행 로그는 stderr로 보내 파이프와 섞이지 않게 한다.
 loop() {
-	local count=0 depth_milli=5000 rc=stop depth q now_ms remaining_ms
+	local count=0 depth_milli=5000 rc=stop depth angle now_ms remaining_ms
 	# 현재 자세(단위 쿼터니언)와 로봇 기준 각속도(도/초)
-	local qw=1 qx=0 qy=0 qz=0 rx=0 ry=0 rz=0
+	local qw=1 qx=0 qy=0 qz=0 rx=0 ry=0 rz=0 roll=0 pitch=0 yaw=0
 	local next_ms
 	next_ms="$(epoch_ms)"
 	while true; do
@@ -97,7 +107,7 @@ loop() {
 		depth_milli=$((depth_milli + RANDOM % 101 - 50))
 		if (( depth_milli < 1000 )); then depth_milli=1000; fi
 		if (( depth_milli > 20000 )); then depth_milli=20000; fi
-		read -r qw qx qy qz rx ry rz < <(attitude_step "$qw" "$qx" "$qy" "$qz" "$rx" "$ry" "$rz" "$RANDOM$RANDOM")
+		read -r qw qx qy qz rx ry rz roll pitch yaw < <(attitude_step "$qw" "$qx" "$qy" "$qz" "$rx" "$ry" "$rz" "$RANDOM$RANDOM")
 		if (( RANDOM % 5 == 0 )); then
 			rc="${RC_COMMANDS[RANDOM % ${#RC_COMMANDS[@]}]}"
 		fi
@@ -108,15 +118,15 @@ loop() {
 			depth="$(printf '%d.%03d' $((depth_milli / 1000)) $((depth_milli % 1000)))"
 		fi
 		if sensor_failed; then
-			q=null
+			angle=null
 		else
-			q="$(printf '{"w":%.4f,"x":%.4f,"y":%.4f,"z":%.4f}' "$qw" "$qx" "$qy" "$qz")"
+			angle="$(printf '{"roll":%s,"pitch":%s,"yaw":%s}' "$roll" "$pitch" "$yaw")"
 		fi
 
-		printf '{"ts":%s,"depth_m":%s,"q":%s,"rc":"%s"}\n' "$(epoch_ms)" "$depth" "$q" "$rc"
+		printf '{"ts":%s,"depth_m":%s,"angle":%s,"rc":"%s"}\n' "$(epoch_ms)" "$depth" "$angle" "$rc"
 		if (( count % LOG_EVERY == 1 )); then
-			printf '[%s] sent #%d, depth_m=%s, q=(%.2f, %.2f, %.2f, %.2f), rc=%s\n' \
-				"$(date '+%Y-%m-%d %H:%M:%S')" "$count" "$depth" "$qw" "$qx" "$qy" "$qz" "$rc" >&2
+			printf '[%s] sent #%d, depth_m=%s, angle=(%s, %s, %s), rc=%s\n' \
+				"$(date '+%Y-%m-%d %H:%M:%S')" "$count" "$depth" "$roll" "$pitch" "$yaw" "$rc" >&2
 		fi
 
 		# 메시지를 만드는 시간(perl, awk 실행)이 주기에 더해지지 않도록 다음 발행 예정 시각까지만 쉰다.
