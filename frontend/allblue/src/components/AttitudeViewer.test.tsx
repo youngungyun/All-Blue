@@ -37,7 +37,7 @@ describe("AttitudeViewer", () => {
     const AttitudeViewer = await loadWithWebGl();
 
     // when
-    render(<AttitudeViewer q={null} />);
+    render(<AttitudeViewer angle={null} />);
     await screen.findByText("모델 준비됨");
 
     // then
@@ -48,7 +48,7 @@ describe("AttitudeViewer", () => {
   it("모델을 불러오면 스피너를 걷고, 자세 값이 없으면 자세 정보 없음을 보여 준다", async () => {
     // given
     const AttitudeViewer = await loadWithWebGl();
-    render(<AttitudeViewer q={null} />);
+    render(<AttitudeViewer angle={null} />);
 
     // when
     fireEvent.click(await screen.findByText("모델 준비됨"));
@@ -61,7 +61,7 @@ describe("AttitudeViewer", () => {
   it("모델을 불러온 뒤 자세 값이 있으면 스피너도 자세 정보 없음도 보이지 않는다", async () => {
     // given
     const AttitudeViewer = await loadWithWebGl();
-    render(<AttitudeViewer q={{ w: 1, x: 0, y: 0, z: 0 }} />);
+    render(<AttitudeViewer angle={{ roll: 0, pitch: 0, yaw: 0 }} />);
 
     // when
     fireEvent.click(await screen.findByText("모델 준비됨"));
@@ -74,7 +74,7 @@ describe("AttitudeViewer", () => {
   it("모델을 불러오지 못하면 스피너 없이 CSS 상자로 바꾼다", async () => {
     // given
     const AttitudeViewer = await loadWithWebGl();
-    render(<AttitudeViewer q={null} />);
+    render(<AttitudeViewer angle={null} />);
 
     // when
     fireEvent.click(await screen.findByText("모델 실패"));
@@ -88,7 +88,7 @@ describe("AttitudeViewer", () => {
   it("WebGL이 없으면 스피너 없이 CSS 상자를 보여 준다", () => {
     // given
     // when
-    render(<AttitudeViewerWithoutWebGl q={null} />);
+    render(<AttitudeViewerWithoutWebGl angle={null} />);
 
     // then
     expect(screen.queryByLabelText(MODEL_SPINNER)).toBeNull();

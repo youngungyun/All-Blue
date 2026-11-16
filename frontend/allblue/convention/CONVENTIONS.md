@@ -90,7 +90,7 @@ export function usePing() {
 ### 1-5. 타입
 
 - 응답 타입은 `docs/communication_spec.md`의 필드 이름(snake_case)을 그대로 씁니다. 화면에 맞게 바꿔야 하면 `api` 파일 안의 변환 함수 하나에서 하고, 컴포넌트마다 변환하지 않습니다.
-- null이 정상인 필드는 `| null`로 드러냅니다. 예: `depth_m`, `q`, `next_cursor`, `segments[].end`, 히트맵 `counts[]` 원소
+- null이 정상인 필드는 `| null`로 드러냅니다. 예: `depth_m`, `angle`, `next_cursor`, `segments[].end`, 히트맵 `counts[]` 원소
 - 시각은 `string`(ISO 8601, `+09:00`)으로 받습니다. `Date`로 바꾸지 않고, 표시할 때 `src/lib/time.ts`를 거칩니다.
 - `"YYYY-MM-DD"`만 있는 날짜는 `new Date()`로 파싱하지 않습니다(UTC 자정이 됨). 문자열 그대로 다룹니다.
 - 명세에 없는 필드나 파라미터를 만들지 않습니다. 명세가 없거나 실제 응답과 다르면 추측하지 말고 확인합니다.
@@ -306,7 +306,7 @@ describe("StatusPage", () => {
 
 - 데이터 영역은 성공 하나로 끝내지 않고 로딩, 오류(`ProblemDetails` 응답), 빈 상태를 함께 씁니다.
 - 이 프로젝트에서 특히 확인할 것
-  - `depth_m`, `q`가 `null`이거나 히트맵 칸이 `null`일 때 `NaN`, `undefined`, `null`이 화면에 나오지 않는지
+  - `depth_m`, `angle`이 `null`이거나 히트맵 칸이 `null`일 때 `NaN`, `undefined`, `null`이 화면에 나오지 않는지
   - KST 자정 경계(`2026-10-19T00:00:00.000+09:00`)가 올바른 날짜로 표시되는지
   - 목록의 다음 페이지(`next_cursor`)와 마지막 페이지(`null`)
   - 연결 상태 `normal`, `delayed`, `disconnected`, `unknown` 각각의 표시

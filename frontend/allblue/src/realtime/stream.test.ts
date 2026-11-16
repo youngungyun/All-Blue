@@ -86,7 +86,7 @@ describe("openStream", () => {
     latest().emit("state", {
       ts: "2026-10-19T09:35:00.000+09:00",
       depth_m: 2.35,
-      q: null,
+      angle: null,
       rc: "stop",
     });
     vi.advanceTimersByTime(SERVER_DELAYED_MS - 1);
@@ -137,7 +137,7 @@ describe("openStream", () => {
     const state = {
       ts: "2026-10-19T09:35:00.000+09:00",
       depth_m: null,
-      q: { w: 0.9987, x: 0.0123, y: -0.0241, z: 0.0432 },
+      angle: { roll: 1.25, pitch: -2.8, yaw: 92.1 },
       rc: "forward",
     };
 

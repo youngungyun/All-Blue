@@ -130,7 +130,7 @@ describe("CameraStage", () => {
       useRobotStateStore.getState().receive({
         ts: "2026-10-19T09:35:00.000+09:00",
         depth_m: 12.44,
-        q: null,
+        angle: null,
         rc: "stop",
       }),
     );
@@ -156,7 +156,7 @@ describe("CameraStage", () => {
     const state: RobotState = {
       ts: "2026-10-19T09:35:00.000+09:00",
       depth_m: 12.44,
-      q: null,
+      angle: null,
       rc: "stop",
     };
     act(() => useRobotStateStore.getState().receive(state));

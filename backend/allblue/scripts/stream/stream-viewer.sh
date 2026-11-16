@@ -4,7 +4,7 @@
 #
 # 출력 예
 #   [connected] retry=3000ms
-#   09:35:00.500  state        depth_m=2.35  rc=forward  q=(0.9987, 0.0123, -0.0241, 0.0432)
+#   09:35:00.500  state        depth_m=2.35  rc=forward  angle=(1.25, -2.80, 92.10)
 #   09:35:01.000  connection   disconnected
 #   09:35:05.000  collection   #1523 sea_urchin depth_m=2.35 event_id=b7f1c2e0-...
 #   09:35:06.000  ping                                   (--ping일 때만)
@@ -68,17 +68,17 @@ function paint(code, text) {
 function label(name, code) {
 	return paint(code, sprintf("%-12s", name))
 }
-function show(name, data,    q, state, code) {
+function show(name, data,    angle, state, code) {
 	if (name == "ping") {
 		if (!show_ping) {
 			return
 		}
 		printf "%s  %s\n", clock(field(data, "server_time")), label("ping", "2")
 	} else if (name == "state") {
-		q = field(data, "w") == "" ? "null" \
-			: "(" field(data, "w") ", " field(data, "x") ", " field(data, "y") ", " field(data, "z") ")"
-		printf "%s  %s depth_m=%s  rc=%s  q=%s\n", clock(field(data, "ts")), label("state", "36"),
-			field(data, "depth_m"), field(data, "rc"), q
+		angle = field(data, "roll") == "" ? "null" \
+			: "(" field(data, "roll") ", " field(data, "pitch") ", " field(data, "yaw") ")"
+		printf "%s  %s depth_m=%s  rc=%s  angle=%s\n", clock(field(data, "ts")), label("state", "36"),
+			field(data, "depth_m"), field(data, "rc"), angle
 	} else if (name == "connection") {
 		state = field(data, "state")
 		code = state == "normal" ? "32" : state == "delayed" ? "33" : state == "disconnected" ? "31" : "2"

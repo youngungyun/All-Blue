@@ -16,7 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.ssafy.allblue.collection.event.CollectionSavedEvent;
 import com.ssafy.allblue.common.domain.ConnectionState;
-import com.ssafy.allblue.common.domain.Quaternion;
+import com.ssafy.allblue.common.domain.Angle;
 import com.ssafy.allblue.common.domain.RcCommand;
 import com.ssafy.allblue.common.domain.Species;
 import com.ssafy.allblue.connection.event.ConnectionStateChangedEvent;
@@ -42,14 +42,14 @@ class StreamEventListenerTest {
 	@Test
 	void broadcastsState() {
 		// given
-		var quaternion = new Quaternion(0.9987f, 0.0123f, -0.0241f, 0.0432f);
+		var angle = new Angle(1.25f, -2.8f, 92.1f);
 
 		// when
-		listener.onRobotStateSaved(new RobotStateSavedEvent(NOW, 2.35f, quaternion, RcCommand.FORWARD));
+		listener.onRobotStateSaved(new RobotStateSavedEvent(NOW, 2.35f, angle, RcCommand.FORWARD));
 
 		// then
 		then(service).should().broadcast(StreamEventNames.STATE,
-			new StateEventData(NOW, 2.35f, quaternion, RcCommand.FORWARD));
+			new StateEventData(NOW, 2.35f, angle, RcCommand.FORWARD));
 	}
 
 	@DisplayName("센서 값이 없는 로봇 상태도 null 그대로 state 이벤트를 보낸다.")

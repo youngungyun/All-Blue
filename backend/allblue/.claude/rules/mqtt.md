@@ -32,7 +32,7 @@ paths:
 
 - 페이로드는 전용 DTO(record)로 파싱하고, 엔티티로 바로 역직렬화하지 않습니다.
 - 필수 필드 누락, 알 수 없는 enum 값, 잘못된 형식은 검증 단계에서 걸러내고 원본 토픽과 함께 WARN 로그를 남깁니다.
-- 센서 이상으로 값이 `null`인 것은 정상 입력입니다(`depth_m`, IMU 쿼터니언 4개).
+- 센서 이상으로 값이 `null`인 것은 정상 입력입니다(`depth_m`, IMU 각도 `angle`. roll·pitch·yaw 3개가 함께 null).
 - 시각은 UTC 기준 `Instant`로 다룹니다.
 
 ## Paho 사용 주의

@@ -17,11 +17,11 @@ public interface RobotStateRepository extends JpaRepository<RobotState, Instant>
 	@Transactional
 	@Modifying
 	@Query(value = """
-		INSERT INTO robot_states (measured_at, qw, qx, qy, qz, depth_m, rc)
-		VALUES (:measuredAt, :qw, :qx, :qy, :qz, :depthM, :rc)
+		INSERT INTO robot_states (measured_at, roll, pitch, yaw, depth_m, rc)
+		VALUES (:measuredAt, :roll, :pitch, :yaw, :depthM, :rc)
 		ON CONFLICT (measured_at) DO NOTHING
 		""", nativeQuery = true)
-	int insertIfAbsent(Instant measuredAt, Float qw, Float qx, Float qy, Float qz,
+	int insertIfAbsent(Instant measuredAt, Float roll, Float pitch, Float yaw,
 		Float depthM, String rc);
 
 	List<RobotState> findByMeasuredAtBetweenOrderByMeasuredAtAsc(Instant from, Instant to);

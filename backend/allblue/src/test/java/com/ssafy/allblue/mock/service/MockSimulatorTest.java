@@ -33,7 +33,7 @@ import org.mockito.quality.Strictness;
 import org.springframework.scheduling.TaskScheduler;
 
 import com.ssafy.allblue.collection.service.CollectionService;
-import com.ssafy.allblue.common.domain.Quaternion;
+import com.ssafy.allblue.common.domain.Angle;
 import com.ssafy.allblue.common.domain.RcCommand;
 import com.ssafy.allblue.common.domain.Species;
 import com.ssafy.allblue.config.properties.MockProperties;
@@ -160,7 +160,7 @@ class MockSimulatorTest {
 
 		// then
 		then(robotStateService).should()
-			.record(eq(NOW), anyFloat(), any(Quaternion.class), any(RcCommand.class));
+			.record(eq(NOW), anyFloat(), any(Angle.class), any(RcCommand.class));
 		assertThat(simulator.status().counts().state()).isEqualTo(1);
 	}
 

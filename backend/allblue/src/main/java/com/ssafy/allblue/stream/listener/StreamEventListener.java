@@ -27,7 +27,7 @@ public class StreamEventListener {
 	@TransactionalEventListener(fallbackExecution = true)
 	public void onRobotStateSaved(RobotStateSavedEvent event) {
 		service.broadcast(StreamEventNames.STATE,
-			new StateEventData(event.measuredAt(), event.depthM(), event.quaternion(), event.rc()));
+			new StateEventData(event.measuredAt(), event.depthM(), event.angle(), event.rc()));
 	}
 
 	@TransactionalEventListener(fallbackExecution = true)

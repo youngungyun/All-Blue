@@ -8,7 +8,6 @@ import LoadingState from "../../components/LoadingState";
 import Skeleton from "../../components/Skeleton";
 import SkeletonRows from "../../components/SkeletonRows";
 import { useNow } from "../../hooks/useNow";
-import { quaternionToEuler } from "../../lib/attitude";
 import { cn } from "../../lib/cn";
 import { formatDegrees } from "../../lib/format";
 import { RC_COMMAND_CHIPS } from "../../lib/labels";
@@ -39,7 +38,7 @@ export default function RobotStateCard({ className }: RobotStateCardProps) {
     >
       <div className="flex flex-col gap-3">
         {/* 자세 뷰어는 상태를 받기 전에도 둔다. 스피너는 3D 모델을 불러오는 동안에만 돌고, 값이 없으면 "자세 정보 없음"을 보여 준다. */}
-        <AttitudeViewer q={latest?.q ?? null} />
+        <AttitudeViewer angle={latest?.angle ?? null} />
         {latest !== null ? (
           <RobotStateDetails state={latest} />
         ) : stored.isError && !isApiErrorCode(stored.error, "NOT_FOUND") ? (
@@ -100,14 +99,14 @@ function PendingStateDetails() {
 
 /** 자세 각도(roll·pitch·yaw)와 RC 명령 */
 function RobotStateDetails({ state }: { state: RobotState }) {
-  const euler = state.q === null ? null : quaternionToEuler(state.q);
+  const { angle } = state;
 
   return (
     <>
       <dl className="grid grid-cols-3 gap-2">
-        <AngleTile label="roll" degrees={euler?.roll ?? null} />
-        <AngleTile label="pitch" degrees={euler?.pitch ?? null} />
-        <AngleTile label="yaw(방향)" degrees={euler?.yaw ?? null} />
+        <AngleTile label="roll" degrees={angle?.roll ?? null} />
+        <AngleTile label="pitch" degrees={angle?.pitch ?? null} />
+        <AngleTile label="yaw(방향)" degrees={angle?.yaw ?? null} />
       </dl>
       <RcCommandChips command={state.rc} />
     </>
