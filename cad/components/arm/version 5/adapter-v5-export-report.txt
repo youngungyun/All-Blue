@@ -1,0 +1,5 @@
+A3 | row_d 7.05 lat 3.25 | valid True solids 1 vol 2891 | facets 5084 solid True manifold True | 19.0 x 19.0 x 13.9
+B2 | row_d 7.15 lat 3.15 | valid True solids 1 vol 2890 | facets 5254 solid True manifold True | 19.0 x 19.0 x 13.9
+B3 | row_d 7.15 lat 3.25 | valid True solids 1 vol 2890 | facets 5724 solid True manifold True | 19.0 x 19.0 x 13.9
+C2 | row_d 7.25 lat 3.15 | valid True solids 1 vol 2891 | facets 5198 solid True manifold True | 19.0 x 19.0 x 13.9
+C3 | row_d 7.25 lat 3.25 | valid True solids 1 vol 2891 | facets 5668 solid True manifold True | 19.0 x 19.0 x 13.9

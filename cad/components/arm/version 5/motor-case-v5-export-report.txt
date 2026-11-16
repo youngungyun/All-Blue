@@ -1,0 +1,2 @@
+motor-case-v5-housing.stl | 하우징 (3개) | facets 2804 solid True manifold True | 58.5 x 55.2 x 75.2 | vol 55811 mm3
+motor-case-v5-lid.stl | 뚜껑 (3개) | facets 28 solid True manifold True | 58.5 x 34.2 x 15.0 | vol 9646 mm3
