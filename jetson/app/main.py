@@ -25,7 +25,7 @@ import cv2
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from config import Config                       # noqa: E402
-from detector import Detector, Detection        # noqa: E402
+from detector import Detector, Detection, parse_class_conf   # noqa: E402
 from geometry import GroundPlaneGeometry        # noqa: E402
 from grip import GripController, GripZone, load_roi   # noqa: E402
 from mcu_link import McuLink                    # noqa: E402
@@ -63,12 +63,13 @@ class FrameSource:
             os.environ.setdefault("OPENCV_FFMPEG_CAPTURE_OPTIONS",
                                   "fflags;nobuffer|flags;low_delay|probesize;500000|analyzeduration;1000000")
             if src.startswith("udp://") and "?" not in src:
-                # 수신 FIFO 를 키우고 넘쳐도 끊지 않게. 기본 FIFO 는 720p30 을 못 버틴다
-                src += "?fifo_size=1000000&overrun_nonfatal=1"
+                # 수신 FIFO(188바이트 패킷 단위)는 4Mbps 기준 약 2초 분량만. 디코딩이 밀리면 크게 잡은 FIFO 에
+                # 영상이 쌓여 지연이 계속 늘어나므로, 넘치면 버리고(overrun_nonfatal) 최신 영상으로 따라잡는다
+                src += "?fifo_size=5000&overrun_nonfatal=1"
         self.source = src
         self._open()
         if self.stream:
-            # 추론(수 fps)이 스트림(30fps)보다 느리면 디코더가 밀려 UDP 패킷이 버려지고 회색/깨진 화면이 된다.
+            # 추론(수 fps)이 스트림(15fps)보다 느리면 디코더가 밀려 UDP 패킷이 버려지고 회색/깨진 화면이 된다.
             # 디코딩은 별도 스레드가 쉬지 않고 돌리고, 추론은 항상 가장 최신 프레임만 가져간다.
             self._lock = threading.Lock()
             self._latest = None
@@ -116,6 +117,14 @@ class FrameSource:
             time.sleep(0.01)
         return False, None
 
+    def latest(self):
+        """가장 최근 프레임 (없으면 None). 기다리지 않는다. 정면 카메라처럼 매 프레임 추론하지 않는 소스용."""
+        if self.images is not None or not self.stream:
+            ok, f = self.read()
+            return f if ok else None
+        with self._lock:
+            return self._latest
+
     def release(self):
         if self.images is not None:
             return
@@ -148,6 +157,13 @@ def main():
     signal.signal(signal.SIGINT, lambda *_: stop.set())
 
     src = FrameSource(cfg.source)
+    # 정면 카메라: 추론하지 않고 디코딩만 계속 돌려 최신 프레임을 들고 있다가 수거 사진(front_image)에 쓴다
+    front_src = None
+    if cfg.front_source:
+        front_src = FrameSource(cfg.front_source)
+        log.info("정면 카메라 소스 %s (수거 사진용)", cfg.front_source)
+    else:
+        log.warning("FRONT_SOURCE 없음 → 수거 사진의 front_image 에 하단 사진을 대신 보냄")
     ok, frame = src.read()
     while not ok and not stop.is_set():
         log.warning("첫 프레임 대기 중...")
@@ -157,8 +173,11 @@ def main():
     H, W = frame.shape[:2]
     log.info("프레임 %dx%d", W, H)
 
-    det = Detector(cfg.weights, imgsz=cfg.imgsz, conf=cfg.conf, device=cfg.device)
-    geo = GroundPlaneGeometry(cfg.calib_dir, cfg.calib_name, (W, H), cfg.cam_height_cm, cfg.cam_alpha_deg, cfg.cam_hfov_deg)
+    det = Detector(cfg.weights, imgsz=cfg.imgsz, conf=cfg.conf, device=cfg.device,
+                   class_conf=parse_class_conf(cfg.class_conf))
+    log.info("임계값 기본 %.2f, 클래스별 %s", cfg.conf, det.class_conf)
+    geo = GroundPlaneGeometry(cfg.calib_dir, cfg.calib_name, (W, H), cfg.cam_height_cm, cfg.cam_alpha_deg, cfg.cam_hfov_deg,
+                              cfg.cam_vfov_deg)
     tracker = TargetTracker(geo, SPECIES, hold_sec=cfg.track_hold_sec, release_sec=cfg.track_release_sec)
     mcu = McuLink(cfg.mcu_port, cfg.mcu_baud); mcu.start()
     pub = RobotPublisher(cfg); pub.start()
@@ -197,7 +216,7 @@ def main():
             if target[0] is None:
                 target = None
             if grip:
-                grip_species = grip.update(dets, frame)
+                grip_species = grip.update(dets, frame, front=front_src.latest() if front_src else None)
                 if grip_species:
                     mcu.send_grip(grip_species)
             if overlay:
@@ -209,13 +228,26 @@ def main():
                 last_target_send = now
 
             # Pi 수거 완료 → MQTT collection (QoS1) + 이미지 업로드 (비동기)
-            # 사진은 그리퍼가 가리기 전, 영역 판정 순간의 프레임. grip 없이 온 collection 이면 최신 프레임
+            # 사진은 그리퍼가 가리기 전, 영역 판정(또는 수동 올림) 순간의 하단 프레임 + 같은 순간의 정면 프레임.
+            # 보관 사진이 없으면 최신 프레임. 정면이 끝내 없으면 uploader 가 하단 사진으로 대신 채운다 (서버는 두 장 필수)
+            # manual up: 자동 판정 멈추고 사진 보관 / grip_abort: Pi 가 grip 을 안 하므로 대기 해제
             while not mcu.events.empty():
                 ev = mcu.events.get_nowait()
+                if ev["type"] == "manual":
+                    if grip and ev.get("action") == "up":
+                        grip.manual(frame, target[0]["species"] if target else None,
+                                    front=front_src.latest() if front_src else None)
+                    continue
+                if ev["type"] == "grip_abort":
+                    if grip:
+                        grip.cancel()
+                    continue
                 snap = grip.done() if grip else None
-                species = ev.get("species") or (snap[0] if snap else "starfish")
+                species = (snap[0] if snap else None) or ev.get("species") or "starfish"
                 event_id = pub.collection(species, mcu.state()["depth_m"])
-                up.submit(event_id, snap[1] if snap else last_frame)
+                bottom = snap[1] if snap else last_frame
+                front = snap[2] if snap and snap[2] is not None else (front_src.latest() if front_src else None)
+                up.submit(event_id, bottom, front)
                 tracker.release("수거 완료")   # 다음 프레임부터 가장 가까운 개체를 새로 잠근다
 
             n += 1
@@ -230,6 +262,8 @@ def main():
     finally:
         stop.set()
         src.release(); mcu.stop(); pub.stop()
+        if front_src:
+            front_src.release()
         if overlay:
             overlay.stop()
         if cfg.show:

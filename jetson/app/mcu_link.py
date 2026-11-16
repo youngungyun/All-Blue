@@ -11,7 +11,11 @@ Jetson -> MCU  (MCU_TARGET_HZ 주기, 기본 10Hz)
 MCU -> Jetson
   {"type":"state","depth_m":2.35,"q":{"w":0.99,"x":0.01,"y":-0.02,"z":0.04},"rc":"forward"}   # 2Hz 이상 권장
   {"type":"collection","species":"starfish"}   # 수거 완료 시 1회. species 생략 시 마지막 grip/target 종을 사용
+  {"type":"collection","manual":true}          # RC 수동 올림 → 내림으로 수거했을 때
+  {"type":"manual","action":"up"|"down"}       # RC 수동 조작 시작 (수동이 자동보다 우선)
+  {"type":"grip_abort","reason":"busy"|"manual"}   # grip 을 거절했거나 수동 내림으로 자동을 취소함 (collection 안 옴)
   {"type":"log","msg":"..."}                    # 선택. 그대로 로그에 남김
+  collection/manual/grip_abort 는 events 큐로 넘긴다 (main.py 가 처리)
 
 알 수 없는 줄은 WARN 로그만 남기고 무시한다. MCU_PORT=fake 면 가짜 MCU 로 동작한다 (로컬 테스트용).
 
@@ -151,6 +155,10 @@ class McuLink:
             msg["recv_ts"] = time.time()
             self.events.put(msg)
             log.info("MCU 수거 이벤트: %s", msg)
+        elif t in ("manual", "grip_abort"):
+            msg["recv_ts"] = time.time()
+            self.events.put(msg)
+            log.info("MCU %s: %s", t, msg)
         elif t == "log":
             log.info("MCU: %s", msg.get("msg"))
         else:

@@ -12,7 +12,7 @@ phi <= 0 이면 접지점이 수평선 위 → 거리 계산 불가(None).
 캘리브레이션 파일 (ml/distance/webcam_distance_test.py 가 생성):
   <calib_dir>/<name>.npz       K(3x3), dist(1xN)
   <calib_dir>/<name>_pose.npz  h, alpha
-없으면 HFOV 로 K 를 근사하고 설정값 h, alpha 를 쓴다 (오차 10% 안팎).
+없으면 HFOV(+VFOV) 로 K 를 근사하고 설정값 h, alpha 를 쓴다 (오차 10% 안팎).
 """
 import logging
 import math
@@ -27,7 +27,7 @@ log = logging.getLogger("geometry")
 
 class GroundPlaneGeometry:
     def __init__(self, calib_dir: str, name: str, frame_wh: Tuple[int, int],
-                 height_cm: float, alpha_deg: float, hfov_deg: float):
+                 height_cm: float, alpha_deg: float, hfov_deg: float, vfov_deg: Optional[float] = None):
         w, h = frame_wh
         d = Path(calib_dir)
         intr, pose = d / f"{name}.npz", d / f"{name}_pose.npz"
@@ -43,9 +43,12 @@ class GroundPlaneGeometry:
             log.info("내부 파라미터 로드: %s", intr)
         else:
             fx = (w / 2) / math.tan(math.radians(hfov_deg) / 2)
-            self.K = np.array([[fx, 0, w / 2], [0, fx, h / 2], [0, 0, 1]], dtype=np.float64)
+            # 가로로 늘린 영상(USB → 카메라모듈3 비율)은 픽셀이 정사각이 아니므로 VFOV 로 fy 를 따로 잡는다
+            fy = (h / 2) / math.tan(math.radians(vfov_deg) / 2) if vfov_deg else fx
+            self.K = np.array([[fx, 0, w / 2], [0, fy, h / 2], [0, 0, 1]], dtype=np.float64)
             self.dist = np.zeros((1, 5))
-            log.warning("캘리브레이션 파일 없음 (%s) → HFOV %.1f° 근사 사용", intr, hfov_deg)
+            log.warning("캘리브레이션 파일 없음 (%s) → HFOV %.1f° / VFOV %s 근사 사용", intr, hfov_deg,
+                        f"{vfov_deg:.1f}°" if vfov_deg else "정사각 픽셀")
         if pose.exists():
             p = np.load(pose)
             self.h, self.alpha = float(p["h"]), float(p["alpha"])

@@ -1,19 +1,22 @@
 [Unit]
-Description=Camera Module 3 (bottom) -> Jetson UDP stream (5000: detector, 5001: media relay robot-bottom)
+Description=Camera Module 3 (front) -> Jetson UDP stream (5002: media relay robot-front, 5004: robot collection snapshot)
 Wants=network-online.target
 After=network-online.target
 StartLimitIntervalSec=0
 
 [Service]
-# JETSON_IP 는 /etc/camstream.env 에서 읽는다 (install_camstream.sh 가 만든다)
+# JETSON_IP, CM3_WIDTH, CM3_HEIGHT 는 /etc/camstream.env 에서 읽는다 (install_camstream.sh 가 만든다)
 EnvironmentFile=/etc/camstream.env
-# rpicam-vid 는 출력이 하나뿐이라 stdout 으로 뽑아 ffmpeg tee 로 두 포트에 복제한다. 재인코딩 없음(-c copy).
+# 카메라를 뒤집어 달아서 --vflip --hflip (=180도 회전) 으로 반전해 보낸다. 센서 readout 단계에서 처리되어 추가 부하/지연 없음.
+# 재인코딩 없음(-c copy).
+# 이 영상은 relay-front 가 그대로 EC2 로 올리므로 --bitrate 로 상한을 둔다 (기본값은 업로드 대역을 넘겨 relay 가 밀린다).
 # mpegts 로 감싸는 이유: 패킷 손실/중간 합류에 raw h264 보다 강하고 OpenCV, ffmpeg 둘 다 바로 읽는다.
+# 같은 스트림을 5002(relay-front → EC2) 와 5004(robot 컨테이너, 수거 순간 정면 사진) 두 포트로 보낸다 (tee, 재인코딩 없음).
 # 타임스탬프는 -framerate 30 기준으로 생성(+genpts). -use_wallclock_as_timestamps 는 파이프에서 한 번에 읽힌 프레임들이
 # 같은 시각을 받아 dts 가 증가하지 않게 되고, mpegts muxer 가 "Invalid argument" 로 죽으므로 쓰지 않는다.
-ExecStart=/bin/sh -c '/usr/bin/rpicam-vid -t 0 -n --width 1280 --height 720 --framerate 30 --autofocus-mode continuous --inline --intra 15 --codec h264 -o - \
-  | /usr/bin/ffmpeg -hide_banner -loglevel warning -fflags +genpts+nobuffer -f h264 -framerate 30 -i pipe:0 -c copy -map 0:v -f tee \
-    "[f=mpegts]udp://${JETSON_IP}:5000?pkt_size=1316|[f=mpegts]udp://${JETSON_IP}:5001?pkt_size=1316"'
+ExecStart=/bin/sh -c '/usr/bin/rpicam-vid -t 0 -n --width ${CM3_WIDTH} --height ${CM3_HEIGHT} --framerate 30 --bitrate 2000000 --vflip --hflip --autofocus-mode continuous --inline --intra 15 --codec h264 -o - \
+  | /usr/bin/ffmpeg -hide_banner -loglevel warning -fflags +genpts+nobuffer -f h264 -framerate 30 -i pipe:0 -c copy -map 0:v \
+    -f tee "[f=mpegts]udp://${JETSON_IP}:5002?pkt_size=1316|[f=mpegts]udp://${JETSON_IP}:5004?pkt_size=1316"'
 Restart=always
 RestartSec=1
 User=${CAM_USER}
