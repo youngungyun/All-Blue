@@ -1,0 +1,5 @@
+arm-link-L2.stl | 링크 L2 (1개): B 끝 보스가 아래 → 막대 아래에 지지대 필요 | facets 4004 solid True manifold True | 128.0 x 28.0 x 20.0 | vol 15225 mm3
+arm-link-L3.stl | 링크 L3 (1개): 판이 눕고 작은 기둥이 위 | facets 2340 solid True manifold True | 127.3 x 55.2 x 6.5 | vol 14493 mm3
+arm-crank.stl | 크랭크 (1개): 판이 눕고 보스·기둥이 위 | facets 2650 solid True manifold True | 51.0 x 28.0 x 15.5 | vol 7077 mm3
+arm-rod.stl | 막대 (1개): 판이 눕는다 | facets 896 solid True manifold True | 114.0 x 14.0 x 4.0 | vol 4651 mm3
+arm-j1-bracket.stl | J1 브래킷 (1개): 보스가 위(뒤집음), 고정판 날개 아래에 지지대 필요 | facets 4564 solid True manifold True | 53.3 x 52.0 x 64.2 | vol 24004 mm3
