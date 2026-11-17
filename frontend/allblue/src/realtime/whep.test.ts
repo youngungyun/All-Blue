@@ -55,7 +55,11 @@ const connectNow: ScheduleConnect = (run) => {
 
 function open({
   scheduleConnect = connectNow,
-}: { scheduleConnect?: ScheduleConnect } = {}) {
+  jitterBufferTargetMs,
+}: {
+  scheduleConnect?: ScheduleConnect;
+  jitterBufferTargetMs?: number;
+} = {}) {
   const fake = createFakePeers();
   const statuses: VideoStatus[] = [];
   const streams: (MediaStream | null)[] = [];
@@ -63,6 +67,7 @@ function open({
     url: WHEP_URL,
     onStatus: (status) => statuses.push(status),
     onStream: (stream) => streams.push(stream),
+    jitterBufferTargetMs,
     createPeerConnection: fake.createPeerConnection,
     scheduleConnect,
   });
@@ -127,6 +132,19 @@ describe("openWhep", () => {
     // then
     expect(streams).toEqual([stream]);
     expect(latest().receiver.jitterBufferTarget).toBe(0);
+  });
+
+  it("버퍼 목표 옵션을 주면 영상 트랙의 받는 쪽 버퍼를 그 값으로 둔다", async () => {
+    // given
+    mediaServer();
+    const { latest } = open({ jitterBufferTargetMs: 1_000 });
+    await settle();
+
+    // when
+    latest().emitTrack(fakeMediaStream());
+
+    // then
+    expect(latest().receiver.jitterBufferTarget).toBe(1_000);
   });
 
   it("새 프레임이 2초 넘게 없으면 영상 정지, 다시 들어오면 live로 돌아온다", async () => {
