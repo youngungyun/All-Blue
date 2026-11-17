@@ -97,7 +97,7 @@ export default function RobotModelViewer({
       camera.aspect = width / height;
       const vertical = (camera.fov * Math.PI) / 360;
       const horizontal = Math.atan(Math.tan(vertical) * camera.aspect);
-      // 외접구는 넉넉한 값이라(테더·로봇팔 끝까지 포함) 조금 줄여 몸체가 크게 보이게 한다.
+      // 외접구는 넉넉한 값이라(긴 몸체의 대각선 기준) 조금 줄여 몸체가 크게 보이게 한다.
       const distance =
         (radius * 0.8) / Math.sin(Math.min(vertical, horizontal));
       camera.position.copy(VIEW_DIRECTION).multiplyScalar(distance);
@@ -115,7 +115,7 @@ export default function RobotModelViewer({
         if (disposed) {
           return;
         }
-        // 모델 중심을 회전 중심(원점)에 맞춘다. 로봇팔이 아래로 길어 본체 중심과 다르다.
+        // 모델 중심을 회전 중심(원점)에 맞춘다. 앞 돔과 꼬리 추진기 길이가 달라 관 중심과 다르다.
         const bounds = new Box3().setFromObject(gltf.scene);
         const center = bounds.getCenter(new Vector3());
         gltf.scene.position.sub(center);

@@ -1,51 +1,54 @@
-# All Blue 수중 로봇(ROV) — 웹용 개념 3D 모델
+# All Blue 수중 로봇(ROV) — 웹용 3D 모델
 
-웹 대시보드에서 three.js로 띄울 **개념 검토용** 3D 모델이다. 로봇 외형이 아직 확정되지 않아서, 치수는 `../manipulator`(FreeCAD 로봇팔 개념 모델)를, 겉모양은 중간발표 자료(흰색 어뢰형 몸체, 전면 카메라·LED, 하부 포집망, 후면 추진기 4개, 상부 테더)를 따랐다.
+웹 대시보드에서 three.js로 띄울 3D 모델이다. 2026-11-17에 찍은 실물 사진을 보고 외형을 맞췄다. 치수는 사진에서 눈대중으로 잡은 값이다.
 
 | 파일 | 내용 |
 | --- | --- |
 | `scripts/build_rov_model.py` | 모델 생성 스크립트 (Blender 5.2) |
-| `models/rov-concept.blend` | 편집용 Blender 파일 |
-| `models/rov-concept.glb` | three.js용 glTF 바이너리 (약 1.7만 삼각형, 0.76 MB) |
+| `models/rov.blend` | 편집용 Blender 파일 |
+| `models/rov.glb` | three.js용 glTF 바이너리 (약 1.5만 삼각형). `frontend/allblue/public/models/robot.glb`로 복사해 쓴다 |
 
 ## 다시 만들기
 
 ```bash
+cd cad/components/rov-3d
 "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup --python scripts/build_rov_model.py -- models [미리보기 폴더]
+cp models/rov.glb ../../../frontend/allblue/public/models/robot.glb
 ```
 
 미리보기 폴더를 주면 4방향 렌더(`rov-three-quarter/side/front/top.png`)도 만든다. 치수는 스크립트 위쪽 상수만 고친다. Blender에서 손으로 고친 내용은 다시 만들면 덮어쓰인다.
 
-Blender 화면 안에서 보려면 Scripting 탭에서 `scripts/build_rov_model.py`를 열고 Run Script를 누른다. 지금 장면의 오브젝트를 지우고 모델만 만들며, 파일은 쓰지 않는다(저장·glTF 내보내기는 메뉴에서 직접 한다).
+Blender 화면 안에서 보려면 Scripting 탭에서 `scripts/build_rov_model.py`를 열고 Run Script를 누른다. 지금 장면의 오브젝트를 지우고 모델만 만들며, 파일은 쓰지 않는다.
+
+## 외형
+
+- 몸체: 투명 아크릴 관(바깥 지름 110 × 길이 380 mm). 앞뒤 끝에 흰 칼라와 홈 파인 조임 링
+- 전면(+X): 투명 반구 돔, 안쪽에 흰 십자 브래킷과 카메라
+- 후면: 흰 원뿔 꼬리, 검은 핀 4개(+자 배치), 덕트형 추진기 1개(파란 날개)
+- 앞쪽 조임 밴드(양옆 나사 귀)
+- 사진의 받침대(납추 트레이·새들)는 로봇 본체가 아니라서 넣지 않았다
+- 내부: 검은 테이프로 감은 부품과 배선(관이 투명해서 보인다)
 
 ## 좌표계
 
-- Blender: 원점 = 본체 중심, **+X 전방**(카메라·로봇팔), **+Z 위**, 단위 m
+- Blender: 원점 = 아크릴 관 중심, **+X 전방**(돔·카메라), **+Z 위**, 단위 m
 - glTF(three.js): Y-up으로 내보내므로 **+X 전방, +Y 위, +Z = 로봇 오른쪽**(Blender의 -Y)
 - 대시보드 자세 계산(`frontend/allblue/src/lib/attitude.ts`)도 x 전방, z 위 기준이다. 로봇 IMU 쿼터니언을 three.js에 적용할 때는 z-up → y-up 축 변환이 필요하다.
 
-## 노드 구조 (three.js에서 이름으로 찾아 움직인다)
+## 노드 구조
 
 ```
 ROV
-├─ Hull_*, Camera_*, LED_*       본체·전면부
-├─ Thruster_1..4                 추진기 (덕트·허브·날개 3개). 날개는 Thruster_n_Blade_*
-├─ Tether_*                      테더 연결부와 케이블 일부
-├─ Net                           포집망 (테두리 + 그물)
-└─ Arm                           로봇팔 장착점 (본체 하단, x = 50 mm)
-   └─ Arm_J1_BaseYaw             [Z 회전]
-      └─ Arm_J2_ShoulderPitch    [Y 회전, +면 아래로]
-         └─ Arm_J3_ElbowPitch    [Y 회전, +면 아래로 접힘]
-            └─ Gripper           (접근 방향 = 로컬 +X)
-               └─ Finger_1..3    120° 간격
-                  └─ Finger_n_Hinge  [Z 회전 = 벌림 각도]
+├─ Hull_Tube                    투명 아크릴 관
+├─ Flange_Front_*, Flange_Rear_* 칼라·조임 링
+├─ Dome                         전면 돔 + 카메라 브래킷
+├─ Band                         앞쪽 조임 밴드
+├─ Tail                         원뿔, Fin_1..4, Thruster(덕트·모터·날개)
+└─ Internals                    내부 부품·배선
 ```
-
-- 기본 자세: J1 0°, J2 30°, J3 60°(그리퍼 수직 하향), 그리퍼 26°(최대 개방). three.js의 회전 축은 위의 Y-up 변환을 따른다(Blender Y → three.js -Z).
-- 관절은 빈 노드(Empty)라 부품을 건드리지 않고 `rotation`만 바꾸면 하위 부품이 함께 움직인다.
 
 ## 확정되지 않은 것
 
-- 본체 치수(지름 120 × 길이 300 mm)는 참조 형상이고, 앞 반구·뒤 원뿔·추진기 배치·포집망 크기는 임의로 정했다(스크립트의 `ASSUMED`).
-- 추진기 4개는 뒤쪽에 X자로 두었다. 실제 추진 방향(수평·수직 조합)이 정해지면 배치와 방향을 고친다.
-- 부력 제어 피스톤과 임베디드 보드는 몸체 안이라 모델에 넣지 않았다.
+- 모든 치수는 사진 눈대중 값(`ESTIMATED`)이다. 실측하면 스크립트 위쪽 상수를 고쳐 다시 만든다.
+- 내부 부품(테이프 감은 모듈, 배선)은 위치·모양을 대략만 맞췄다.
+- 예전 개념 모델(로봇팔·포집망·추진기 4개)은 실물과 달라 뺐다. 로봇팔이 달리면 다시 넣는다.
