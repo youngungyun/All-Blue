@@ -40,6 +40,8 @@ type WhepOptions = {
   onStatus: (status: VideoStatus) => void;
   /** 재생할 영상. 연결을 정리하면 null이 온다. */
   onStream: (stream: MediaStream | null) => void;
+  /** 받는 쪽 버퍼 목표(ms). 기본 0은 실시간 우선이고, 키우면 그만큼 담아 뒀다가 늦게 재생한다. */
+  jitterBufferTargetMs?: number;
   /** 기본값은 `new RTCPeerConnection`. 브라우저가 지원하지 않으면 null을 돌려준다. */
   createPeerConnection?: () => PeerConnectionLike | null;
   /** 첫 연결을 언제 시작할지 정한다. 기본값은 브라우저가 한가할 때(`scheduleWhenIdle`). 테스트에서 바꾼다. */
@@ -149,12 +151,13 @@ export function robotCamWhepUrl(
  *   후보는 한꺼번에 보낸다(trickle ICE를 쓰지 않음). 응답의 `Location`은 세션 주소라 닫을 때 `DELETE`한다.
  * - 상태: 재생 여부가 아니라 WebRTC 통계의 디코딩한 프레임 수로 판단한다. 사용자가 일시정지해도 "영상 정지"가 되지 않는다.
  * - 복구: 실패, 끊김, 10초 넘는 정지는 모두 2·4·8·10초(최대 10초) 간격으로 다시 붙는다. 네트워크가 돌아오면(`online`) 바로 붙는다.
- * - 지연: 받는 쪽 버퍼 목표를 0으로 둬서 실시간성을 우선한다(지원하는 브라우저만).
+ * - 지연: 받는 쪽 버퍼 목표를 `jitterBufferTargetMs`(기본 0)로 둔다. 키우면 그만큼 늦게 재생한다(지원하는 브라우저만).
  */
 export function openWhep({
   url,
   onStatus,
   onStream,
+  jitterBufferTargetMs = 0,
   createPeerConnection = defaultCreatePeerConnection,
   scheduleConnect = scheduleWhenIdle,
   fetchFn = (input, init) => fetch(input, init),
@@ -244,7 +247,7 @@ export function openWhep({
       if (!isCurrent() || !isTrackEvent(event)) {
         return;
       }
-      lowerLatency(event.receiver);
+      setJitterBuffer(event.receiver, jitterBufferTargetMs);
       const stream = event.streams[0] ?? new MediaStream([event.track]);
       onStream(stream);
     });
@@ -357,11 +360,11 @@ function isTrackEvent(event: Event): event is RTCTrackEvent {
   return "track" in event && "streams" in event;
 }
 
-/** 받는 쪽 버퍼를 줄여 지연을 낮춘다. 지원하지 않는 브라우저는 그대로 둔다. */
-function lowerLatency(receiver: ReceiverLike) {
+/** 받는 쪽 버퍼 목표를 정한다. 0이면 실시간 우선, 키우면 그만큼 늦게 재생한다. 지원하지 않는 브라우저는 그대로 둔다. */
+function setJitterBuffer(receiver: ReceiverLike, targetMs: number) {
   if ("jitterBufferTarget" in receiver) {
     try {
-      receiver.jitterBufferTarget = 0;
+      receiver.jitterBufferTarget = targetMs;
     } catch {
       // 범위 밖 값으로 막는 브라우저가 있다. 기본 버퍼로 재생한다.
     }

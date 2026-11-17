@@ -436,6 +436,45 @@ describe("CameraStage", () => {
     expect(latest().track.stopped).toBe(true);
   });
 
+  it("전방 영상은 받는 쪽 버퍼 목표를 1초로 올려 늦게 재생하고, 하단은 실시간(0)으로 둔다", async () => {
+    // given
+    mediaServer();
+    const { latest } = renderCard();
+    await advance();
+    act(() => latest().emitTrack(fakeMediaStream()));
+    const frontTarget = latest().receiver.jitterBufferTarget;
+    cleanup();
+    await advance();
+    server.use(
+      http.post(
+        BOTTOM_WHEP_URL,
+        () =>
+          new HttpResponse("v=0 answer", {
+            status: 201,
+            headers: { Location: "/robot-bottom/whep/camera-delay" },
+          }),
+      ),
+      http.delete("http://localhost:8889/robot-bottom/whep/camera-delay", () =>
+        HttpResponse.text(""),
+      ),
+    );
+    const bottom = createFakePeers();
+
+    // when
+    render(
+      <CameraStage
+        camera="bottom"
+        createPeerConnection={bottom.createPeerConnection}
+      />,
+    );
+    await advance();
+    act(() => bottom.latest().emitTrack(fakeMediaStream()));
+
+    // then
+    expect(frontTarget).toBe(1_000);
+    expect(bottom.latest().receiver.jitterBufferTarget).toBe(0);
+  });
+
   it("영상 위에 카메라 이름을 소제목으로 보여 주고, 하단이면 하단 스트림에만 연결한다", async () => {
     // given
     let bottomRequests = 0;
