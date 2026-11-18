@@ -5,6 +5,8 @@ import type { PeerConnectionLike, VideoStatus } from "./whep";
 type UseWhepStreamOptions = {
   /** 테스트에서 가짜 연결을 넘긴다. 바뀌면 다시 연결하므로 고정된 값을 넘긴다. */
   createPeerConnection?: () => PeerConnectionLike | null;
+  /** 받는 쪽 버퍼 목표(ms). 기본 0(실시간 우선). 바뀌면 다시 연결한다. */
+  jitterBufferTargetMs?: number;
 };
 
 /**
@@ -18,7 +20,7 @@ type UseWhepStreamOptions = {
  */
 export function useWhepStream(
   url: string | null,
-  { createPeerConnection }: UseWhepStreamOptions = {},
+  { createPeerConnection, jitterBufferTargetMs }: UseWhepStreamOptions = {},
 ) {
   // 어느 주소에서 온 값인지 함께 둬서, 주소가 바뀐 뒤에는 이전 값을 버린다(effect 안에서 상태를 되돌리지 않는다).
   const [statusState, setStatusState] = useState<{
@@ -38,10 +40,11 @@ export function useWhepStream(
       url,
       onStatus: (status) => setStatusState({ url, status }),
       onStream: (stream) => setStreamState({ url, stream }),
+      jitterBufferTargetMs,
       createPeerConnection,
     });
     return () => handle.close();
-  }, [url, createPeerConnection]);
+  }, [url, createPeerConnection, jitterBufferTargetMs]);
 
   return {
     status:

@@ -32,6 +32,9 @@ const OVERLAY_CHIP =
 const HOVER_REVEAL =
   "opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100";
 
+/** 전방 카메라의 받는 쪽 버퍼 목표(ms). 전방 영상만 이만큼 늦춰 재생하고, 하단은 실시간(0)을 유지한다. */
+const FRONT_JITTER_BUFFER_MS = 1_000;
+
 /**
  * 로봇 카메라 하나의 실시간 영상 영역(WebRTC, WHEP). 전체화면(Figma 16:1517)
  *
@@ -53,7 +56,10 @@ export default function CameraStage({
   createPeerConnection,
 }: CameraStageProps) {
   const url = robotCamWhepUrl(camera);
-  const { status, stream } = useWhepStream(url, { createPeerConnection });
+  const { status, stream } = useWhepStream(url, {
+    createPeerConnection,
+    jitterBufferTargetMs: camera === "front" ? FRONT_JITTER_BUFFER_MS : 0,
+  });
   const stageRef = useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen(stageRef);
   const { videoRef, paused, togglePlay, onPlay, onPause } =
